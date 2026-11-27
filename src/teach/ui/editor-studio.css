@@ -1,4 +1,4 @@
-/* The editor uses the shared charcoal surfaces with its compact panel layout. */
+/* The editor uses the shared slate surfaces with its compact panel layout. */
 .shell[data-focus] .view { padding: 0; }
 
 /* Modal and menu layers mount outside the workspace. */
@@ -7,7 +7,7 @@ body:has(> .shell[data-focus]) {
   --ed-bg: var(--surface-1);
   --ed-head: var(--surface-3);
   --ed-field: var(--surface-inset);
-  --ed-drop-fill: #4d4d4d;
+  --ed-drop-fill: var(--line-strong);
   --ed-gap: 8px;
   --ed-header-h: 39px;
   --ed-media-rail: 99px;
@@ -149,7 +149,7 @@ body:has(> .shell[data-focus]) {
 .editor .ed-drop {
   width: 100%;
   min-height: 116px;
-  border: 1px dashed #727272;
+  border: 1px dashed var(--line-strong);
   background: var(--ed-drop-fill);
   color: var(--text-2);
 }
@@ -414,7 +414,7 @@ body:has(> .shell[data-focus]) {
 
 .editor .ed-view { container-type: inline-size; position: relative; }
 .editor .ed-stage { background: var(--ed-field); }
-.editor .ed-stage:fullscreen { background: #141414; }
+.editor .ed-stage:fullscreen { background: var(--surface-inset); }
 .editor .ed-frame { border-radius: 0; box-shadow: 0 0 0 1px var(--line-strong); }
 .editor .ed-rotation-readout {
   position: absolute;

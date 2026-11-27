@@ -38,7 +38,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('numeric states and notifications
    expect(await back.locator('p').isVisible()).toBe(true);
    expect(await front.locator('button').count()).toBe(0);
    const fill=await front.evaluate(el=>getComputedStyle(el).backgroundColor);
-   expect(fill).toBe('rgb(48, 48, 48)');
+   expect(fill).toBe('rgb(39, 42, 52)');
    if(process.env.DASHBOARD_SCREENSHOTS)await page.screenshot({path:`workspace/cache/dashboard-review/controls-${theme}.png`});
    await back.dispatchEvent('keydown',{key:'Escape'});
    expect(await back.getAttribute('data-leaving')).toBe('true');

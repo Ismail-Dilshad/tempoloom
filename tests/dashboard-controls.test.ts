@@ -51,7 +51,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('dashboard controls preserve form
   const shellBackgrounds=await page.locator('body, #app, #app > .rail, #app > .topbar').evaluateAll(elements=>elements.map(el=>{
    const style=getComputedStyle(el);return [style.backgroundColor,style.backgroundImage];
   }));
-  expect(shellBackgrounds).toEqual(Array.from({length:4},()=>['rgb(28, 28, 28)','none']));
+  expect(shellBackgrounds).toEqual([['rgb(23, 24, 31)','none'],['rgb(23, 24, 31)','none'],['rgb(19, 20, 25)','none'],['rgb(23, 24, 31)','none']]); // the rail is the darker frame around the room
   const logoSize=await page.locator('.logo-mark').boundingBox();
   await page.locator('#rail-bell').waitFor();
   await page.locator('#rail-settings').click();
@@ -72,21 +72,22 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('dashboard controls preserve form
   // The rail: four places (Projects lives on Create) in order, Trash and Collapse at its foot.
   expect(await page.locator('.rail-body .navlink .lbl').allInnerTexts()).toEqual(['Studio','Editor','Brain']);
   const activePlace=page.locator('.rail-body .navlink[aria-current=page]');
+  const restShadow='rgba(255, 255, 255, 0.05) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.22) 0px 1px 2px 0px'; // a lit top edge and a soft drop
   const railButtonStyle=()=>activePlace.evaluate(el=>{
    const style=getComputedStyle(el);return [style.borderRadius,style.height,style.boxShadow];
   });
-  expect(await railButtonStyle()).toEqual(['0px','36px','none']);
-  expect(await page.locator('#dock').evaluate(el=>getComputedStyle(el).borderRadius)).toBe('8px');
+  expect(await railButtonStyle()).toEqual(['10px','36px',restShadow]);
+  expect(await page.locator('#dock').evaluate(el=>getComputedStyle(el).borderRadius)).toBe('22px');
   expect(await page.locator('#dock-kind').evaluate(el=>getComputedStyle(el).height)).toBe('32px');
   expect(await page.locator('#dock .dock-text').evaluate(el=>{
    const style=getComputedStyle(el);return [style.backgroundColor,style.borderTopWidth];
   })).toEqual(['rgba(0, 0, 0, 0)','0px']);
   const brainIcon=page.locator('.rail-body a[href="#/brain"]');
   await brainIcon.hover();
-  await expect.poll(()=>brainIcon.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(48, 48, 48)');
+  await expect.poll(()=>brainIcon.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(255, 255, 255, 0.04)');
   await page.getByRole('button',{name:'Collapse',exact:true}).click();
   expect(await page.locator('#app').getAttribute('data-rail')).toBe('collapsed');
-  expect(await railButtonStyle()).toEqual(['0px','36px','none']);
+  expect(await railButtonStyle()).toEqual(['10px','36px',restShadow]);
   await brainIcon.hover();
   await page.locator('#dashboard-tooltip.visible',{hasText:'Brain'}).waitFor();
   await page.keyboard.press('Escape');
@@ -110,7 +111,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('dashboard controls preserve form
   await page.getByRole('button',{name:'Use a reference',exact:true}).click();
   const files=page.getByRole('dialog',{name:'Add files'});
   await files.getByRole('heading',{name:'No reference yet'}).waitFor();
-  expect(await files.evaluate(el=>getComputedStyle(el).borderRadius)).toBe('8px');
+  expect(await files.evaluate(el=>getComputedStyle(el).borderRadius)).toBe('22px');
   const [upload]=await Promise.all([
    page.waitForEvent('filechooser'),
    files.getByRole('button',{name:'Upload files'}).click()
@@ -129,8 +130,8 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('dashboard controls preserve form
   await page.getByRole('button',{name:'Expand prompt'}).click();
   await page.getByRole('heading',{name:'Edit prompt'}).waitFor();
   const expandedPrompt=page.locator('#panel #dock-text');
-  expect(await page.locator('#panel').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(37, 37, 37)');
-  expect(await page.locator('#panel #dock').evaluate(el=>getComputedStyle(el).borderRadius)).toBe('8px');
+  expect(await page.locator('#panel').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(30, 32, 40)');
+  expect(await page.locator('#panel #dock').evaluate(el=>getComputedStyle(el).borderRadius)).toBe('22px');
   expect(await expandedPrompt.inputValue()).toBe('A complete original script.');
   for (const focused of [false,true]) {
    if (focused) await expandedPrompt.focus();
@@ -164,7 +165,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('dashboard controls preserve form
    return {radius:css.borderTopLeftRadius,color:css.borderTopColor,width:css.borderTopWidth};
   });
   const restingBorder=await readBorder();
-  expect(restingBorder.radius).toBe('0px');
+  expect(restingBorder.radius).toBe('10px');
   expect(restingBorder.width).toBe('1px');
   await referenceStyle.hover();
   await referenceStyle.evaluate(el=>Promise.all(el.getAnimations().map(animation=>animation.finished)));
@@ -214,16 +215,16 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('dashboard controls preserve form
   await page.keyboard.press('Control+k');expect(await page.evaluate(()=>document.activeElement?.id)).toBe('create-search');
   const searchBox = page.locator('.create-find-box');
   const searchFilter = page.locator('.find-filter');
-  expect(await searchBox.evaluate(el=>getComputedStyle(el).borderRadius)).toBe('0px');
+  expect(await searchBox.evaluate(el=>getComputedStyle(el).borderRadius)).toBe('10px');
   expect((await searchBox.boundingBox())!.height).toBe((await searchFilter.boundingBox())!.height);
   const surfaceColor = (el: Element) => getComputedStyle(el).backgroundColor;
-  expect(await searchBox.evaluate(surfaceColor)).toBe('rgb(48, 48, 48)');
+  expect(await searchBox.evaluate(surfaceColor)).toBe('rgb(39, 42, 52)');
   expect(await searchFilter.evaluate(surfaceColor)).toBe(await searchBox.evaluate(surfaceColor));
   await searchFilter.click();
-  expect(await page.getByRole('menu',{name:'Show',exact:true}).evaluate(surfaceColor)).toBe('rgb(48, 48, 48)');
+  expect(await page.getByRole('menu',{name:'Show',exact:true}).evaluate(surfaceColor)).toBe('rgb(39, 42, 52)');
   await page.keyboard.press('Escape');
   await page.locator('#create-search').focus();
-  expect(await page.locator('[data-group=projects]').first().evaluate(el=>getComputedStyle(el).borderRadius)).toBe('8px');
+  expect(await page.locator('[data-group=projects]').first().evaluate(el=>getComputedStyle(el).borderRadius)).toBe('16px');
   await page.keyboard.press('Control+k');await page.getByRole('textbox',{name:/Search places/}).fill('trash');
   await page.keyboard.press('Enter');await expect.poll(()=>new URL(page.url()).hash).toBe('#/trash');
   await page.evaluate(()=>{location.hash='/create';});await page.locator('#dock-text').waitFor();
@@ -325,14 +326,14 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('dashboard controls preserve form
   expect(await notification.locator('button').count()).toBe(0);
   expect(await notification.getAttribute('role')).toBe('status');
   expect(await notification.locator('.toast-message').innerText()).toBe('Changes saved');
-  expect(await notification.evaluate(el=>getComputedStyle(el).borderRadius)).toBe('8px');
+  expect(await notification.evaluate(el=>getComputedStyle(el).borderRadius)).toBe('999px');
   await notification.focus();await page.keyboard.press('Escape');
   await notification.waitFor({state:'detached'});
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.evaluate(()=>{(window as any).toast('Your video brief has been saved and is ready for the studio.');});
   const messageToast=page.locator('.toast').first();
   expect(await messageToast.locator('p').isVisible()).toBe(true);
-  expect(await messageToast.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(48, 48, 48)');
+  expect(await messageToast.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(39, 42, 52)');
   if(process.env.DASHBOARD_SCREENSHOTS)await page.screenshot({path:'workspace/cache/dashboard-review/toast-dark.png'});
   await messageToast.focus();await page.keyboard.press('Escape');
   await messageToast.waitFor({state:'detached'});
@@ -366,10 +367,10 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('dashboard controls preserve form
   const animatedSelect=page.getByRole('combobox',{name:/Choose style/});
   expect(await animatedSelect.evaluate(el=>{
    const style=getComputedStyle(el);return [style.borderRadius,style.backgroundColor];
-  })).toEqual(['0px','rgb(32, 32, 32)']);
+  })).toEqual(['10px','rgb(18, 19, 25)']);
   await animatedSelect.click();
   const animatedMenu=page.getByRole('listbox');
-  expect(await animatedMenu.evaluate(el=>getComputedStyle(el).borderRadius)).toBe('6px');
+  expect(await animatedMenu.evaluate(el=>getComputedStyle(el).borderRadius)).toBe('12px');
   expect(await animatedMenu.evaluate(el=>el.getAnimations().length)).toBeGreaterThan(0);
   await animatedMenu.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished));});
   await page.keyboard.press('Escape');
