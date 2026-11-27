@@ -170,19 +170,16 @@ pnpm tempoloom studio inbox     # the agent: new requests, tasks ready, what wai
 pnpm tempoloom studio take r-1a2b3c4d
 ```
 
-**The page.** Five places on the rail, with everything else opening in one panel on the right
+**The page.** Two places on the rail, with everything else opening in one panel on the right
 (see [the page's design](studio-page.md)):
 
 | Place | What it holds |
 | --- | --- |
-| Create | The home page: the prompt box at the bottom, your newest projects, ideas to start from |
-| Projects | Every video (All, Making, Waiting for you, Done); Finished videos. A project shows its newest video and what waits for you first; every step, the team and the request are under Details |
-| Library | Your media (logos, pictures, music, sounds, clips), Looks, Scenes, Taught videos (and Teach a video), Find and tidy |
-| Tools | Every tool the studio has beyond making a video, from `agent/tools/registry.json` |
-| Brain | Taste, Lessons (with the patterns your good examples share), What worked |
+| Editor | Two tabs. **Make with AI** (the home page): the prompt box for motion graphics, footage edits and paintings, your uploads, AI projects, what the studio made, looks and library. A project shows its newest video and what waits for you first; every step, the team and the request are under Details. **Edit projects**: your timeline projects in the editor |
+| Brain | Rules and the knowledge graph, Taste, What worked, and **Feed the brain**: the videos the studio learns from, with their own prompt box |
 
-Trash and Collapse sit at the foot of the rail; Settings (models and keys, appearance, history,
-backup) and the bell (what waits for you, what to tell your agent) are in the top bar. Ctrl+K
+Trash, the bell (what waits for you, what to tell your agent), Settings (models and keys, history,
+backup) and Collapse sit at the foot of the rail. Ctrl+K
 searches places, tools and everything you made. Old addresses (`#/studio/new`, `#/teach/lessons`,
 `#/looks` and the rest) open their new place.
 

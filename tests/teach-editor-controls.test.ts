@@ -40,9 +40,9 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('a video in Learn\'s prompt is se
    if(!['index.html','tokens.css','app.css','shell.css','core.js','shell.js','create.js','learn.js','places.js','teach.js','studio.js'].includes(name))return route.fulfill({status:204});
    return route.fulfill({body:await fs.readFile(path.resolve('src/teach/ui',name)),contentType:name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html'});
   });
-  // The old teach pages open Learn.
+  // The old teach pages open Brain › Feed the brain.
   await page.goto('http://teach.test/#/teach/add');
-  await expect.poll(()=>new URL(page.url()).hash).toBe('#/learn');
+  await expect.poll(()=>new URL(page.url()).hash).toBe('#/brain/feed');
   await page.getByRole('heading',{name:'Nothing learned yet'}).waitFor();
   const prompt=page.getByRole('textbox',{name:'Learn from a video'});
   expect(await prompt.getAttribute('placeholder')).toContain('Add the video with +');

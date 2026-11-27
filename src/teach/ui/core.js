@@ -432,44 +432,51 @@ window.safeToggle=()=>{const s=App.home?.safe;if(!s)return;const order=['',...s.
 document.addEventListener('loadedmetadata',e=>{const v=e.target;if(v.tagName!=='VIDEO')return;const w=v.closest('.safe-wrap');if(w)w.classList.toggle('vertical',v.videoHeight/v.videoWidth>=1.5);},true);
 
 // ---------- places, routes and the shell ----------
-/** The rail: five places in Flow's order, with dividers around Library. */
+/** The rail: two places. The Studio page was split up: making videos with AI moved into the Editor
+    (its "Make with AI" tab) and feeding the brain moved into Brain (its "Feed the brain" page). */
 const PLACES=[
- {id:'create',label:'Studio',icon:'spark',count:h=>[h.studio.jobs,h.studio.waitingForYou]},// Create holds the projects too (the Projects place was merged into it)
- {id:'editor',label:'Editor',icon:'cut'},
+ {id:'editor',label:'Editor',icon:'cut',count:h=>[h.studio.jobs,h.studio.waitingForYou]},
  {id:'brain',label:'Brain',icon:'brain',count:h=>[h.teach.lessons,0]}];
+/** Where a new visit lands: making a video with AI. */
+const HOME='editor/make';
 /** Public address -> the screen that draws it. Longer addresses first. */
-const ROUTES=[['create','create'],['editor','editor'],['learn','teach/library'],// Learn: what the studio learned from, beside Create
- ['projects','studio/videos'],['videos','made-video'],// projects/NAME: one project; the list is on Create
+const ROUTES=[['editor/make','create'],['editor','editor'],// editor/make: make with AI; editor/ID: one timeline project
+ ['projects','studio/videos'],['videos','made-video'],// projects/NAME: one AI project; the list is on Make with AI
+ ['brain/feed','teach/library'],// Feed the brain: the videos the studio learns from
  ['brain/taste','taste'],['brain/worked','studio/scores'],['brain','brain-home'],
  ['settings/history','history'],['settings/backup','backup'],['settings/appearance','appearance'],['settings','settings'],['trash','trash']];
 /** Old addresses keep working: each opens its new place. */
-const REDIRECTS=[['tools','create'],['home','create'],['studio/new','create'],['studio/ideas','create'],['studio/live','create'],['studio/videos','projects'],['studio/gallery','create'],['projects/finished','create'],
- ['studio/scores','brain/worked'],['studio/text','create'],['taste','brain/taste'],['learn/new','learn'],['teach/add','learn'],['teach/library','learn'],['library/references','learn'],['library/teach','learn'],
- ['brain/lessons','brain'],['teach/lessons','brain'],['teach/patterns','brain'],['brain/patterns','brain'],['brain/teach','learn'],['library/looks','create'],['library/scenes','create'],['library/tidy','create'],['settings/tidy','create'],['looks','create'],['scenes','create'],['find','create'],['history','settings/history'],['backup','settings/backup']];
+const REDIRECTS=[['create',HOME],['learn','brain/feed'],
+ ['tools',HOME],['home',HOME],['studio/new',HOME],['studio/ideas',HOME],['studio/live',HOME],['studio/videos','projects'],['studio/gallery',HOME],['projects/finished',HOME],
+ ['studio/scores','brain/worked'],['studio/text',HOME],['taste','brain/taste'],['learn/new','brain/feed'],['teach/add','brain/feed'],['teach/library','brain/feed'],['library/references','brain/feed'],['library/teach','brain/feed'],
+ ['brain/lessons','brain'],['teach/lessons','brain'],['teach/patterns','brain'],['brain/patterns','brain'],['brain/teach','brain/feed'],['library/looks',HOME],['library/scenes',HOME],['library/tidy',HOME],['settings/tidy',HOME],['looks',HOME],['scenes',HOME],['find',HOME],['history','settings/history'],['backup','settings/backup']];
 /** Tabs inside a place. */
 const TABS={
+ editor:[['editor/make','Make with AI'],['editor','Edit projects']],
  settings:[['settings','Models and keys'],['settings/history','History'],['settings/backup','Backup and move']]};
 const longest=list=>[...list].sort((a,b)=>b[0].length-a[0].length);
 function resolveRoute(h){
- if(h==='library')return {redirect:'create'};// Library was folded into Studio
+ if(h==='library')return {redirect:HOME};// Library was folded into Make with AI
  for(const [old,now] of longest(REDIRECTS))if(h===old||h.startsWith(old+'/'))return {redirect:now+h.slice(old.length)};
  for(const [pub,view] of longest(ROUTES))if(h===pub||h.startsWith(pub+'/')){const rest=h.slice(pub.length+1);return {path:pub,view,arg:rest?decodeURIComponent(rest):null};}
- return {path:'create',view:'create',arg:null};
+ return {path:HOME,view:'create',arg:null};
 }
+/** The place a path belongs to: AI projects and made videos live in the Editor. */
+const placeOf=path=>{const p=path.split('/')[0];return ['projects','videos'].includes(p)?'editor':p;};
 /** The public address that shows a screen (the shortest one). */
 const publicOf=view=>ROUTES.filter(r=>r[1]===view).sort((a,b)=>a[0].length-b[0].length)[0]?.[0]??view;
 
 const App={
- refreshId:0,appliedRefresh:0,home:null,route:'create',arg:null,path:'create',screens:{},nav:[],
+ refreshId:0,appliedRefresh:0,home:null,route:'create',arg:null,path:HOME,screens:{},nav:[],
  register(route,screen){this.screens[route]=screen;},
  go(route,arg){location.hash='#/'+(this.screens[route]?publicOf(route):route)+(arg?'/'+encodeURIComponent(arg):'');},
  get place(){return this.path.split('/')[0];},
  parse(){
   let h=location.hash.replace(/^#\/?/,'');
-  if(!h&&location.pathname==='/studio')h='create';
+  if(!h&&location.pathname==='/studio')h=HOME;
   let r=resolveRoute(h);
   if(r.redirect){h=r.redirect;history.replaceState(null,'',location.pathname+location.search+'#/'+h);r=resolveRoute(h);}
-  if(!this.screens[r.view])r={path:'create',view:'create',arg:null};
+  if(!this.screens[r.view])r={path:HOME,view:'create',arg:null};
   this.route=r.view;this.path=r.path;this.arg=r.arg;
  },
  async start(){
@@ -504,8 +511,8 @@ const App={
   const s=this.screens[this.route];if(!s||!this.home)return;
   if(s.load&&!s.data)return;
   routeChanged=routeChanged||this.changed;this.changed=false;
-  const y=window.scrollY,place=PLACES.find(p=>p.id===(['projects','videos','learn'].includes(this.place)?'create':this.place)),inside=!!this.arg&&['projects','videos'].includes(this.place)||this.place==='learn';
-  const title=inside||!place?s.title(this.arg):place.label;
+  const y=window.scrollY,place=PLACES.find(p=>p.id===placeOf(this.path)),inside=!!this.arg&&['projects','videos','brain/feed'].includes(this.path);
+  const title=inside||!place?s.title(this.arg):this.path==='brain/feed'?'Feed the brain':this.path===HOME?'Make with AI':place.label;
   document.title=(this.home.you.length?`(${this.home.you.length}) `:'')+title+' · Tempoloom';
   this.side();const view=$('#view');
   // Learn's grid sits in Create's frame (same padding, backdrop and cursors), so switching between them moves nothing.
@@ -517,10 +524,8 @@ const App={
   if(head){const w=document.createElement('div');w.className='teach-workspace';
    w.innerHTML=`<header class="teach-workspace-head"><div><h2 dir="auto">${esc(head.title)}</h2>${head.text?`<p class="muted">${esc(head.text)}</p>`:''}</div>${actions?`<div class="row head-actions">${actions}</div>`:''}</header>`;
    while(view.firstChild)w.append(view.firstChild);view.append(w);}
-  const tabs=TABS[this.place];
-  if(tabs&&!(this.arg&&['projects','projects/finished'].includes(this.path))){const nav=document.createElement('nav');nav.className='tabs';nav.setAttribute('aria-label',(place?.label||'')+' sections');
-   nav.innerHTML=tabs.map(([p,l])=>`<a href="#/${p}" ${this.path===p||(p==='brain/taste'&&this.path==='brain')?'aria-current="page"':''}>${esc(l)}</a>`).join('');view.prepend(nav);}
-  // Taste and What worked are parts of the Brain page: each has a way back to it.
+  this.tabs(view);
+  // Taste, What worked and Feed the brain are parts of the Brain page: each has a way back to it.
   if(this.place==='brain'&&this.path!=='brain'){const back=document.createElement('nav');back.className='tool-back';back.innerHTML=`<a class="btn small ghost" href="#/brain">${I.back} Brain</a>`;view.prepend(back);}
   // There is no top bar: a page's actions sit at the top of the page itself.
   if(!head&&!lone&&actions){const bar=document.createElement('div');bar.className='row page-actions';bar.innerHTML=actions;const tabsNav=view.querySelector(':scope>.tabs');if(tabsNav)tabsNav.after(bar);else view.prepend(bar);}
@@ -532,6 +537,14 @@ const App={
   safeApply(view);
   if(!routeChanged)window.scrollTo(0,y);
  },
+ /** The tabs of the current place, at the top of the page. Screens that draw late (the Editor's
+     project list) call this again once they have drawn. An open timeline project shows no tabs. */
+ tabs(view=$('#view')){
+  const tabs=TABS[this.place];view.querySelector(':scope>nav.tabs')?.remove();
+  if(!tabs||(this.arg&&['editor','projects','projects/finished'].includes(this.path)))return;
+  const place=PLACES.find(p=>p.id===this.place),nav=document.createElement('nav');nav.className='tabs place-tabs';nav.setAttribute('aria-label',(place?.label||'')+' sections');
+  nav.innerHTML=tabs.map(([p,l])=>`<a href="#/${p}" ${this.path===p||(p==='brain/taste'&&this.path==='brain')?'aria-current="page"':''}>${esc(l)}</a>`).join('');view.prepend(nav);
+ },
  /** The rail and the top bar's icons, from the home summary. */
  side(){
   const h=this.home;if(!h)return;
@@ -540,10 +553,10 @@ const App={
   // The markup is the same open or collapsed (so nothing is rebuilt and the change animates);
   // what differs (tooltips, the Collapse button's name) is set in place below.
   const railTip=()=>'';
-  const links=PLACES.map(p=>{if(p==='-')return '<hr>';const c=p.count?p.count(h):null,here=this.place===p.id||(p.id==='create'&&['projects','videos','learn'].includes(this.place));
-   return `<a class="navlink" href="#/${p.id}" ${here?'aria-current="page"':''} aria-label="${esc(p.label)}" ${railTip(p.label)}>${I[p.icon]}<span class="lbl">${p.label}</span>${c&&c[1]?`<span class="n hot" title="${c[1]} waiting for you">${c[1]}</span>`:''}${p.plus?`<span class="plus" role="button" tabindex="0" aria-label="${esc(p.plus.label)}" data-tooltip="${esc(p.plus.label)}" onclick="event.preventDefault();event.stopPropagation();${p.plus.run}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();${p.plus.run}}">${I.add}</span>`:''}</a>`;}).join('');
+  const links=PLACES.map(p=>{if(p==='-')return '<hr>';const c=p.count?p.count(h):null,here=placeOf(this.path)===p.id;
+   return `<a class="navlink" href="#/${p.id==='editor'?HOME:p.id}"${here?'aria-current="page"':''} aria-label="${esc(p.label)}" ${railTip(p.label)}>${I[p.icon]}<span class="lbl">${p.label}</span>${c&&c[1]?`<span class="n hot" title="${c[1]} waiting for you">${c[1]}</span>`:''}${p.plus?`<span class="plus" role="button" tabindex="0" aria-label="${esc(p.plus.label)}" data-tooltip="${esc(p.plus.label)}" onclick="event.preventDefault();event.stopPropagation();${p.plus.run}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();${p.plus.run}}">${I.add}</span>`:''}</a>`;}).join('');
   const navScroll=$('.rail-body')?.scrollTop||0,m=h.mascot;
-  const markup=`<header class="rail-head side-header"><a class="logo" href="#/create" aria-label="Tempoloom, Studio" ${railTip('Studio')}><img class="business-mark" src="/mark.svg?v=10" alt="" width="48" height="48"><span class="brand-copy"><img class="logo-mark" src="/logo.svg?v=10" alt="Tempoloom" width="106" height="21"></span></a></header>
+  const markup=`<header class="rail-head side-header"><a class="logo" href="#/${HOME}" aria-label="Tempoloom, Make with AI" ${railTip('Make with AI')}><img class="business-mark" src="/mark.svg?v=10" alt="" width="48" height="48"><span class="brand-copy"><img class="logo-mark" src="/logo.svg?v=10" alt="Tempoloom" width="106" height="21"></span></a></header>
    <nav class="rail-body side-body" aria-label="Places">${links}</nav>
    <footer class="rail-foot side-footer">
     ${m?`<a class="agent-chip" href="${m.job?'#/projects/'+encodeURIComponent(m.job):'#/projects'}" title="${esc((m.who||'Your agent')+': '+(m.detail||FACE_LABEL[m.face]||''))}"><img src="/mascot/${esc(m.face)}.svg" alt="${esc(FACE_LABEL[m.face]||'')}" width="36" height="28"><span><b>${esc(m.who||'Your agent')}</b><small dir="auto">${esc(m.detail||FACE_LABEL[m.face]||'')}</small></span></a>`:''}
@@ -564,7 +577,7 @@ const App={
   $('.rail-body').scrollTop=navScroll;
   // Collapsed on a computer: each place shows its name as a tooltip; the last button says Expand.
   const tips=collapsed&&!mobile;
-  $('#side').querySelectorAll('.navlink[aria-label],.logo[aria-label]').forEach(el=>{if(el.id==='rail-bell')return;const name=el.id==='rail-collapse'?(collapsed?'Expand':'Collapse'):el.classList.contains('logo')?'Create':el.getAttribute('aria-label');if(tips)el.dataset.tooltip=name;else delete el.dataset.tooltip;});
+  $('#side').querySelectorAll('.navlink[aria-label],.logo[aria-label]').forEach(el=>{if(el.id==='rail-bell')return;const name=el.id==='rail-collapse'?(collapsed?'Expand':'Collapse'):el.classList.contains('logo')?'Make with AI':el.getAttribute('aria-label');if(tips)el.dataset.tooltip=name;else delete el.dataset.tooltip;});
   const cb=$('#rail-collapse');if(cb){cb.setAttribute('aria-label',collapsed?'Expand':'Collapse');cb.setAttribute('aria-expanded',String(!collapsed));if(tips)cb.dataset.tooltip=collapsed?'Expand':'Collapse';}
   Shell.icons(h);
  },

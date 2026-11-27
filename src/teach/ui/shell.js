@@ -206,7 +206,7 @@ const Cmd={
   const go=(label,href,icon,group,about)=>({label,icon,group,about,run:()=>{location.hash=href;}});
   const out=[];
   out.push({label:'Make a new video',icon:'spark',group:'Actions',run:()=>Dock.focus()});
-  out.push({label:'Teach a video',icon:'add',group:'Actions',run:()=>{location.hash='#/learn';}});
+  out.push({label:'Feed the brain',icon:'add',group:'Actions',run:()=>{location.hash='#/brain/feed';}});
   for(const p of PLACES)if(p!=='-')out.push(go(p.label,'#/'+p.id,p.icon,'Go to'));
   for(const [place,tabs] of Object.entries(TABS))for(const [path,l] of tabs)if(path.includes('/'))out.push(go(l,'#/'+path,PLACES.find(p=>p.id===place)?.icon||'gear','Go to',PLACES.find(p=>p.id===place)?.label||'Settings'));
   out.push(go('Trash','#/trash','trash','Go to'));
@@ -381,7 +381,7 @@ const Shell={
     }
    }
    if(e.key==='g'){g=Date.now();return;}
-   if(Date.now()-g<900){const to={c:'create',p:'create',b:'brain'}[e.key];if(to){e.preventDefault();location.hash='#/'+to;}g=0;}
+   if(Date.now()-g<900){const to={c:'editor/make',e:'editor',p:'editor/make',b:'brain',f:'brain/feed'}[e.key];if(to){e.preventDefault();location.hash='#/'+to;}g=0;}
   });
  },
 };
@@ -446,7 +446,7 @@ const Dock={
   this.el=$('#dock-wrap');this.kinds[want].wire(this.el,arg);
   positionToasts();
  },
- focus(){if(App.route!=='create'&&!(App.route==='teach/library'&&!App.arg)&&!(App.route==='studio/videos'&&App.arg)){location.hash='#/create';setTimeout(()=>Dock.focus(),120);return;}this.el?.querySelector('textarea')?.focus();},
+ focus(){if(App.route!=='create'&&!(App.route==='teach/library'&&!App.arg)&&!(App.route==='studio/videos'&&App.arg)){location.hash='#/editor/make';setTimeout(()=>Dock.focus(),120);return;}this.el?.querySelector('textarea')?.focus();},
 };
 /** Grows a textarea with its text, up to the stylesheet's limit. */
 function autoGrow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px';}

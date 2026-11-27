@@ -220,7 +220,7 @@ const LearnWork={
   const v=Learn.draft,now=(Teach.S?.videos||[]).filter(x=>['measuring','waiting','failed'].includes(x.status));
   const key=JSON.stringify([v?.id,now.map(x=>[x.id,x.status,x.step,x.error])]);if(box.dataset.key===key)return;box.dataset.key=key;
   const state=x=>x.status==='measuring'?`<span class="spin"></span>${esc(x.step||'Measuring')}`:x.status==='waiting'?'Waiting for your agent':`<span class="bad">${esc(x.error||'Failed')}</span>`;
-  const list=now.length?`<section class="learn-now"><h3>Learning now</h3><ul>${now.map(x=>`<li><a href="#/learn/${encodeURIComponent(x.id)}" dir="auto">${esc(x.title)}</a><span>${state(x)}</span></li>`).join('')}</ul></section>`:'';
+  const list=now.length?`<section class="learn-now"><h3>Learning now</h3><ul>${now.map(x=>`<li><a href="#/brain/feed/${encodeURIComponent(x.id)}" dir="auto">${esc(x.title)}</a><span>${state(x)}</span></li>`).join('')}</ul></section>`:'';
   // Nothing in the prompt and nothing learning: the question alone, as on Create.
   box.innerHTML=v||now.length?`<div class="drawer-work learn-work">${v?Learn.setupHtml(v):''}${list}</div>`:'<h3>What should the studio learn?</h3>';
   if(v)Learn.wireSetup(box,v);
@@ -234,7 +234,7 @@ window.LearnWork=LearnWork;
 const learnChip=v=>`<span class="dock-attachment" role="button" tabindex="0" aria-label="What to learn from ${esc(v.title)}" onclick="if(!event.target.closest('.iconbtn'))Learn.drawer()">${I.film}<video class="upload-preview" muted preload="metadata" playsinline draggable="false" src="${esc(withKey('/media/'+v.id+'/preview.mp4'))}#t=0.5"></video><button type="button" class="iconbtn sm" aria-label="Remove ${esc(v.title)} from prompt" onclick="Learn.select(null)">${I.x}</button></span>`;
 Dock.kinds.learn={
  html(){
-  return `${dockSwitch('learn')}<div class="dock learn-dock" id="dock" aria-label="Learn from a video">
+  return `<div class="dock learn-dock" id="dock" aria-label="Learn from a video">
    <div class="dock-content">
     <div class="dock-files" id="dock-files" hidden></div>
     <div class="dock-text"><textarea id="dock-text" rows="1" dir="auto" maxlength="2000" aria-label="Learn from a video"></textarea></div>
@@ -326,8 +326,8 @@ Object.assign(Learn,{
   el.querySelectorAll('.taught-card').forEach(card=>{
    const id=card.dataset.taught,select=$('.upload-select',card);
    select.onclick=()=>this.pick([id]);
-   select.ondblclick=e=>{e.preventDefault();location.hash='#/learn/'+encodeURIComponent(id);};
-   select.onkeydown=e=>{if(e.key==='Enter'&&e.ctrlKey){e.preventDefault();location.hash='#/learn/'+encodeURIComponent(id);}};
+   select.ondblclick=e=>{e.preventDefault();location.hash='#/brain/feed/'+encodeURIComponent(id);};
+   select.onkeydown=e=>{if(e.key==='Enter'&&e.ctrlKey){e.preventDefault();location.hash='#/brain/feed/'+encodeURIComponent(id);}};
   });
   wireMarquee(el);
   if($('.learn-selbar',el))this.wireBar(el);
@@ -348,7 +348,7 @@ Object.assign(Learn,{
   return `<div class="create-find no-head learn-selbar" role="toolbar" aria-label="Picked videos">
    <button type="button" class="learn-sel-clear" data-sel="clear" aria-label="Unpick all">${I.x}</button><span class="learn-sel-count">${vs.length} picked</span>
    <span class="grow"></span>
-   ${act('create','spark','Use in Create',learned.length&&learned.length<=2&&learned.length===vs.length,'Pick one or two learned videos')}
+   ${act('create','spark','Use in Make with AI',learned.length&&learned.length<=2&&learned.length===vs.length,'Pick one or two learned videos')}
    ${act('again','refresh','Learn again',one&&(one.canAgain||one.link),'Pick one video that still has its source')}
    ${act('names','text','Better names',learned.length>0,'Pick learned videos')}
    <button type="button" class="learn-sel-act danger" data-sel="remove" aria-haspopup="menu">${I.trash}<span>Remove</span></button>
@@ -363,7 +363,7 @@ Object.assign(Learn,{
   if(N.mode!=='motion')N.mode='motion';
   Studio.save();this.picked.clear();
   toast(vs.length===1?'Your next video takes its style from it':'Your next video blends their two styles');
-  location.hash='#/create';
+  location.hash='#/editor/make';
  },
  /** Learn again: the kept video (or its link) comes back into the prompt, to teach with new choices. */
  /** Refine: say what it should learn better. With the video kept it comes back into the prompt with
@@ -390,7 +390,7 @@ Object.assign(Learn,{
   const v=(Teach.S?.videos||[]).find(x=>x.id===id);if(!v)return;
   if(!v.canAgain&&!v.link)return toast('Nothing of this video is kept to learn from again. Add it again with + on Learn.');
   this.refineFrom=refine?v:null;
-  this.picked.clear();if(App.route!=='teach/library'||App.arg)location.hash='#/learn';
+  this.picked.clear();if(App.route!=='teach/library'||App.arg)location.hash='#/brain/feed';
   if(v.link&&!v.canAgain)return this.link(v.link);
   try{this.setBusy('Bringing it back');const d=await api('/api/videos/'+id+'/again',{method:'POST'});await this.arrived(d.id);}
   catch(e){toast(e.message,true);}finally{this.setBusy(null);}
@@ -420,7 +420,7 @@ Object.assign(Learn,{
    Pop.close();
    if(!keep&&!await ask(`Forget ${them}?`,'The videos leave Learn, with any rules only they taught that were never applied. Undo is in History.','Forget',true))return;
    let done=0;for(const v of vs){try{await api('/api/videos/'+v.id+(keep&&v.status==='learned'?'?keep=lessons':''),{method:'DELETE'});done++;this.picked.delete(v.id);}catch(e){toast(e.message,true);}}
-   if(App.arg&&vs.some(v=>v.id===App.arg))location.hash='#/learn';
+   if(App.arg&&vs.some(v=>v.id===App.arg))location.hash='#/brain/feed';
    if(done)toast(keep?`Removed ${done}. Its rules stay in the Brain.`:`Forgot ${done}`);
    await App.refresh(true);
   };

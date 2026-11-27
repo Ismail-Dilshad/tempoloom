@@ -42,7 +42,7 @@ window.projectMenu=(btn,job)=>{
 
 // ---------- the Create screen ----------
 App.register('create',{
- title:()=>'Create',
+ title:()=>'Make with AI',
  // Create also lists every video the studio made (the gallery), to play, rate and delete.
  load:async()=>{const [s,g,lib,sc]=await Promise.all([Studio.load(),api('/api/gallery').catch(()=>({items:[]})),api('/api/library').catch(()=>({entries:[]})),api('/api/scenes').catch(()=>({scenes:[]}))]);s.gallery=g;s.library=lib.entries||[];s.scenes=sc.scenes||[];return s;},
  hold:()=>!!Studio.busy||Studio.sending||!!$('.rename-pop'),
@@ -58,7 +58,7 @@ App.register('create',{
   const queued=(S.requests||[]).filter(r=>r.status==='waiting'),jobs=(S.jobs||[]).filter(j=>!j.archived);
   const group=(html,g)=>html.replace(/^<(\w+) /,`<$1 data-group="${g}" `);
   const rest=[...queued.map(r=>({at:r.created,html:queuedTile(r)})),...jobs.map(j=>({at:j.updated||j.created,html:projectTile(j)})),
-   ...videos.map(v=>({at:v.made,html:videoCard(v)})),...(S.looks||[]).map(l=>({at:'',html:lookCard(l)})),...(S.taught||[]).map(v=>({at:'',html:taughtStyleCard(v)})),
+   ...videos.map(v=>({at:v.made,html:videoCard(v)})),...(S.looks||[]).map(l=>({at:'',html:lookCard(l)})),// videos you taught live on Brain › Feed the brain (use one from there as a style)
    ...(S.library||[]).map(e=>({at:e.added||'',html:libraryCard(e,draft)})),...(S.scenes||[]).filter(x=>x.locked).map(x=>({at:'',html:sceneCard(x)})),...pictures.map(o=>({at:o.at||'',html:outputCard(o)}))].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const cards=[...uploads.map(f=>group(uploadCard(f,draft.id),'uploads')),...rest.map(x=>x.html)];
   el.innerHTML=cards.length?`${CreateFind.bar()}
@@ -217,14 +217,14 @@ App.register('made-video',{
  load:()=>api('/api/gallery'),
  render(el,arg){
   const v=(this.data?.items||[]).find(x=>x.id===arg);
-  if(!v){el.innerHTML=`<div class="empty"><h2>This video is not here any more</h2><a class="btn" href="#/create">Back to Create</a></div>`;return;}
+  if(!v){el.innerHTML=`<div class="empty"><h2>This video is not here any more</h2><a class="btn" href="#/editor/make">Back to Make with AI</a></div>`;return;}
   const src=withKey('/gallery/file/'+v.id),kind={final:'Final video',preview:'Preview',export:'Export'}[v.kind]||'Video';
   // One flat page, no boxes: a bar to go back and act on it, the video filling the space between at
   // its own shape, and what it is with how you rate it underneath. It fits the screen at any size.
   const facts=[kind,v.seconds?fmtS(v.seconds):'',v.width&&v.height?`${v.width}×${v.height}`:'',mb(v.bytes)].filter(Boolean);
   el.innerHTML=`<div class="no-head video-page">
    <div class="video-bar">
-    <a class="video-back" href="#/create">${I.back}<span>Create</span></a>
+    <a class="video-back" href="#/editor/make">${I.back}<span>Make with AI</span></a>
     <div class="video-actions">
      ${v.job?`<a class="video-act" aria-label="Open project" href="#/projects/${encodeURIComponent(v.job)}">${I.folder}<span>Open project</span></a>`:''}
      <a class="video-act" aria-label="Download" href="${esc(src)}&dl=1" download>${I.down}<span>Download</span></a>
@@ -259,7 +259,7 @@ App.register('made-video',{
   const send=()=>{const t=why.value.trim();if(t.length<4)return toast('Say what is wrong with it.',true);closeNote();rate('bad',t);};
   $('#vp-bad',el).onclick=send;$('#vp-cancel',el).onclick=()=>{closeNote();$('[data-rate=bad]',el).focus();};
   note.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();closeNote();$('[data-rate=bad]',el).focus();}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))send();};
-  $('#vp-delete',el).onclick=()=>deleteMadeVideo(v.id,()=>{location.hash='#/create';});
+  $('#vp-delete',el).onclick=()=>deleteMadeVideo(v.id,()=>{location.hash='#/editor/make';});
  },
  // Re-drawing while the video plays would restart it: the page only changes when you act on it.
  hold:()=>true
@@ -584,7 +584,7 @@ window.detachPromptFile=async button=>{if(await selectPromptFile(button.dataset,
 Dock.kinds.create={
  html(){
   const N=Studio.N,k=kindOf(N.mode);
-  return `${dockSwitch('create')}<div class="dock" id="dock" aria-label="Prompt">
+  return `<div class="dock" id="dock" aria-label="Prompt">
    <div class="dock-content">
     <div class="dock-files" id="dock-files" hidden></div>
     <div class="dock-text"><textarea id="dock-text" rows="1" dir="auto" maxlength="12000" aria-label="What do you want to make?" placeholder="${esc(k.placeholder)}">${esc(N.text)}</textarea></div>
@@ -638,15 +638,6 @@ Dock.kinds.create={
   });
   const t=$('#dock-text',el);if(document.activeElement!==t&&t.value!==N.text){t.value=N.text;autoGrow(t);}
  }};
-// ---------- Create or Learn: one switch above the prompt, like two tabs ----------
-// The pill starts where it was (the page you came from) and slides to the page you are on.
-const SWITCH=[['create','Create','spark'],['learn','Learn','lesson']];
-let switchWas=null;
-const dockSwitch=on=>{
- const from=switchWas??on;switchWas=on;
- if(from!==on)setTimeout(()=>{const n=$('.dock-switch');if(n){void n.offsetWidth;n.dataset.on=on;}},20);
- return `<nav class="dock-switch" data-on="${from}" aria-label="Create or learn"><i class="dock-switch-pill" aria-hidden="true"></i>${SWITCH.map(([id,l,icon])=>`<a href="#/${id}" data-id="${id}" ${on===id?'aria-current="page"':''}>${I[icon]}<span>${l}</span></a>`).join('')}</nav>`;
-};
 // ---------- looks: styles the studio learned, picked on Create for the next video ----------
 // One look becomes the style of the next video; two are blended (the blend in its settings).
 // A look card is selected like an upload, and shows in the prompt as a chip with ✕.
@@ -692,13 +683,13 @@ window.toggleLook=name=>{const l=lookPicks();setLooks(l.includes(name)?l.filter(
 function wireLookCards(root){root.querySelectorAll('.look-card').forEach(card=>{
  const b=$('.upload-select',card),id=card.dataset.look;b.onclick=()=>toggleLook(id);
  // A video you taught opens on its own page with a double click.
- if(isTaught(id))b.ondblclick=e=>{e.preventDefault();location.hash='#/learn/'+encodeURIComponent(id);};
+ if(isTaught(id))b.ondblclick=e=>{e.preventDefault();location.hash='#/brain/feed/'+encodeURIComponent(id);};
 });}
 window.lookMenu=(btn,name)=>{
  const on=lookPicks().includes(name),taught=(Studio.S?.taught||[]).find(v=>v.id===name);
  const item=(key,icon,label,cls='')=>`<button type="button" class="pop-item ${cls}" role="menuitem" data-${key}>${I[icon]}<span>${label}</span></button>`;
  const menu=Pop.open(btn,item('toggle',on?'x':'check',on?'Stop using it':'Use for the next video')
-  +(taught?`<a class="pop-item" role="menuitem" href="#/learn/${encodeURIComponent(name)}" data-close>${I.play}<span>Open</span></a>${item('rename','text','Rename')}${item('names','spark','Better name')}<hr>${item('remove','trash','Remove','danger')}`:''),
+  +(taught?`<a class="pop-item" role="menuitem" href="#/brain/feed/${encodeURIComponent(name)}" data-close>${I.play}<span>Open</span></a>${item('rename','text','Rename')}${item('names','spark','Better name')}<hr>${item('remove','trash','Remove','danger')}`:''),
   {align:'end',label:taught?'Taught video options':'Look options'});
  if(!menu)return;
  const on_=(key,fn)=>menu.querySelector(`[data-${key}]`)?.addEventListener('click',()=>{Pop.close(true);fn();});

@@ -24,7 +24,7 @@ function brainMap(S){
    <defs><radialGradient id="bg-core" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="var(--accent)" stop-opacity=".9"/><stop offset="100%" stop-color="var(--accent)" stop-opacity=".35"/></radialGradient></defs>
    ${topics.map(t=>{const [x,y]=tp.get(t.id);return `<line class="bg-spoke ${sel===t.id?'on':''}" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>`;}).join('')}
    ${links.map(([v,t])=>{const [x1,y1]=vp.get(v),[x2,y2]=tp.get(t);return `<line class="bg-link ${sel===t?'on':''}" data-t="${t}" data-v="${esc(v)}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;}).join('')}
-   ${videos.map(v=>{const [x,y]=vp.get(v.id),on=sel&&links.some(([a,b])=>a===v.id&&b===sel);return `<a href="#/learn/${encodeURIComponent(v.id)}" class="bg-video ${on?'on':''}"><circle cx="${x}" cy="${y}" r="6"/><title>${esc(v.title)}</title></a>`;}).join('')}
+   ${videos.map(v=>{const [x,y]=vp.get(v.id),on=sel&&links.some(([a,b])=>a===v.id&&b===sel);return `<a href="#/brain/feed/${encodeURIComponent(v.id)}" class="bg-video ${on?'on':''}"><circle cx="${x}" cy="${y}" r="6"/><title>${esc(v.title)}</title></a>`;}).join('')}
    <circle class="bg-core" cx="${cx}" cy="${cy}" r="30" fill="url(#bg-core)"/><text class="bg-core-label" x="${cx}" y="${cy+4}">Studio</text>
    ${topics.map(t=>{const [x,y]=tp.get(t.id);return `<g class="bg-topic ${sel===t.id?'on':''}" data-topic="${t.id}" tabindex="0" role="button" aria-pressed="${sel===t.id}" aria-label="${esc(t.label)}: ${t.n} rules">
      <circle cx="${x}" cy="${y}" r="${r(t).toFixed(1)}"/><text class="bg-n" x="${x}" y="${y+4}">${t.n}</text><text class="bg-label" x="${x}" y="${y+r(t)+16}">${esc(t.label)}</text></g>`;}).join('')}
@@ -146,7 +146,7 @@ App.register('brain-home',{
   const topicLabel=Brain.topic?(S.topics.find(t=>t.id===Brain.topic)?.label||Brain.topic):'';
   el.innerHTML=`<div class="no-head brain">
    <header class="brain-hero"><div><h1>Brain</h1></div>
-    <div class="brain-hero-actions"><button type="button" class="btn ghost" onclick="exportLessons()">${I.down} Export</button><button type="button" class="btn primary" onclick="writeLesson()">${I.add} Add rule</button></div></header>
+    <div class="brain-hero-actions"><button type="button" class="btn ghost" onclick="exportLessons()">${I.down} Export</button><button type="button" class="btn" onclick="writeLesson()">${I.add} Add rule</button><a class="btn primary" href="#/brain/feed">${I.lesson} Feed the brain</a></div></header>
    <div class="brain-stats">${[['Rules',tot.lessons,`${tot.kept} active · ${tot.onTrial} to review`],['Sources',tot.videos,tot.waiting?`${tot.waiting} still learning`:'all learned'],['Topics',S.topics.filter(t=>all.some(l=>l.topics.includes(t.id)&&brainState(l)!=='removed')).length,`of ${S.topics.length} covered`],['Benchmarks',S.taste?.targets?.length||0,'checked on each preview']].map(([l,v,s])=>`<div class="brain-stat"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join('')}</div>
    ${brainMap(S)}
    <section class="brain-card" id="brain-lessons" aria-label="Rules">

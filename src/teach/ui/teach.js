@@ -7,7 +7,7 @@ const Teach={
  les:store.get('teach-les',{q:'',status:'all',topic:'all'}),
  load(){return api('/api/state');},
  /** The current teach screen's data (each screen loads the same state). */
- get S(){const here=App.screens[App.route];return here?.data?.topics?here.data:['teach/library','teach/lessons','teach/patterns'].map(r=>App.screens[r].data).find(Boolean);},
+ get S(){const here=App.screens[App.route];return here?.data?.topics?here.data:['teach/library','teach/lessons','teach/patterns'].map(r=>App.screens[r]?.data).find(Boolean);},
 };
 const word=(n,a)=>a.find(([max])=>n<max)[1];
 const topicLabel=id=>Teach.S.topics.find(t=>t.id===id)?.label||id;
@@ -98,8 +98,8 @@ function taughtCard(v,S){
 window.taughtMenu=(btn,id)=>{
  const v=Teach.S.videos.find(x=>x.id===id);if(!v)return;
  const others=Teach.S.videos.filter(x=>x.id!==id&&x.measured&&x.status!=='draft');
- const menu=Pop.open(btn,`<a class="pop-item" role="menuitem" href="#/learn/${encodeURIComponent(id)}" data-close>${I.play}<span>Open</span></a>
-  ${v.status==='learned'?`<button type="button" class="pop-item" role="menuitem" data-close onclick="Learn.useInCreate(['${esc(id)}'])">${I.spark}<span>Use in Create</span></button>`:''}
+ const menu=Pop.open(btn,`<a class="pop-item" role="menuitem" href="#/brain/feed/${encodeURIComponent(id)}" data-close>${I.play}<span>Open</span></a>
+  ${v.status==='learned'?`<button type="button" class="pop-item" role="menuitem" data-close onclick="Learn.useInCreate(['${esc(id)}'])">${I.spark}<span>Use in Make with AI</span></button>`:''}
   ${v.canAgain||v.link?`<button type="button" class="pop-item" role="menuitem" data-close onclick="Learn.again('${esc(id)}')">${I.refresh}<span>Learn again</span></button>`:''}
   ${v.measured&&others.length?`<button type="button" class="pop-item" role="menuitem" data-compare>${I.mix}<span>Compare with…</span></button>`:''}
   ${v.status==='learned'?`<button type="button" class="pop-item" role="menuitem" data-rename>${I.text}<span>Rename</span></button><button type="button" class="pop-item" role="menuitem" data-close onclick="Learn.betterNames(['${esc(id)}'])">${I.spark}<span>Better name</span></button>`:''}
@@ -131,12 +131,12 @@ function taughtPage(v,S){
   :v.hasThumb?`<img class="video-player" alt="" src="${esc(withKey('/media/'+v.id+'/thumb.jpg'))}">`:taughtCover(v,`video-player ${m?.media?.shape==='horizontal'?'wide':''}`,m?.media?.width?`aspect-ratio:${m.media.width}/${m.media.height}`:'');
  return `<div class="no-head video-page taught-page">
   <div class="video-bar">
-   <button type="button" class="video-back" onclick="history.length>1?history.back():location.hash='#/learn'">${I.back}<span>Back</span></button>
+   <button type="button" class="video-back" onclick="history.length>1?history.back():location.hash='#/brain/feed'">${I.back}<span>Back</span></button>
    <div class="video-actions">
     ${v.measured&&others.length?`<button type="button" class="video-act" id="tp-compare" aria-label="Compare">${I.mix}<span>Compare</span></button>`:''}
     ${v.status==='learned'?`<button type="button" class="video-act" aria-label="Rename" onclick="renameTaught('${id}',this)">${I.text}<span>Rename</span></button>`:''}
     ${v.status==='waiting'?`<button type="button" class="video-act" aria-label="Finish now" onclick="finishVideo('${id}')">${I.check}<span>Finish now</span></button>`:''}
-    ${v.status==='learned'?`<button type="button" class="video-act" aria-label="Use in Create" onclick="Learn.useInCreate(['${id}'])">${I.spark}<span>Use in Create</span></button>`:''}
+    ${v.status==='learned'?`<button type="button" class="video-act" aria-label="Use in Make with AI" onclick="Learn.useInCreate(['${id}'])">${I.spark}<span>Use in Make with AI</span></button>`:''}
     ${(()=>{const has=v.canAgain||v.link,off=has?'':` disabled title="Nothing of this video is kept to learn from again"`;return v.status==='learned'?`<button type="button" class="video-act" aria-label="Refine" aria-haspopup="dialog" onclick="Learn.refine(this,'${id}')">${I.sliders}<span>Refine</span></button><button type="button" class="video-act" aria-label="Learn again" onclick="Learn.again('${id}')"${off}>${I.refresh}<span>Learn again</span></button>`:'';})()}
     ${v.status!=='measuring'?`<button type="button" class="video-act danger" aria-label="Remove" aria-haspopup="menu" onclick="Learn.removeMenu(this,['${id}'])">${I.trash}<span>Remove</span></button>`:''}
    </div>
@@ -156,7 +156,7 @@ function taughtPage(v,S){
   ${m||v.prompt||v.similar.length?`<details class="taught-more"><summary>Details</summary><div class="taught-more-body">
    ${v.prompt?`<p class="taught-prompt" dir="auto">“${esc(v.prompt)}”</p>`:''}
    ${m?`${chips(m,v.speech)}${cutStrip(m)}`:''}
-   ${v.similar.length?`<h3>Most like it</h3><ul class="taught-similar">${v.similar.map(s=>`<li><a href="#/learn/${encodeURIComponent(s.id)}" dir="auto">${esc(s.title)}</a><span>${s.alike}% alike</span></li>`).join('')}</ul>`:''}
+   ${v.similar.length?`<h3>Most like it</h3><ul class="taught-similar">${v.similar.map(s=>`<li><a href="#/brain/feed/${encodeURIComponent(s.id)}" dir="auto">${esc(s.title)}</a><span>${s.alike}% alike</span></li>`).join('')}</ul>`:''}
   </div></details>`:''}
  </div>`;
 }
@@ -168,7 +168,7 @@ App.register('teach/library',{
   const S=this.data,all=S.videos.filter(v=>v.status!=='draft');
   if(arg){
    const v=all.find(x=>x.id===arg);
-   el.innerHTML=v?taughtPage(v,S):`<div class="no-head create-none" role="status"><span class="create-none-icon" aria-hidden="true">${I.film}</span><h2 class="create-none-title">This video is not here any more</h2><a class="btn create-none-reset" href="#/learn">Back to Learn</a></div>`;
+   el.innerHTML=v?taughtPage(v,S):`<div class="no-head create-none" role="status"><span class="create-none-icon" aria-hidden="true">${I.film}</span><h2 class="create-none-title">This video is not here any more</h2><a class="btn create-none-reset" href="#/brain/feed">Back to Learn</a></div>`;
    if(v)$('#tp-compare',el)?.addEventListener('click',e=>compareWith(e.currentTarget,v.id));
    return;
   }

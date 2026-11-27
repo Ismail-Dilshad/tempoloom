@@ -43,7 +43,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('dashboard controls preserve form
   });
   await page.goto('http://dashboard.test/#/studio/new');
   await page.locator('.logo-mark').waitFor();
-  expect(new URL(page.url()).hash).toBe('#/create'); // old addresses open their new place
+  expect(new URL(page.url()).hash).toBe('#/editor/make'); // old addresses open their new place
   await page.waitForFunction(()=>{const img=document.querySelector<HTMLImageElement>('.logo-mark');return img?.complete&&img.naturalWidth>0;});
   expect(await page.locator('.logo-mark').getAttribute('src')).toContain('/logo.svg');
   const colorScheme=()=>page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme);
@@ -70,7 +70,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('dashboard controls preserve form
   expect(navigation!.y).toBeGreaterThanOrEqual(header!.y+header!.height);
   expect(footer!.y+footer!.height).toBeCloseTo(1000,0);
   // The rail: four places (Projects lives on Create) in order, Trash and Collapse at its foot.
-  expect(await page.locator('.rail-body .navlink .lbl').allInnerTexts()).toEqual(['Studio','Editor','Brain']);
+  expect(await page.locator('.rail-body .navlink .lbl').allInnerTexts()).toEqual(['Editor','Brain']);
   const activePlace=page.locator('.rail-body .navlink[aria-current=page]');
   const restShadow='rgba(255, 255, 255, 0.05) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.22) 0px 1px 2px 0px'; // a lit top edge and a soft drop
   const railButtonStyle=()=>activePlace.evaluate(el=>{
@@ -260,7 +260,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('dashboard controls preserve form
   await page.getByRole('button',{name:'Close the panel'}).click();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.getByRole('button',{name:'Open the menu'}).click();expect(await page.locator('#app').getAttribute('class')).toContain('open');
-  await page.locator('.navlink[href="#/create"]').click();await page.locator('[data-group=projects]').waitFor();
+  await page.locator('.navlink[href="#/editor/make"]').click();await page.locator('[data-group=projects]').waitFor();
   expect(await page.locator('#app').getAttribute('class')).not.toContain('open');
   if(process.env.DASHBOARD_SCREENSHOTS)await page.screenshot({path:'workspace/cache/dashboard-review/home-mobile.png',fullPage:true});
   await page.evaluate(()=>{(window as any).dialog('<h2>Tooltip check</h2><button id="tip-check" title="Save your changes" aria-describedby="tip-help">Save</button><span id="tip-help">Settings</span>');});
@@ -281,7 +281,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('dashboard controls preserve form
   expect(await tipButton.getAttribute('aria-describedby')).toBe('tip-help');
   await page.evaluate(()=>{(window as any).closeDialog();});
   await page.evaluate(()=>{location.hash='/studio/videos';});
-  await expect.poll(()=>new URL(page.url()).hash).toBe('#/create');// the project list lives on Create
+  await expect.poll(()=>new URL(page.url()).hash).toBe('#/editor/make');// the AI project list lives on Editor › Make with AI
   // A project goes to the trash first; only the trash deletes it, after asking.
   await page.getByRole('button',{name:'More for Waiting example',exact:true}).click();
   await page.getByRole('menuitem',{name:'Move to trash'}).or(page.getByRole('button',{name:'Move to trash'})).click();
@@ -399,7 +399,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('dashboard controls preserve form
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   // Learn takes a link in its + popup; a post with several videos asks which one.
   await page.evaluate(()=>{location.hash='/teach/add';});
-  await expect.poll(()=>new URL(page.url()).hash).toBe('#/learn');
+  await expect.poll(()=>new URL(page.url()).hash).toBe('#/brain/feed');
   const learnPrompt=page.getByRole('textbox',{name:'Learn from a video'});await learnPrompt.waitFor();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   const postUrl='https://www.instagram.com/p/CorrectCode/';

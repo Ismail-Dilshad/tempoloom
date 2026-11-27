@@ -14,6 +14,7 @@ function edProjects(el){
     <button type="button" class="iconbtn sm ed-project-more" data-more="${esc(x.id)}" aria-label="More for ${esc(x.name)}" aria-haspopup="menu">${I.more}</button></article>`).join('')}</div>`
    :`<div class="trash-empty"><span class="trash-empty-icon" aria-hidden="true">${I.cut}</span><h2>No projects yet</h2><button type="button" class="btn primary" data-new>${I.add} New project</button></div>`}
  </div>`;
+ App.tabs(el);// the list draws after the page did: put the Editor's tabs back on top
  el.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>App.go('editor',Ed.create()));
  el.querySelector('[data-editor-agent]').onclick=()=>edAgentDialog();
  const pf=el.querySelector('[data-project-file]'),pb=el.querySelector('[data-import-project]');

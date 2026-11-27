@@ -109,21 +109,21 @@ describe('places and old addresses',()=>{
    const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
    await page.goto(s.url);await page.locator('#dock-text').waitFor();
    expect(new URL(page.url()).hash).toBe('');
-   expect(await page.title()).toMatch(/Studio · Tempoloom$/);
-   const moves:[string,string,string][]=[['home','create','Studio'],['studio/new','create','Studio'],['studio/videos','create','Studio'],['studio/gallery','create','Studio'],
-    ['studio/scores','brain/worked','Brain'],['studio/ideas','create','Studio'],['studio/text','create','Studio'],['taste','brain/taste','Brain'],['teach/add','learn','Studio'],
-    ['teach/library','learn','Studio'],['library/references','learn','Studio'],['teach/lessons','brain','Brain'],['teach/patterns','brain','Brain'],['looks','create','Studio'],['scenes','create','Studio'],['brain/teach','learn','Studio'],['find','create','Studio'],
+   expect(await page.title()).toMatch(/Make with AI · Tempoloom$/);
+   const moves:[string,string,string][]=[['home','editor/make','Editor'],['studio/new','editor/make','Editor'],['studio/videos','editor/make','Editor'],['studio/gallery','editor/make','Editor'],
+    ['studio/scores','brain/worked','Brain'],['studio/ideas','editor/make','Editor'],['studio/text','editor/make','Editor'],['taste','brain/taste','Brain'],['teach/add','brain/feed','Brain'],
+    ['teach/library','brain/feed','Brain'],['library/references','brain/feed','Brain'],['teach/lessons','brain','Brain'],['teach/patterns','brain','Brain'],['looks','editor/make','Editor'],['scenes','editor/make','Editor'],['brain/teach','brain/feed','Brain'],['find','editor/make','Editor'],
     ['history','settings/history','Settings'],['backup','settings/backup','Settings'],['settings','settings','Settings']];
    for(const [old,now,place] of moves){
     await page.evaluate(h=>{location.hash='/'+h;},old);
     await expect.poll(()=>new URL(page.url()).hash,{message:old}).toBe('#/'+now);
-    await page.waitForFunction(p=>document.title.endsWith(p+' · Tempoloom')||p==='Settings'||location.hash.startsWith('#/learn'),place);
+    await page.waitForFunction(p=>document.title.endsWith(p+' · Tempoloom')||p==='Settings'||location.hash.startsWith('#/brain/feed')||location.hash.startsWith('#/editor/make'),place);
     const current=page.locator('.rail .navlink[aria-current=page] .lbl');
     if(place!=='Settings')expect(await current.innerText(),old).toBe(place);
     if(now.includes('/')&&!now.startsWith('learn')&&!now.startsWith('tools')&&!now.startsWith('brain'))await expect.poll(()=>page.locator('.tabs [aria-current=page]').count(),{message:old}).toBe(1);
    }
-   // Tools are gone: the old address opens Studio, and the sidebar has no Tools.
-   await page.evaluate(()=>{location.hash='/tools';});await expect.poll(()=>new URL(page.url()).hash).toBe('#/create');
+   // Tools are gone: the old address opens Make with AI, and the sidebar has no Tools.
+   await page.evaluate(()=>{location.hash='/tools';});await expect.poll(()=>new URL(page.url()).hash).toBe('#/editor/make');
    expect(await page.locator('.rail .navlink .lbl').allInnerTexts()).not.toContain('Tools');
    expect(errors).toEqual([]);
   }finally{await browser.close();await s.close();}

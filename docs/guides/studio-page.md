@@ -1,7 +1,7 @@
 # The Studio page's design
 
-The page (`pnpm tempoloom studio open`) is one shell with five places. Everything starts in the
-prompt box; everything else opens in one panel on the right. The engine behind it does not change:
+The page (`pnpm tempoloom studio open`) is one shell with two places, Editor and Brain. Making starts
+in the prompt box on Editor › Make with AI; feeding the brain starts on Brain › Feed the brain; everything else opens in one panel on the right. The engine behind it does not change:
 the page is `src/teach/ui/` talking to `src/teach/server.ts`.
 
 ## The shell
@@ -9,9 +9,9 @@ the page is `src/teach/ui/` talking to `src/teach/server.ts`.
 | Region | Size | What it does |
 | --- | --- | --- |
 | Top bar | 64 px | Page name, search everything (Ctrl+K), the bell, and your menu for settings, history, and backup |
-| Rail | 232 px, 72 px collapsed | Create, Projects / Library + / Tools, Brain; your agent's face, Trash, Collapse |
+| Rail | 232 px, 72 px collapsed | Editor, Brain; your agent's face, Trash, Notifications, Settings, Collapse |
 | Canvas | up to 1280 px of content | The place: tabs, a title, its grid or its workspace |
-| Prompt box | 600 px, pinned 24 px from the bottom | On Create, starts a video; inside a project, says what to change |
+| Prompt box | 600 px, pinned 24 px from the bottom | On Make with AI, starts a video; on Feed the brain, teaches a video; inside a project, says what to change |
 | Right panel | 480 px | One at a time: rules, settings, a tool, help; pushes the canvas on wide screens, covers it below 1280 px |
 | Picker | 780 × 580 px | Files for this video by kind, or from your library; search, upload, preview |
 
@@ -22,8 +22,10 @@ the prompt box spans the screen and panels become full-height sheets.
 
 | Address | Place | Screen file |
 | --- | --- | --- |
-| `#/create` | Create (home) | `create.js` |
-| `#/projects`, `#/projects/JOB`, `#/projects/finished` | Projects, a workspace, finished videos | `places.js`, `studio.js`, `gallery.js` |
+| `#/editor/make` | Editor › Make with AI (home): the prompt box, AI projects and what the studio made | `create.js` |
+| `#/editor`, `#/editor/ID` | Editor › Edit projects, and one timeline project | `editor-ui.js`, `editor-dialogs.js` |
+| `#/projects/JOB`, `#/videos/ID` | One AI project, one made video (in the Editor) | `places.js`, `studio.js`, `create.js` |
+| `#/brain`, `#/brain/feed`, `#/brain/feed/ID` | Brain; Feed the brain (the videos it learns from); one taught video | `brain.js`, `teach.js`, `learn.js` |
 | `#/library`, `#/library/looks`, `#/library/scenes` | Your media, Looks, Scenes | `places.js` |
 | `#/library/references`, `#/library/teach`, `#/library/tidy` | Taught videos, Teach a video, Find and tidy | `teach.js`, `find.js` |
 | `#/tools`, `#/tools/text`, `#/tools/trends` | Tools, Edit by text, Trend watch | `places.js`, `text.js`, `ideas.js` |
@@ -31,8 +33,8 @@ the prompt box spans the screen and panels become full-height sheets.
 | `#/settings`, `#/settings/appearance`, `/history`, `/backup` | Settings | `settings.js`, `places.js`, `history.js`, `backup.js` |
 | `#/trash` | Trash | `places.js` |
 
-Every older address (`#/home`, `#/studio/new`, `#/studio/videos/JOB`, `#/teach/lessons`, `#/find`
-and the rest) is rewritten to its new place, so links in docs, messages and bookmarks keep working.
+Every older address (`#/create`, `#/learn`, `#/home`, `#/studio/new`, `#/studio/videos/JOB`, `#/teach/lessons`,
+`#/find` and the rest) is rewritten to its new place, so links in docs, messages and bookmarks keep working.
 The tables are `PLACES`, `ROUTES`, `REDIRECTS` and `TABS` in `core.js`.
 
 ## Design tokens

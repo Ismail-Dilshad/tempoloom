@@ -151,7 +151,7 @@ describe('the app',()=>{
     const uploaded=await page.request.post(new URL(`/api/library/upload?name=${name}`,base).href,{headers:{'x-teach-key':server.key},data});
     expect(uploaded.ok(),await uploaded.text()).toBe(true);
    }
-   await page.goto(base+'#/create');
+   await page.goto(base+'#/editor/make');
    // Earlier tests left outputs, so Create shows them instead of the welcome: open the reference picker as its button does.
    await page.locator('#dock-text').waitFor();await page.evaluate('Picker.open("reference")');
    await page.locator('#pick-file').setInputFiles([{name:'sample.png',mimeType:'image/png',buffer:png},{name:'clip.mp4',mimeType:'video/mp4',buffer:fs.readFileSync(clip)}]);
@@ -214,8 +214,8 @@ describe('the app',()=>{
    const editor=page.locator('.rename-pop').getByRole('textbox',{name:'File name'});
    expect(await editor.inputValue()).toBe('sample.png');
    const renameDialog=page.getByRole('dialog',{name:'Rename',exact:true});
-   expect(await renameDialog.evaluate(el=>getComputedStyle(el).borderRadius)).toBe('6px');
-   expect(await editor.evaluate(el=>getComputedStyle(el).borderRadius)).toBe('0px');
+   expect(await renameDialog.evaluate(el=>getComputedStyle(el).borderRadius)).toBe('12px');
+   expect(await editor.evaluate(el=>getComputedStyle(el).borderRadius)).toBe('10px');
    await editor.fill('Unsaved.png');
    await page.getByRole('button',{name:'Cancel rename'}).click();
    await page.getByRole('button',{name:'More options for sample.png'}).click();
@@ -249,7 +249,7 @@ describe('the app',()=>{
    const response=await restored;
    expect(response.ok(),await response.text()).toBe(true);
    await page.getByRole('button',{name:'Restore Renamed photo.png'}).waitFor({state:'detached'});
-   await page.goto(base+'#/create');
+   await page.goto(base+'#/editor/make');
    await page.getByRole('button',{name:'More options for Renamed photo.png'}).waitFor();
    const active=rq.requests().find(r=>r.files.some(f=>f.name==='Renamed photo.png'))!;
    const disposable=rq.filePath(active.id,'asset','discarded.png');

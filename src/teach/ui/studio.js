@@ -20,7 +20,7 @@ const Studio={N:{...blankBrief(),...store.get('studio-brief',{})},busy:null,send
   if(N.id&&Array.isArray(s?.requests)&&!s.requests.some(r=>r.id===N.id)){N.id=null;N.files=[];N.instructionFiles=[];Studio.save();}
   return s;
  },
- get S(){const here=App.screens[App.route];return here?.data?.reasons?here.data:['studio/new','studio/videos','studio/scores'].map(r=>App.screens[r].data).find(Boolean);},
+ get S(){const here=App.screens[App.route];return here?.data?.reasons?here.data:['studio/new','studio/videos','studio/scores'].map(r=>App.screens[r]?.data).find(Boolean);},
  save(){store.set('studio-brief',Studio.N);},
  form(job,task){return Studio.F[job+'|'+task]??=({open:false,reasons:new Set(),parts:[],note:''});}};
 const AGENT_LINE=`<b>Waiting for your agent.</b> Tell it “check the studio inbox” <button class="iconbtn" style="vertical-align:middle" title="Copy the command" aria-label="Copy the command" onclick="copyText('pnpm tempoloom studio inbox')">${I.copy}</button>`;

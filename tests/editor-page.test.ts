@@ -28,7 +28,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   const id=await page.evaluate(async()=>{await Ed.load();return Ed.create({name:'Editor test'});});
   await page.goto(base+'#/editor/'+id);await page.locator('.editor canvas[aria-label="Preview"]').waitFor();
   expect(await page.locator('.ed-workspace > .ed-panel').count()).toBe(4);
-  expect(await page.locator('.editor').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(28, 28, 28)');
+  expect(await page.locator('.editor').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(19, 20, 25)');
   const details=page.getByRole('region',{name:'Details and clip properties'});
   expect(await details.locator('.ed-project-stats dt').allTextContents()).toEqual(['Resolution','Duration','Clips','Tracks']);
   expect(await details.getByRole('combobox',{name:'Frame rate'}).count()).toBe(1);
@@ -684,18 +684,18 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   expect(fit.right).toBeLessThan(fit.edge);
   expect(fit.zoom).toBeLessThan(10);
   const exportButton=page.locator('.ed-top [data-export]');
-  expect(await exportButton.evaluate(button=>getComputedStyle(button).backgroundColor)).toBe('rgb(47, 107, 224)');
+  expect(await exportButton.evaluate(button=>getComputedStyle(button).backgroundColor)).toBe('rgb(74, 99, 224)');
   await exportButton.click();
   const exportDialog=page.getByRole('dialog',{name:'Export',exact:true});
   const exportSurface=exportDialog.locator('.dialog');
   expect(await exportSurface.evaluate(surface=>{
    const style=getComputedStyle(surface);
    return [style.borderRadius,style.backgroundColor,surface.scrollWidth<=surface.clientWidth];
-  })).toEqual(['8px','rgb(37, 37, 37)',true]);
+  })).toEqual(['22px','rgb(30, 32, 40)',true]);
   const preset=exportDialog.getByRole('combobox',{name:/^Preset:/});
   await preset.click();
   const options=page.getByRole('listbox');
-  expect(await options.evaluate(menu=>getComputedStyle(menu).borderRadius)).toBe('6px');
+  expect(await options.evaluate(menu=>getComputedStyle(menu).borderRadius)).toBe('12px');
   await preset.press('Escape');
   expect(await options.isVisible()).toBe(false);
   await exportDialog.getByRole('button',{name:'Close dialog',exact:true}).click();
@@ -704,7 +704,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   const previewOptions=page.locator('.ed-player-menu summary');
   await previewOptions.click();
   const previewActions=page.getByRole('group',{name:'Preview actions'});
-  expect(await previewActions.evaluate(menu=>getComputedStyle(menu).backgroundColor)).toBe('rgb(48, 48, 48)');
+  expect(await previewActions.evaluate(menu=>getComputedStyle(menu).backgroundColor)).toBe('rgb(39, 42, 52)');
   await previewActions.getByRole('button',{name:'Fit preview'}).press('Escape');
   expect(await previewActions.isVisible()).toBe(false);
   const cover=timeline.getByRole('region',{name:'Cover',exact:true});
