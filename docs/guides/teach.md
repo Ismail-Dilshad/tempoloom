@@ -15,8 +15,7 @@ pnpm tempoloom teach next          # what the agent runs
 
 `teach open` prints a link like `http://127.0.0.1:4747/?k=…` and opens it. The page listens on
 this computer only and needs the key in the link. The same server has the
-[Studio page](studio.md#the-studio-page). Teaching happens on **Brain › Feed the brain** (the
-**Feed the brain** button at the top of the Brain page):
+[Studio page](studio.md#the-studio-page). Teaching happens on the **Brain** page: **Feed the brain** opens one window for it:
 
 - **Add a video** in the Feed page's prompt: press + or drop a file (up to 2 GB; `TEACH_MAX_MB` changes it),
   or paste a link (needs `pnpm media:setup`; a post with several videos asks which one). The
@@ -28,14 +27,14 @@ this computer only and needs the key in the link. The same server has the
 - **Send** teaches it. Words in the prompt become the study direction; with none, one is written
   from your choices.
 
-Teach and the [Studio](studio.md#the-studio-page) are one app ([its design](studio-page.md)): a rail
-with two places (Editor and Brain), Editor › Make with AI as the home page, a bell that always shows what to tell your agent, and a
-dark interface. What you teach lives in two places:
+Teach and the [Studio](studio.md#the-studio-page) are one app ([its design](studio-page.md)): one editor
+workspace with no sidebar, where Brain opens as a drawer tab beside your project or as a full sheet over it,
+and a bell that always shows what to tell your agent. What you teach lives in two places:
 
-- **Feed the brain**: every video it learned from as a card, with one search and one filter (good or bad,
+- **Learned from** (a section of the Brain page): every video it learned from as a card, with one search and one filter (good or bad,
   category, not studied yet); open one (double-click, or its ••• menu) for what it learned and its
   lessons (measurements under Details), rename it, or compare it with another. Click cards (or drag
-  a box) to pick them; the search row becomes a bar to **use them in Make with AI** (one or two become the
+  a box) to pick them; the search row becomes a bar to **use them in the Editor** (one or two become the
   style of your next video), **learn one again** (its kept video or its link comes back into the
   prompt), give them **better names** (the page's model writes them; without one, the job is
   copied for your terminal agent, which uses `teach rename`), or **remove** them, keeping their

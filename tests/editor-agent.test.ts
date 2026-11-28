@@ -10,6 +10,8 @@ import {promisify} from 'node:util';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {zipSync,unzipSync,strFromU8,strToU8} from 'fflate';
 import {chromium} from 'playwright';
+// A page global of the editor (editor-files.js), read inside page.evaluate.
+declare const edSharedLink:(id:string)=>{id:string;revision:number;hash:string|null}|null;
 import {chromiumExecutable} from '../src/renderer/browser-path.js';
 import {serve} from '../src/teach/server.js';
 import {callTool} from '../src/engine/agent-tools.js';
@@ -470,16 +472,17 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('shares an editor project and reo
  try{
   const page=await browser.newPage();
   await page.goto('http://127.0.0.1:'+server.port+'/?k='+server.key+'#/editor');
-  await page.getByRole('button',{name:'New project'}).click();
+  // No projects page: with none yet, the editor opens a new project.
+  await page.locator('.editor canvas[aria-label="Preview"]').waitFor();
   await page.locator('.editor > input[type=file]').setInputFiles(footage);
   await page.waitForFunction(()=>Ed.media.some((m:{name:string;dur:number})=>m.name==='footage.mp4'&&m.dur>0));
   await page.evaluate(()=>Ed.add(Ed.media.find((m:{name:string})=>m.name==='footage.mp4').id));
-  await page.getByRole('button',{name:'Agent',exact:true}).click();
-  await page.getByRole('button',{name:'Share current project copy'}).click();
-  await page.getByText('Shared with agents. The original project is available in the Editor.').waitFor();
-  const [shared]=editor.listProjects();
-  await callTool('editor_edit',{projectId:shared!.id,base:0,edits:[title,motion]});
-  await page.getByRole('button',{name:'Load into current timeline'}).click();
+  // Every project is shared with agents by itself: once the footage is in the shared copy, an agent edits there
+  // and the change comes into the open timeline with nothing to click.
+  const sharedId=await page.evaluate(async()=>{for(;;){const l=edSharedLink(Ed.p.id);if(l?.id)return l.id as string;await new Promise(r=>setTimeout(r,100));}});
+  await expect.poll(()=>editor.inspectProject(sharedId).project.clips.length,{timeout:15_000}).toBe(1);
+  await page.waitForFunction(()=>document.querySelector('[data-shared-sync]')?.textContent?.startsWith('Synced'));
+  await callTool('editor_edit',{projectId:sharedId,base:editor.inspectProject(sharedId).revision,edits:[title,motion]});
   const layer=page.locator('.ed-clip').filter({hasText:motion.name});
   await layer.waitFor();
   await layer.click();

@@ -78,7 +78,7 @@ function bmChart(t,f){
   </div>`;
 }
 function brainBench(S){
- const T=S.taste;if(!T)return '';
+ const T=S.taste;if(!T?.targets)return '';// no taste profile yet: no benchmarks to show
  const found=new Map((S.patterns?.found||[]).map(f=>[f.metric,f])),why=new Map((S.patterns?.unclear||[]).map(u=>[u.metric,u.why]));
  const good=S.patterns?.from?.good||0;
  const rows=T.targets.map(t=>{const f=found.get(t.metric),auto=t.from!=='you';
@@ -146,9 +146,14 @@ App.register('brain-home',{
   const topicLabel=Brain.topic?(S.topics.find(t=>t.id===Brain.topic)?.label||Brain.topic):'';
   el.innerHTML=`<div class="no-head brain">
    <header class="brain-hero"><div><h1>Brain</h1></div>
-    <div class="brain-hero-actions"><button type="button" class="btn ghost" onclick="exportLessons()">${I.down} Export</button><button type="button" class="btn" onclick="writeLesson()">${I.add} Add rule</button><a class="btn primary" href="#/brain/feed">${I.lesson} Feed the brain</a></div></header>
+    <div class="brain-hero-actions"><button type="button" class="btn ghost" onclick="exportLessons()">${I.down} Export</button><button type="button" class="btn" onclick="writeLesson()">${I.add} Add rule</button><button type="button" class="btn primary" onclick="FeedModal.open()">${I.upload} Feed the brain</button></div></header>
    <div class="brain-stats">${[['Rules',tot.lessons,`${tot.kept} active · ${tot.onTrial} to review`],['Sources',tot.videos,tot.waiting?`${tot.waiting} still learning`:'all learned'],['Topics',S.topics.filter(t=>all.some(l=>l.topics.includes(t.id)&&brainState(l)!=='removed')).length,`of ${S.topics.length} covered`],['Benchmarks',S.taste?.targets?.length||0,'checked on each preview']].map(([l,v,s])=>`<div class="brain-stat"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join('')}</div>
    ${brainMap(S)}
+   <section class="brain-card brain-sources" id="brain-sources" aria-label="Videos it learned from">
+    <div class="brain-card-head"><div><h2>Learned from <span>${S.videos.filter(v=>v.status!=='draft').length}</span></h2></div>
+</div>
+    <div class="brain-sources-body"></div>
+   </section>
    <section class="brain-card" id="brain-lessons" aria-label="Rules">
     <div class="brain-card-head"><div><h2>Rules${topicLabel?` · ${esc(topicLabel)}`:''} <span>${list.length-n('removed')}</span></h2></div>
      <button type="button" class="btn small" id="brain-keep-all" onclick="keepAll()" hidden>${I.check} <span></span></button></div>
@@ -161,6 +166,12 @@ App.register('brain-home',{
    ${brainBench(S)}
    ${brainWorked(S.worked)}
   </div>`;
+  // The videos it learned from, drawn by the same code as before, now part of this page.
+  App.screens['teach/library'].render.call({data:S},$('.brain-sources-body',el),null);
+  // A video sent here from elsewhere (Teach this, Learn again) opens Feed the brain at its setup.
+  if(Learn.openDrawer&&Learn.draft){Learn.openDrawer=false;setTimeout(()=>FeedModal.open());}
+  // Feed the brain from the menu or the Brain tab: the window opens with the sheet.
+  if(Brain.feedOnOpen){Brain.feedOnOpen=false;setTimeout(()=>FeedModal.open());}
   el.querySelectorAll('.bg-topic').forEach(g=>{g.onclick=()=>brainTopic(g.dataset.topic);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();brainTopic(g.dataset.topic);}};
    g.onmouseenter=()=>el.querySelectorAll(`.bg-link[data-t="${g.dataset.topic}"]`).forEach(x=>x.classList.add('hot'));g.onmouseleave=()=>el.querySelectorAll('.bg-link.hot').forEach(x=>x.classList.remove('hot'));});
   // Show the rules of the chosen tab that match the search; Approve all approves what is on screen.
@@ -168,7 +179,7 @@ App.register('brain-home',{
    el.querySelectorAll('.brain-lesson').forEach(c=>{const st=c.dataset.state,ok=(Brain.state==='all'?st!=='removed':st===Brain.state)&&(!q||c.dataset.find.toLowerCase().includes(q));c.hidden=!ok;if(ok)shown.push(c);});
    el.querySelectorAll('.brain-states button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.state===Brain.state)));
    const empty=$('.brain-empty',el);empty.hidden=!!shown.length;
-   empty.textContent=!all.length?'No rules yet. They appear after a video you add on Learn is learned.':q?'No rules match your search.':{trial:"You're all caught up. New rules appear here after a video is learned.",kept:'No active rules yet. Approve one from Needs review.',removed:'Nothing archived.'}[Brain.state]||'No rules here yet.';
+   empty.textContent=!all.length?'No rules yet. They appear once a video you feed it is learned.':q?'No rules match your search.':{trial:"You're all caught up. New rules appear here after a video is learned.",kept:'No active rules yet. Approve one from Needs review.',removed:'Nothing archived.'}[Brain.state]||'No rules here yet.';
    const trial=shown.filter(c=>c.dataset.state==='trial').map(c=>c.dataset.id);Teach.trialShown=trial;
    const ka=$('#brain-keep-all',el);ka.hidden=trial.length<2;$('span',ka).textContent=`Approve all ${trial.length}`;};
   $('.brain-states',el).onclick=e=>{const b=e.target.closest('button[data-state]');if(!b)return;Brain.state=b.dataset.state;store.set('brain-state',Brain.state);apply();};

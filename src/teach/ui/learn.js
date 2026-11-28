@@ -19,7 +19,7 @@ const Learn={
  },
  title(d){return d.autoTitle?automaticTitle(d):d.title;},
  refreshDock(){if(Dock.mode==='learn'&&Dock.el)Dock.kinds.learn.refresh(Dock.el);},
- setBusy(text){this.busy=text?{text}:null;this.refreshDock();LearnPicker.redraw();},
+ setBusy(text){this.busy=text?{text}:null;this.refreshDock();LearnPicker.redraw();FeedModal.redraw();},
  /** A video file comes in: it uploads with its progress in the prompt, then waits there to be taught. */
  async upload(file){
   if(this.busy)return;
@@ -53,12 +53,12 @@ const Learn={
  choose(info){
   const https=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
   // In the + popup the choice shows there; otherwise as a short list above the prompt.
-  const main=$('#learn-pick #pick-main');
+  const main=$('#learn-pick #pick-main')||$('#feed-modal #pick-main');
   if(main)return new Promise(res=>{
    main.innerHTML=`<h3 class="field-label">This post has ${info.choices.length} videos. Which one?</h3><div class="pick-grid">${info.choices.map(c=>`<button type="button" class="pick learn-choice" role="menuitem" data-item="${c.item}"><span class="thumb">${https(c.thumbnail)?`<img class="upload-preview" alt="" src="${esc(https(c.thumbnail))}" referrerpolicy="no-referrer">`:I.film}</span><span dir="auto">${esc(c.title||'Video '+c.item)}</span></button>`).join('')}</div>`;
    $('#pick-foot').innerHTML=`<button type="button" class="btn ghost" id="pick-cancel-choice">Cancel</button>`;
    main.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>res(info.choices.find(x=>String(x.item)===b.dataset.item)));
-   $('#pick-cancel-choice').onclick=()=>{res(null);LearnPicker.redraw();};
+   $('#pick-cancel-choice').onclick=()=>{res(null);LearnPicker.redraw();FeedModal.redraw();};
   });
   return new Promise(res=>{
    const anchor=$('#dock-send');let done=false;const end=v=>{if(done)return;done=true;res(v);};
@@ -70,10 +70,10 @@ const Learn={
   });
  },
  /** Selects an uploaded video into the prompt, or unselects (null). Uploaded videos stay either way. */
- select(id){this.cur=id;if(!id&&Panel.id==='learn-setup')Panel.close();this.refreshDock();LearnPicker.redraw();},
+ select(id){this.cur=id;if(!id&&Panel.id==='learn-setup')Panel.close();this.refreshDock();LearnPicker.redraw();FeedModal.redraw();},
  async arrived(id){this.cur=id;await App.refresh(true);
   const from=this.refineFrom,draft=this.draft;this.refineFrom=null;
-  if(from&&draft){const d=this.setup(draft),m=teachMode(from.group);Object.assign(d,{mode:m.id,verdict:from.verdict,topics:new Set(from.topics.filter(t=>t!=='audio'||d.audio)),autoTitle:false,title:from.title});this.text=from.prompt||'';this.refreshDock();}if(LearnPicker.isOpen())LearnPicker.redraw();else if(this.draft)this.drawer();},
+  if(from&&draft){const d=this.setup(draft),m=teachMode(from.group);Object.assign(d,{mode:m.id,verdict:from.verdict,topics:new Set(from.topics.filter(t=>t!=='audio'||d.audio)),autoTitle:false,title:from.title});this.text=from.prompt||'';this.refreshDock();}if(LearnPicker.isOpen())LearnPicker.redraw();else if(this.draft)this.drawer();},// the Feed the brain window, at its next step
  /** Send: the video is taught with what the drawer says and, if any, the words in the prompt. */
  async teach(){
   const v=this.draft;if(!v||this.busy)return;
@@ -87,6 +87,7 @@ const Learn={
    await api('/api/videos/'+v.id+'/teach',{method:'POST',body:JSON.stringify(body)});
    store.set('teach-topics',[...d.topics]);delete Teach.D[v.id];this.cur=null;this.text='';
    if(Panel.id==='learn-setup')Panel.close();
+   if(FeedModal.isOpen())closeDialog(true);
    toast('Learning from it now');
   }catch(e){toast(e.message,true);}finally{this.setBusy(null);await App.refresh(true);}
  },
@@ -94,7 +95,7 @@ const Learn={
  async remove(id){
   this.gone.add(id);delete Teach.D[id];if(this.cur===id)this.cur=null;
   if(Panel.id==='learn-setup')Panel.close();
-  this.refreshDock();
+  this.refreshDock();FeedModal.redraw();
   try{await api('/api/videos/'+id,{method:'DELETE'});}catch(e){this.gone.delete(id);toast(e.message,true);}
   await App.refresh(true);
  },
@@ -197,17 +198,70 @@ const Learn={
   if(sound&&d.audio)sound.onchange=()=>{d.sound=sound.checked;sound.checked?d.topics.add('audio'):d.topics.delete('audio');if(speech){speech.disabled=!d.sound;if(!d.sound)speech.checked=d.speech=false;}};
   if(speech)speech.onchange=()=>{d.speech=speech.checked;};
  },
- drawer(){
-  const v=this.draft;if(!v)return;
-  if(Panel.id==='prompt-editor')return LearnWork.render();// the expanded prompt shows it instead
-  Panel.open({id:'learn-setup',title:'Learn from this video',focus:false,body:this.setupHtml(v),
-   foot:`<button type="button" class="btn ghost danger-text" id="learn-remove">${I.trash} Remove video</button><span class="grow"></span><button type="button" class="btn primary" id="learn-teach">${I.send} Teach it</button>`});
-  this.wireSetup(Panel.body(),v);
-  $('#learn-remove').onclick=async()=>{if(await ask('Remove this video?','It leaves Learn without being taught.','Remove',true))this.remove(v.id);};
-  $('#learn-teach').onclick=()=>this.teach();
- }
+ /** What to learn from the video: it opens in the Feed the brain window (no side drawer). */
+ drawer(){if(this.draft)FeedModal.open();}
 };
 window.Learn=Learn;
+
+// ---------- Feed the brain: one window on the Brain page, from adding a video to teaching it ----------
+// First a video comes in (choose or drop a file, or paste a link); then the same choices as always (what to learn,
+// good or bad, focus, trim, crop, sound) with optional words, and Teach it. The window follows Learn's state, so a
+// video dropped on the page, or brought back by Learn again, opens it at the right step.
+const FeedModal={
+ isOpen(){return !!$('#feed-modal');},
+ open(){
+  if(!this.isOpen())dialog(`<div class="feed-modal" id="feed-modal"></div>`,{wide:true});
+  this.draw();
+ },
+ redraw(){if(this.isOpen())this.draw();},
+ draw(){
+  const root=$('#feed-modal');if(!root)return;
+  const v=Learn.draft,busy=Learn.busy?.text||'';
+  if(!v){
+   const waiting=Learn.drafts;
+   root.innerHTML=`<header class="feed-head"><h2>Feed the brain</h2><p class="muted">Add a video it should learn from: a good example to follow, or one to avoid.</p></header>
+    <div id="pick-main">
+     <button type="button" class="feed-drop" id="feed-drop" ${busy?'disabled':''}>
+      <span class="feed-drop-icon" aria-hidden="true">${busy?'<span class="spin"></span>':I.upload}</span>
+      <b>${busy?esc(busy):'Choose a video or drop it here'}</b><small>MP4, MOV, WebM and more · up to ${Teach.S?.can?.maxMB||2048} MB</small>
+     </button>
+     <div class="feed-or" aria-hidden="true"><span>or paste a link</span></div>
+     <form class="feed-link" id="feed-link"><input type="url" id="feed-url" placeholder="https://www.instagram.com/reel/…" aria-label="Link to a video" ${busy?'disabled':''} autocomplete="off"><button type="submit" class="btn" ${busy?'disabled':''}>Bring it in</button></form>
+     ${waiting.length?`<div class="feed-waiting"><h3 class="field-label">Added before, not taught yet</h3><div class="feed-waiting-list">${waiting.map(x=>`<button type="button" class="feed-waiting-item" data-pick="${esc(x.id)}"><video muted preload="metadata" playsinline src="${esc(withKey('/media/'+x.id+'/preview.mp4'))}#t=0.5"></video><span dir="auto">${esc(x.title)}</span></button>`).join('')}</div></div>`:''}
+    </div>
+    <div id="pick-foot"></div>
+    <input type="file" id="feed-file" accept="video/*,.mkv,.mov,.avi,.webm,.m4v" hidden>`;
+   const file=$('#feed-file',root),drop=$('#feed-drop',root);
+   drop.onclick=()=>file.click();
+   file.onchange=()=>{const f=file.files[0];file.value='';if(f)Learn.upload(f);};
+   for(const ev of ['dragenter','dragover'])drop.addEventListener(ev,e=>{if(e.dataTransfer?.types.includes('Files')){e.preventDefault();drop.classList.add('over');}});
+   drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+   drop.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();drop.classList.remove('over');learnFiles([...e.dataTransfer.files]);});
+   $('#feed-link',root).onsubmit=e=>{e.preventDefault();const url=$('#feed-url',root).value.trim();
+    if(!/^https?:\/\/\S+$/.test(url)){$('#feed-url',root).focus();return toast('Paste a link to a video.',true);}Learn.link(url);};
+   root.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>Learn.select(b.dataset.pick));
+   return;
+  }
+  // The video is in: what to learn from it, and Teach it.
+  const keep=$('.learn-preview',root)?.dataset.id===v.id;// the same video: keep its preview playing
+  if(!keep){
+   root.innerHTML=`<header class="feed-head"><h2>Learn from this video</h2><p class="muted" dir="auto">${esc(v.title)}</p></header>
+    <div class="feed-setup">${Learn.setupHtml(v)}
+     <section class="video-settings-section"><label class="field-label" for="feed-words">Anything to add? <span class="muted">· optional</span></label>
+      <textarea id="feed-words" rows="2" dir="auto" maxlength="2000" placeholder="For example: study how the text appears on the beat">${esc(Learn.text)}</textarea></section></div>
+    <footer class="feed-foot"><button type="button" class="btn ghost" id="feed-back">${I.back} Another video</button><button type="button" class="btn ghost danger-text" id="feed-remove">${I.trash} Remove</button>
+     <span class="grow"></span><button type="button" class="btn primary" id="feed-teach">${I.send} Teach it</button></footer>`;
+   $('.learn-preview',root).dataset.id=v.id;
+   Learn.wireSetup(root,v);
+   const words=$('#feed-words',root);autoGrow(words);words.oninput=()=>{Learn.text=words.value;autoGrow(words);};
+   $('#feed-back',root).onclick=()=>Learn.select(null);
+   $('#feed-remove',root).onclick=async()=>{if(await ask('Remove this video?','It is not taught; it leaves the brain.','Remove',true)){Learn.remove(v.id);FeedModal.open();}};
+   $('#feed-teach',root).onclick=()=>Learn.teach();
+  }
+  const teach=$('#feed-teach',root);teach.disabled=!!busy;teach.innerHTML=busy?`<span class="spin"></span> ${esc(busy)}`:`${I.send} Teach it`;
+ },
+};
+window.FeedModal=FeedModal;
 /** Learn's expanded prompt (the Edit prompt drawer, as on Create): what to learn from the video in
  *  the prompt, and the videos being learned now with where each one is. */
 /** Crop shapes (width / height); a centred frame of that shape is studied. */
@@ -316,7 +370,7 @@ Object.assign(Learn,{
  clear(){if(!this.picked.size)return;this.picked.clear();this.paint();},
  /** Shows the picks in place (each card's mark, and the search row or the bar), so they animate. */
  paint(){
-  const el=$('#view');if(App.route!=='teach/library'||App.arg||!el)return;
+  const el=App.target();if(!onFeed()||!el)return;
   el.querySelectorAll('.taught-card').forEach(card=>{const b=$('.upload-select',card),on=this.picked.has(card.dataset.taught);
    if(b.getAttribute('aria-pressed')===String(on))return;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',`${on?'Unselect':'Select'} ${card.dataset.name}`);b.firstElementChild.innerHTML=on?I.check:I.add;});
   const row=$('.create-find',el),bar=LearnFind.bar(),had=!!row?.classList.contains('learn-selbar'),has=bar.includes('learn-selbar');
@@ -348,7 +402,7 @@ Object.assign(Learn,{
   return `<div class="create-find no-head learn-selbar" role="toolbar" aria-label="Picked videos">
    <button type="button" class="learn-sel-clear" data-sel="clear" aria-label="Unpick all">${I.x}</button><span class="learn-sel-count">${vs.length} picked</span>
    <span class="grow"></span>
-   ${act('create','spark','Use in Make with AI',learned.length&&learned.length<=2&&learned.length===vs.length,'Pick one or two learned videos')}
+   ${act('create','spark','Use in the Editor',learned.length&&learned.length<=2&&learned.length===vs.length,'Pick one or two learned videos')}
    ${act('again','refresh','Learn again',one&&(one.canAgain||one.link),'Pick one video that still has its source')}
    ${act('names','text','Better names',learned.length>0,'Pick learned videos')}
    <button type="button" class="learn-sel-act danger" data-sel="remove" aria-haspopup="menu">${I.trash}<span>Remove</span></button>
@@ -363,7 +417,7 @@ Object.assign(Learn,{
   if(N.mode!=='motion')N.mode='motion';
   Studio.save();this.picked.clear();
   toast(vs.length===1?'Your next video takes its style from it':'Your next video blends their two styles');
-  location.hash='#/editor/make';
+  location.hash='#/editor';
  },
  /** Learn again: the kept video (or its link) comes back into the prompt, to teach with new choices. */
  /** Refine: say what it should learn better. With the video kept it comes back into the prompt with
@@ -390,7 +444,7 @@ Object.assign(Learn,{
   const v=(Teach.S?.videos||[]).find(x=>x.id===id);if(!v)return;
   if(!v.canAgain&&!v.link)return toast('Nothing of this video is kept to learn from again. Add it again with + on Learn.');
   this.refineFrom=refine?v:null;
-  this.picked.clear();if(App.route!=='teach/library'||App.arg)location.hash='#/brain/feed';
+  this.picked.clear();if(!onFeed())location.hash='#/brain';
   if(v.link&&!v.canAgain)return this.link(v.link);
   try{this.setBusy('Bringing it back');const d=await api('/api/videos/'+id+'/again',{method:'POST'});await this.arrived(d.id);}
   catch(e){toast(e.message,true);}finally{this.setBusy(null);}
@@ -420,7 +474,7 @@ Object.assign(Learn,{
    Pop.close();
    if(!keep&&!await ask(`Forget ${them}?`,'The videos leave Learn, with any rules only they taught that were never applied. Undo is in History.','Forget',true))return;
    let done=0;for(const v of vs){try{await api('/api/videos/'+v.id+(keep&&v.status==='learned'?'?keep=lessons':''),{method:'DELETE'});done++;this.picked.delete(v.id);}catch(e){toast(e.message,true);}}
-   if(App.arg&&vs.some(v=>v.id===App.arg))location.hash='#/brain/feed';
+   if(App.arg&&vs.some(v=>v.id===App.arg))location.hash='#/brain';
    if(done)toast(keep?`Removed ${done}. Its rules stay in the Brain.`:`Forgot ${done}`);
    await App.refresh(true);
   };
@@ -429,7 +483,7 @@ Object.assign(Learn,{
  }
 });
 LearnFind.selectionBar=()=>Learn.picked.size&&Learn.pickedVideos().length?Learn.bar():null;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&App.route==='teach/library'&&!App.arg&&Learn.picked.size&&!Pop.el&&!$('#modal').innerHTML&&!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))Learn.clear();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&onFeed()&&Learn.picked.size&&!Pop.el&&!$('#modal').innerHTML&&!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))Learn.clear();});
 
 // ---------- Learn's + popup: the same popup as Create's, with what Learn takes ----------
 // A video file, a link, or a video the studio made. Each comes into the prompt to be taught.

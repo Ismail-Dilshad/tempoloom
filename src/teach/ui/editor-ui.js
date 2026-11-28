@@ -12,20 +12,35 @@ App.register('editor',{
  hold:()=>true,
  render(el,arg){
   el.innerHTML=`<div class="no-head editor-wait"><span class="spin"></span></div>`;
-  Ed.load().then(()=>{if(App.route!=='editor'||!el.isConnected)return;
-   if(!arg){edProjects(el);return;}
-   if(!Ed.open(arg)){toast('That project is gone.');App.go('editor');return;}
+  // The editor is also drawn under a sheet (Brain, Settings…), so it checks only that its place is still on screen.
+  Ed.load().then(()=>{if(!el.isConnected)return;
+   const front=App.route==='editor';
+   // There is no projects page: with no project (or a gone one) the editor opens your last project, your most
+   // recent one, or a new one. All projects is a window over the editor (Workspace.projects).
+   if(!arg||!Ed.readProject(arg)){
+    if(arg&&front)toast('That project is gone.');
+    const id=Workspace.pickProject();
+    if(front){location.replace('#/editor/'+encodeURIComponent(id));return;}
+    arg=id;App.baseArg=id;App.baseKey=String(id);// under a sheet: open it in place
+   }
+   if(!Ed.open(arg))return;
+   store.set('last-project',arg);
    edBuild(el);}).catch(e=>toast(e.message,true));
  }});
 const edAgo=iso=>typeof ago==='function'?ago(iso):'';
 
+/** The app's only bar: the main menu and the project on the left, what your agent is doing in the middle,
+    notifications, Brain, Ask AI and Export on the right (workspace.js draws the shared parts). */
 function edWorkspaceHeader(){
- return `<header class="ed-top"><div class="ed-top-group">
-   <a class="ed-back" href="#/editor" aria-label="Back to all editor projects">${I.back}<span>Tempoloom</span></a>
+ return `<header class="ed-top ws-bar"><div class="ed-top-group">
+   ${Workspace.menuButton()}
+   <span class="ws-project"><input class="ed-name" value="${esc(Ed.p.name)}" aria-label="Project name" maxlength="80" dir="auto">${Workspace.switcherButton()}</span>
    <span class="ed-saved" role="status">Saved</span><span class="ed-saved" data-shared-sync role="status" hidden></span></div>
-   <input class="ed-name" value="${esc(Ed.p.name)}" aria-label="Project name" maxlength="80" dir="auto">
+   ${Workspace.statusPill()}
    <div class="ed-top-group ed-top-actions">
-   <button type="button" class="btn small" data-editor-agent>Agent</button>
+   ${Workspace.bellButton()}
+   <button type="button" class="btn small ghost" data-editor-brain aria-haspopup="dialog" aria-controls="panel">${I.brain} Brain</button>
+   <button type="button" class="btn small ed-ai-btn" data-editor-ai aria-haspopup="dialog" aria-controls="panel">${I.spark} Ask AI</button>
    <button type="button" class="btn small primary" data-export>${I.upload} Export</button></div></header>`;
 }
 
@@ -49,7 +64,12 @@ function edBuild(el){
  Ed.dom.file.onchange=()=>{Ed.importFiles(Ed.dom.file.files);Ed.dom.file.value='';};
  const name=q('.ed-name');name.oninput=()=>{Ed.p.name=name.value||'Untitled project';Ed.save();document.title=`${Ed.p.name} · Tempoloom`;};
  q('[data-export]').onclick=()=>edExportDialog();
- q('[data-editor-agent]').onclick=()=>edAgentDialog(Ed.p.id);
+ q('[data-editor-ai]').onclick=()=>edAiDrawer(false,'ai');
+ q('[data-editor-brain]').onclick=()=>edAiDrawer(false,'brain');
+ Workspace.wireBar(R);
+ edAutoShare(Ed.p.id);// every project is shared with the AI and agents, nothing to switch on
+ // After a reload the project comes back as you left it: the view, the AI drawer and a request still running.
+ edRestoreView(Ed.p.id);edKeepView(R,Ed.p.id);edAiResume(Ed.p.id);
  edWatchShared(R,Ed.p.id,q('[data-shared-sync]'));
  edBindPlayer(q('.ed-view'));
  edBindTimeline(q('.ed-tl'));

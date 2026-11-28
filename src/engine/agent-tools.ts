@@ -21,6 +21,8 @@ import {coverRequest,setSharedCover} from '../editor/shared-cover.js';
 import {editorModelRun,runEditorModel} from '../editor/editor-agent.js';
 import {loadKeys} from './models/settings.js';
 import {cancelEditorModelJob,getEditorModelJob,startEditorModelJob} from '../editor/editor-model-jobs.js';
+import {importMediaRequest,importSharedMedia} from '../editor/shared-import.js';
+import {editorAiRequest,runEditorAi} from '../editor/editor-ai.js';
 
 export type Tool={name:string;description:string;input:z.ZodObject<z.ZodRawShape>;run:(input:any)=>Promise<unknown>|unknown};
 const job=z.string().regex(/^[a-z0-9][a-z0-9-]{0,60}$/).describe('The studio job name');
@@ -49,7 +51,10 @@ export function writable(jobName:string,name:string){
 }
 
 export const TOOLS:Tool[]=[
- {name:'editor_list',description:'List the editor projects explicitly shared with agents.',input:z.object({}),run:Editor.listProjects},
+ {name:'editor_list',description:'List the editor projects shared with agents. Projects the user works on with AI in the editor are here, live: what you change appears on their timeline.',input:z.object({}),run:Editor.listProjects},
+ {name:'editor_create',description:"Start a new editor project with an empty timeline. It appears in the user's Editor, where they can open it, edit by hand and keep working with you.",input:z.object({name:z.string().trim().min(1).max(256)}),run:i=>Editor.createSharedProject({name:i.name})},
+ {name:'editor_import_media',description:"Copy a video, audio or image file on this computer into a project's Media, as the editor's Import does. Returns the media ID for addMedia or motion visuals.",input:importMediaRequest,run:i=>importSharedMedia(i)},
+ {name:'editor_ai',description:"Ask the editor's own AI, as the user does from the editor's prompt: it edits the video in the project, or makes one from scratch when there is none, and applies the result as one revision of editable clips and layers.",input:editorAiRequest,run:i=>runEditorAi(i)},
  {name:'editor_inspect',description:'Read a shared editor project and its revision, tracks, clips, and media.',input:z.object({projectId:Editor.projectId}),run:i=>Editor.inspectProject(i.projectId)},
  {name:'editor_validate',description:'Validate an edit batch against a shared project revision and inspect the proposed timeline before committing.',input:z.object({projectId:Editor.projectId,base:Editor.revision,edits:Editor.operations}),run:i=>({base:i.base,project:Editor.previewEdit(i.projectId,i.base,i.edits).project})},
  {name:'editor_edit',description:'Apply one atomic edit batch to a shared project. Inspect it first and use its revision. Clip times are in timeline seconds.',input:z.object({projectId:Editor.projectId,base:Editor.revision,edits:Editor.operations}),run:i=>Editor.editProject(i.projectId,i.base,i.edits)},

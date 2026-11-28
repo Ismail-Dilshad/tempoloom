@@ -42,46 +42,22 @@ window.projectMenu=(btn,job)=>{
 
 // ---------- the Create screen ----------
 App.register('create',{
- title:()=>'Make with AI',
+ title:()=>'Editor',
  // Create also lists every video the studio made (the gallery), to play, rate and delete.
- load:async()=>{const [s,g,lib,sc]=await Promise.all([Studio.load(),api('/api/gallery').catch(()=>({items:[]})),api('/api/library').catch(()=>({entries:[]})),api('/api/scenes').catch(()=>({scenes:[]}))]);s.gallery=g;s.library=lib.entries||[];s.scenes=sc.scenes||[];return s;},
+ load:async()=>{const [s,g,lib,sc,shared]=await Promise.all([Studio.load().then(async s=>{await Ed.load().catch(()=>{});return s;}),api('/api/gallery').catch(()=>({items:[]})),api('/api/library').catch(()=>({entries:[]})),api('/api/scenes').catch(()=>({scenes:[]})),api('/api/editor/shared').catch(()=>({projects:[]}))]);s.shared=shared.projects||[];s.gallery=g;s.library=lib.entries||[];s.scenes=sc.scenes||[];return s;},
  hold:()=>!!Studio.busy||Studio.sending||!!$('.rename-pop'),
  render(el){
-  // Create holds everything in one grid, with one card for all of it: your uploads first (they
-  // belong to your next video), then your projects and what the studio made, newest first.
-  const S=this.data||{},draft=Studio.N,files=draft.files.filter(f=>!draft.instructionFiles?.includes(f.name));
-  // A copy of something the studio made (added by selecting it) shows as that item, not as an upload too.
-  // A copy of a library file shows as its library card, not as an upload too.
-  const libNames=new Set((S.library||[]).map(e=>e.name));
-  const uploads=files.filter(f=>!f.name.startsWith('made-')&&!libNames.has(f.name));
-  const videos=S.gallery?.items||[],pictures=studioOutputs(S).filter(o=>o.type==='image');
-  const queued=(S.requests||[]).filter(r=>r.status==='waiting'),jobs=(S.jobs||[]).filter(j=>!j.archived);
-  const group=(html,g)=>html.replace(/^<(\w+) /,`<$1 data-group="${g}" `);
-  const rest=[...queued.map(r=>({at:r.created,html:queuedTile(r)})),...jobs.map(j=>({at:j.updated||j.created,html:projectTile(j)})),
-   ...videos.map(v=>({at:v.made,html:videoCard(v)})),...(S.looks||[]).map(l=>({at:'',html:lookCard(l)})),// videos you taught live on Brain › Feed the brain (use one from there as a style)
-   ...(S.library||[]).map(e=>({at:e.added||'',html:libraryCard(e,draft)})),...(S.scenes||[]).filter(x=>x.locked).map(x=>({at:'',html:sceneCard(x)})),...pictures.map(o=>({at:o.at||'',html:outputCard(o)}))].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
-  const cards=[...uploads.map(f=>group(uploadCard(f,draft.id),'uploads')),...rest.map(x=>x.html)];
-  el.innerHTML=cards.length?`${CreateFind.bar()}
-   <section class="no-head create-section" data-section="all" aria-label="Your uploads, projects and what the studio made"><div class="card-grid upload-grid create-uploads" data-uploads>${cards.join('')}</div></section>
-   ${CreateFind.emptyHtml()}`:`<div class="no-head create-page"><div class="create-welcome">
-   <div class="create-emblem"><span class="create-halo" aria-hidden="true"></span><img src="/mark.svg?v=10" alt="Tempoloom" width="84" height="84"></div>
-   <h2>What will you <em>make</em> today?</h2>
-   <div class="create-paths" role="group" aria-label="Ways to start">
-    <button type="button" class="create-path" data-create-path="motion">
-     <span class="create-preview create-preview-motion" aria-hidden="true"><b>Make it<br><em>move.</em></b><i class="create-preview-art"></i></span>
-     <span class="create-path-label">Animate an idea ${I.chevron}</span>
-    </button>
-    <button type="button" class="create-path" data-create-path="edit">
-     <span class="create-preview create-preview-edit" aria-hidden="true"><span class="create-timeline"><i></i><i></i><i></i></span><i class="create-preview-art"></i></span>
-     <span class="create-path-label">Edit footage ${I.chevron}</span>
-    </button>
-    <button type="button" class="create-path" data-create-path="reference">
-     <span class="create-preview create-preview-reference" aria-hidden="true"><span class="create-reference-stack">${I.image}</span><i class="create-preview-art"></i></span>
-     <span class="create-path-label">Use a reference ${I.chevron}</span>
-    </button>
-   </div>
-  </div></div>`;
-  wireUploadCards(el);wireLookCards(el);wireLibraryCards(el);wireMarquee(el);CreateFind.wire(el);DrawerWork.reopen();
+  // The Editor's page is your projects and a way to start one. Everything else happens inside a project.
+  const S=this.data||{},edits=typeof Ed!=='undefined'&&Ed.ready?Ed.list():[];
+  const fromAgents=Ed.ready?edUnlinkedShared(S.shared):[];
+  const cards=[...edits.map(edProjectCard),...fromAgents.map(edSharedCard)];
+  el.innerHTML=`<header class="trash-bar editor-head no-head"><h1>Projects${cards.length?` <span>${cards.length}</span>`:''}</h1>
+   ${cards.length?`<button type="button" class="btn small primary" data-new>${I.add} New project</button>`:''}</header>
+   ${cards.length?`<section class="no-head create-section" aria-label="Your projects"><div class="card-grid upload-grid create-uploads">${cards.join('')}</div></section>`
+   :`<div class="no-head trash-empty editor-empty"><span class="trash-empty-icon" aria-hidden="true">${I.cut}</span><h2>No projects yet</h2>
+   <p class="muted">Start a project, then add footage or ask the AI to make something.</p>
+   <button type="button" class="btn primary" data-new>${I.add} New project</button></div>`}`;
+  edWireProjectActions(el,()=>App.show(false));edWireProjectCards(el,()=>App.show(false));
   el.querySelectorAll('[data-create-path]').forEach(button=>button.onclick=()=>{
    const path=button.dataset.createPath;
    setKind(path==='edit'?'edit':'motion');
@@ -94,7 +70,7 @@ App.register('create',{
 // The filter shows one kind at a time. Both only hide cards: nothing is reloaded while you type.
 const CreateFind={
  q:'',searchLabel:'Search uploads, projects and what the studio made',
- KINDS:[['all','All'],['uploads','Uploads'],['projects','Projects'],['made','Made by the studio'],['looks','Looks'],['library','Library'],['scenes','Locked scenes']],
+ KINDS:[['all','All'],['edits','Timeline projects'],['projects','AI projects'],['uploads','Uploads'],['made','Made by the studio'],['looks','Looks'],['library','Library'],['scenes','Locked scenes']],
  get kind(){return store.get('create-filter','all');},set kind(v){store.set('create-filter',v);},
  bar(){
   const picked=this.selectionBar?.();if(picked)return picked;
@@ -217,14 +193,14 @@ App.register('made-video',{
  load:()=>api('/api/gallery'),
  render(el,arg){
   const v=(this.data?.items||[]).find(x=>x.id===arg);
-  if(!v){el.innerHTML=`<div class="empty"><h2>This video is not here any more</h2><a class="btn" href="#/editor/make">Back to Make with AI</a></div>`;return;}
+  if(!v){el.innerHTML=`<div class="empty"><h2>This video is not here any more</h2><a class="btn" href="#/editor">Back to the Editor</a></div>`;return;}
   const src=withKey('/gallery/file/'+v.id),kind={final:'Final video',preview:'Preview',export:'Export'}[v.kind]||'Video';
   // One flat page, no boxes: a bar to go back and act on it, the video filling the space between at
   // its own shape, and what it is with how you rate it underneath. It fits the screen at any size.
   const facts=[kind,v.seconds?fmtS(v.seconds):'',v.width&&v.height?`${v.width}×${v.height}`:'',mb(v.bytes)].filter(Boolean);
   el.innerHTML=`<div class="no-head video-page">
    <div class="video-bar">
-    <a class="video-back" href="#/editor/make">${I.back}<span>Make with AI</span></a>
+    <a class="video-back" href="#/editor">${I.back}<span>Editor</span></a>
     <div class="video-actions">
      ${v.job?`<a class="video-act" aria-label="Open project" href="#/projects/${encodeURIComponent(v.job)}">${I.folder}<span>Open project</span></a>`:''}
      <a class="video-act" aria-label="Download" href="${esc(src)}&dl=1" download>${I.down}<span>Download</span></a>
@@ -259,7 +235,7 @@ App.register('made-video',{
   const send=()=>{const t=why.value.trim();if(t.length<4)return toast('Say what is wrong with it.',true);closeNote();rate('bad',t);};
   $('#vp-bad',el).onclick=send;$('#vp-cancel',el).onclick=()=>{closeNote();$('[data-rate=bad]',el).focus();};
   note.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();closeNote();$('[data-rate=bad]',el).focus();}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))send();};
-  $('#vp-delete',el).onclick=()=>deleteMadeVideo(v.id,()=>{location.hash='#/editor/make';});
+  $('#vp-delete',el).onclick=()=>deleteMadeVideo(v.id,()=>{location.hash='#/editor';});
  },
  // Re-drawing while the video plays would restart it: the page only changes when you act on it.
  hold:()=>true
@@ -461,7 +437,7 @@ async function setPromptFiles(changes){
 function wireMarquee(view){
  if(view.marqueeWired)return;view.marqueeWired=true;
  view.addEventListener('pointerdown',e=>{
-  const learn=App.route==='teach/library'&&!App.arg;
+  const learn=onFeed();
   if(e.button!==0||!(App.route==='create'||learn)||Studio.busy||Studio.sending)return;
   const grid=view.querySelector('[data-uploads]');if(!grid)return;// only your uploads can be selected
   if(e.target.closest('.upload-card,button,a,input,textarea,select,label,.dock,.pop,[contenteditable]'))return;
@@ -778,8 +754,8 @@ async function dropFiles(files){
 window.briefRemove=button=>changeUpload({...button.dataset,request:Studio.N.id},'trash').catch(e=>toast(e.message,true));
 document.addEventListener('dragover',e=>{if(App.route==='create'&&e.dataTransfer?.types.includes('Files'))e.preventDefault();});
 document.addEventListener('drop',e=>{if(App.route==='create'&&e.dataTransfer?.files.length&&!e.target.closest('.dock,.overlay')){e.preventDefault();dropFiles([...e.dataTransfer.files]);}});
-document.addEventListener('dragover',e=>{if(App.route==='teach/library'&&!App.arg&&e.dataTransfer?.types.includes('Files'))e.preventDefault();});
-document.addEventListener('drop',e=>{if(App.route==='teach/library'&&!App.arg&&e.dataTransfer?.files.length&&!e.target.closest('.dock,.overlay')){e.preventDefault();window.learnFiles?.([...e.dataTransfer.files]);}});
+document.addEventListener('dragover',e=>{if(onFeed()&&e.dataTransfer?.types.includes('Files'))e.preventDefault();});
+document.addEventListener('drop',e=>{if(onFeed()&&e.dataTransfer?.files.length&&!e.target.closest('.dock,.overlay')){e.preventDefault();window.learnFiles?.([...e.dataTransfer.files]);}});
 /** A link written alone or inside the text becomes the brief's link (read for facts and brand). */
 function createSend(){
  const N=Studio.N;

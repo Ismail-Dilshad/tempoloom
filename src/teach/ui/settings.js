@@ -28,7 +28,7 @@ function serviceRow(s){
 
 App.register('settings',{
  title:()=>'Models and keys',sub:()=>'Optional: the browser studio',
- async load(){const [o,agents,images]=await Promise.all([api('/api/settings'),api('/api/settings/models?can=agents'),api('/api/settings/models?can=images')]);return {...o,agents:agents.models,imageModels:images.models};},
+ async load(){const [o,agents,images,mcp]=await Promise.all([api('/api/settings'),api('/api/settings/models?can=agents'),api('/api/settings/models?can=images'),api('/api/mcp').catch(()=>null)]);return {...o,mcp,agents:agents.models,imageModels:images.models};},
  head:()=>({title:'Models and keys'}),
  render(el){
   const d=this.data,s=d.settings,svc=d.services,conn=svc.filter(x=>x.connected);
@@ -39,12 +39,17 @@ App.register('settings',{
   ${SetUI.GROUPS.map(([g,label])=>{const list=svc.filter(x=>x.group===g);return `<section class="card"><div class="teach-section-head"><h3>${label}</h3>${list.some(x=>x.connected)?`<span class="badge good">${list.filter(x=>x.connected).length} connected</span>`:''}</div>
    ${list.map(serviceRow).join('')||'<p class="muted small">No model server added yet.</p>'}
    ${g==='local'?`<div class="row" style="margin-top:12px">${d.presets.map(p=>`<button class="btn small" onclick="setAddLocal('${esc(p.name)}','${esc(p.baseURL)}')">Add ${esc(p.name)}</button>`).join('')}<button class="btn small ghost" onclick="setAddLocal()">Another server</button></div>`:''}</section>`;}).join('')}
+  ${d.mcp?`<section class="card teach-settings mcp-connect"><div class="teach-section-head"><h3>Connect an AI agent (MCP)</h3><span class="badge good">Everything shared</span></div>
+   <p class="muted small">Every editor project is shared with the editor's AI and with agents you connect here: they see the timeline and Media, and what they change shows on your timeline. Run one of these once in a terminal.</p>
+   ${d.mcp.clients.map(c=>`<div class="mcp-row"><b>${esc(c.name)}</b><code dir="ltr">${esc(c.run)}</code><button type="button" class="btn small ghost" data-copy="${esc(c.run)}">${I.copy||''} Copy</button></div>`).join('')}
+   <p class="muted small">Other MCP clients: run <code dir="ltr">${esc(d.mcp.command)}</code> as a stdio server.</p></section>`:''}
   <section class="card teach-settings"><div class="teach-section-head"><h3>Platforms</h3></div>
    ${[['tiktok','TikTok'],['reels','Instagram Reels'],['shorts','YouTube Shorts']].map(([id,l])=>`<label class="teach-setting"><span><b>${l}</b></span><input type="checkbox" role="switch" data-platform="${id}" ${(s.platforms||['tiktok','reels','shorts']).includes(id)?'checked':''}></label>`).join('')}</section>
 `;
   el.querySelectorAll('[data-model],[data-role]').forEach(x=>x.onchange=()=>{const v=x.value?{provider:x.value.split('|')[0],model:x.value.split('|').slice(1).join('|')}:null;setPatch(x.dataset.model?{model:v,...(v?{driver:'browser'}:{})}:{roleModels:{[x.dataset.role]:v}});});
   if(s.model&&s.driver!=='browser')api('/api/settings',{method:'PATCH',body:JSON.stringify({driver:'browser'})}).catch(()=>{});
   el.querySelectorAll('[data-maker]').forEach(x=>x.onchange=()=>setPatch({makers:{[x.dataset.maker]:x.value}}));
+  el.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast('Copied');}catch{toast('Select the command and copy it',true);}});
   el.querySelectorAll('[data-platform]').forEach(x=>x.onchange=()=>{const on=[...el.querySelectorAll('[data-platform]:checked')].map(c=>c.dataset.platform);if(!on.length){x.checked=true;return toast('Keep at least one platform',true);}setPatch({platforms:on});});
  }
 });

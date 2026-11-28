@@ -70,58 +70,139 @@ async function edRememberShared(id,result,snapshot,stillCurrent=()=>true){
  if(stillCurrent())store.set(edSharedLinkKey(id),{id:result.id,revision:result.revision,hash});
 }
 
+// ---------- one project for you and the AI: the editor keeps a linked project in step with its shared copy ----------
+// Your edits are saved to the shared copy a moment after you stop; what an agent or the AI changes there comes back into
+// the timeline. Only the timeline and the files the other side lacks travel, and media keep their IDs on both sides.
+const edSharedApi=id=>'/api/editor/shared/'+id;
+/** The shared timeline for a local project, with every file in Media (the AI may use any of them, as you may). */
+async function edSharedManifest(localId){
+ if(Ed.p?.id===localId)await Ed.flush();
+ const p=Ed.readProject(localId);if(!p)throw new Error('That project is gone');
+ const media=[];
+ for(const m of Ed.media){const b=await Ed.get(m.id);const {thumbs,peaks,...meta}=m;if(b)media.push({...meta,mime:b.type||m.mime||''});}// pictures of the media stay local
+ await Ed.loadLuts();
+ const luts=[...new Set(edAll(p.clips).map(c=>c.grade?.lut?.id).filter(Boolean))].filter(id=>Ed.lutText.get(id)).map(id=>Ed.lutList.find(l=>l.id===id)||{id,name:id});
+ const coverImage=edCoverData(Ed.list().find(entry=>entry.id===localId)?.coverImage);
+ return {manifest:{app:'tempoloom-editor',v:1,project:p,media,luts,...(coverImage?{coverImage}:{})},snapshot:edSharedSnapshot(p)};
+}
+async function edUploadShared(sharedId,kind,fileId,signal){
+ const blob=kind==='media'?await Ed.get(fileId):new Blob([Ed.lutText.get(fileId)||''],{type:'text/plain'});
+ if(!blob)throw new Error('A media file of this project is missing');
+ const name=kind==='media'?Ed.media.find(m=>m.id===fileId)?.name:'';
+ const r=await fetch(withKey(`${edSharedApi(sharedId)}/file?kind=${kind}&id=${encodeURIComponent(fileId)}&ext=${encodeURIComponent(edExt(name))}`),{method:'PUT',body:blob,signal});
+ if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Could not upload a file');
+}
+/** Saves the local timeline as the next shared revision, uploading only the files the shared copy lacks. */
+async function edPushShared(localId,link,signal){
+ const {manifest,snapshot}=await edSharedManifest(localId);
+ for(let attempt=0;attempt<3;attempt++){
+  const r=await fetch(withKey(edSharedApi(link.id)+'/manifest'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({base:link.revision,manifest}),signal});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok){await edRememberShared(localId,j,snapshot);return j;}
+  const missing=r.status===409&&/^Upload these files first: (.+)$/.exec(j.error||'');
+  if(!missing)throw Object.assign(new Error(j.error||'Could not save to the shared copy'),{status:r.status});
+  for(const id of missing[1].split(', '))await edUploadShared(link.id,manifest.luts.some(l=>l.id===id)?'lut':'media',id,signal);
+ }
+ throw new Error('Could not save to the shared copy');
+}
+/** Brings a shared revision into the local project: the files it lacks first (under the same IDs), then the timeline. */
+async function edPullShared(localId,link,signal){
+ const data=await api(edSharedApi(link.id),{signal});
+ let added=false;
+ for(const m of data.media||[]){
+  if(Ed.media.some(x=>x.id===m.id))continue;
+  const r=await fetch(withKey(`${edSharedApi(link.id)}/file?kind=media&id=${encodeURIComponent(m.id)}`),{signal});
+  if(!r.ok)throw new Error('Could not download '+(m.name||'a media file'));
+  const blob=new Blob([await r.blob()],{type:m.mime||''}),{mime,...meta}=m;
+  await Ed.put(m.id,blob);Ed.urls[m.id]=URL.createObjectURL(blob);Ed.media.unshift({thumbs:[],peaks:null,...meta});added=true;
+ }
+ if(added)await Ed.persist([['meta','media',Ed.media]]);
+ for(const l of data.luts||[]){
+  if(await Ed.read('meta','lut:'+l.id))continue;
+  const r=await fetch(withKey(`${edSharedApi(link.id)}/file?kind=lut&id=${encodeURIComponent(l.id)}`),{signal});if(!r.ok)continue;
+  const text=await r.text();await Ed.write([['meta','lut:'+l.id,{name:l.name,text}]]);
+  const list=(await Ed.read('meta','luts'))||[];list.unshift({id:l.id,name:l.name,size:edParseCube(text)?.n||0});
+  await Ed.write([['meta','luts',list]]);Ed.luts.clear();await Ed.loadLuts();
+ }
+ const project=Ed.migrate({...data.project,name:String(data.project.name||'Shared project').slice(0,80)});
+ let snapshot;
+ if(Ed.p?.id===localId)snapshot=await Ed.installSharedTimeline(localId,{project});
+ else{Ed.writeProject({...project,id:localId});snapshot=edSharedSnapshot({...project,id:localId});await Ed.wq;}
+ await edRememberShared(localId,data,snapshot);
+ return data;
+}
+/** Links a local project to a new shared copy (the AI and agents work on that copy) and saves it there. */
+async function edLinkShared(localId,signal){
+ const existing=edSharedLink(localId);if(existing)return existing;
+ const p=Ed.readProject(localId);if(!p)throw new Error('That project is gone');
+ const made=await api('/api/editor/shared/new',{method:'POST',body:JSON.stringify({name:(p.name||'Untitled project').slice(0,256),project:{id:localId,tracks:p.tracks}}),signal});
+ store.set(edSharedLinkKey(localId),{id:made.id,revision:made.revision,hash:null});
+ await edPushShared(localId,edSharedLink(localId),signal);
+ return edSharedLink(localId);
+}
+
 function edWatchShared(root,localId,status){
- let timer,compiledSnapshot,compiledHash,pointer=false,stopped=false;
+ let timer,compiledSnapshot,compiledHash,pointer=false,stopped=false,changedAt=0,lastHash=null,conflict=null;
  const controller=new AbortController(),config={signal:controller.signal};
- const show=text=>{if(status.textContent!==text)status.textContent=text;status.hidden=!text;};
+ const show=(text,actions='')=>{const html=esc(text)+actions;if(status.dataset.html!==html){status.dataset.html=html;status.innerHTML=html;}status.hidden=!text;};
  const down=()=>{pointer=true;},up=()=>{pointer=false;};
  const stop=()=>{
   stopped=true;clearTimeout(timer);controller.abort();
   root.removeEventListener('pointerdown',down,true);
   for(const event of ['pointerup','pointercancel','blur','dragend'])window.removeEventListener(event,up,true);
-  window.removeEventListener('hashchange',stop);
+  window.removeEventListener('hashchange',leave);
  };
  root.addEventListener('pointerdown',down,true);
  for(const event of ['pointerup','pointercancel','blur','dragend'])window.addEventListener(event,up,true);
- window.addEventListener('hashchange',stop,{once:true});
+ const leave=()=>{if(App.route==='editor'&&App.arg!==localId)stop();};// another project, not a sheet over this one
+ window.addEventListener('hashchange',leave);
  const ready=()=>!stopped&&root.isConnected&&Ed.p?.id===localId&&!document.hidden&&!Ed.stack.length&&
   !Ed.playing&&!Ed.exporting&&!Ed.recording&&!Ed.st&&!pointer&&!document.querySelector('#modal .modal')&&
   !document.activeElement?.matches('input,textarea,select,[contenteditable=true]');
- const current=link=>{
-  const saved=edSharedLink(localId);
-  return saved?.id===link.id&&saved.revision===link.revision&&saved.hash===link.hash;
- };
+ // Both sides changed: keep yours (the other version stays in the history, to restore) or take the new one.
+ status.addEventListener('click',async e=>{
+  const button=e.target.closest('[data-sync-choice]');if(!button||!conflict)return;
+  const link=edSharedLink(localId),head=conflict;conflict=null;
+  try{if(button.dataset.syncChoice==='mine')await edPushShared(localId,{...link,revision:head.revision},config.signal);
+   else await edPullShared(localId,link,config.signal);}
+  catch(error){if(!stopped)toast(error.message,true);}
+  clearTimeout(timer);timer=setTimeout(tick,200);
+ });
  const tick=async()=>{
   if(!root.isConnected){stop();return;}
   const link=edSharedLink(localId);
   try{
    if(!link){show('');return;}
+   if(conflict){show('Changed elsewhere while you edited ',`<button type="button" class="btn small" data-sync-choice="mine">Keep mine</button> <button type="button" class="btn small" data-sync-choice="theirs">Take the new version</button>`);return;}
    if(!ready())return;
    const before=edSharedSnapshot(Ed.p);
    if(before!==compiledSnapshot){compiledSnapshot=before;compiledHash=await edSharedHash(before);}
-   if(!link.hash){show('Open latest copy to sync');return;}
-   if(compiledHash!==link.hash){show('Sync paused · local changes');return;}
-   const path='/api/editor/shared/'+link.id;
-   const head=await api(path+'/head',config);
-   if(!ready()||!current(link)||before!==edSharedSnapshot(Ed.p))return;
-   if(head.revision<=link.revision){show('Synced · revision '+link.revision);return;}
-   show('Loading shared revision '+head.revision);
-   const response=await fetch(withKey(path+'/archive?revision='+head.revision),config);
-   if(!response.ok)throw new Error('Could not load shared revision');
-   const file=await response.blob();
-   if(!ready()||!current(link)||before!==edSharedSnapshot(Ed.p))return;
-   const archive=await Ed.readProjectArchive(file);
-   if(!ready()||!current(link)||before!==edSharedSnapshot(Ed.p))return;
-   const snapshot=await Ed.installSharedTimeline(localId,archive);
-   await edRememberShared(localId,head,snapshot,()=>current(link));
-   show('Synced · revision '+head.revision);
-  }catch{
-   if(!stopped)show('Live sync unavailable · retrying');
+   if(compiledHash!==lastHash){lastHash=compiledHash;changedAt=Date.now();}
+   const head=await api(edSharedApi(link.id)+'/head',config);
+   if(!ready()||before!==edSharedSnapshot(Ed.p))return;
+   const local=compiledHash!==link.hash;
+   if(local&&head.revision>link.revision){conflict=head;return;}
+   if(local){
+    if(Date.now()-changedAt<1500){show('Saving soon');return;}
+    show('Saving to the shared copy');
+    const saved=await edPushShared(localId,link,config.signal);
+    show('Synced · revision '+saved.revision);return;
+   }
+   if(head.revision>link.revision){
+    show('Loading revision '+head.revision);
+    await edPullShared(localId,link,config.signal);
+    show('Synced · revision '+head.revision);return;
+   }
+   show('Synced · revision '+link.revision);
+  }catch(error){
+   if(stopped)return;
+   if(error.status===409){conflict=await api(edSharedApi(link.id)+'/head',config).catch(()=>null);return;}
+   show('Sync unavailable · retrying');
   }finally{
-   if(!stopped)timer=setTimeout(tick,3000);
+   if(!stopped)timer=setTimeout(tick,conflict?1000:1500);
   }
  };
- timer=setTimeout(tick,1000);
+ timer=setTimeout(tick,600);
 }
 // ---------- project file helpers: a plain .zip (stored, not compressed: the media are compressed already) ----------
 const edCrcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();

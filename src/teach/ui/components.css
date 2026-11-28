@@ -510,3 +510,64 @@ body :is(.pop-item, .select-option) { border-radius: calc(var(--radius-menu) - 4
 .shell .panel .panel-foot { border-block-start-color: var(--divider); }
 .toast { border-color: var(--line); border-radius: var(--radius-full); padding-block: 6px; padding-inline: 6px 14px; background: var(--surface-3); box-shadow: var(--shadow-float); }
 .toast-badge { border-radius: var(--radius-full); }
+
+/* The AI drawer: a conversation for this project, and a box for the next request. */
+#panel .ai-chat { display: flex; flex-direction: column; gap: 10px; padding-block: 4px 12px; }
+#panel .ai-msg { max-width: 88%; padding: 9px 13px; border-radius: 16px; font: var(--type-small); white-space: pre-wrap; overflow-wrap: anywhere; }
+#panel .ai-msg.you { align-self: flex-end; border-end-end-radius: 6px; background: var(--accent-fill); color: var(--on-accent); }
+#panel .ai-msg.ai { align-self: flex-start; border-end-start-radius: 6px; background: var(--surface-3); color: var(--text); box-shadow: var(--highlight); }
+#panel .ai-msg.error { align-self: flex-start; border-end-start-radius: 6px; background: var(--bad-soft); color: var(--bad); }
+#panel .ai-msg.working { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }
+/* Nothing asked yet: a short question in the middle of the drawer. */
+#panel .panel-body:has(.ai-empty) { display: grid; }
+#panel .ai-chat:has(.ai-empty) { justify-content: center; min-height: 100%; padding: 0; }
+#panel .ai-empty { display: grid; justify-items: center; gap: var(--space-2); text-align: center; }
+#panel .ai-empty h3 { margin: var(--space-2) 0 0; font: var(--type-title-2); letter-spacing: var(--tracking-title); }
+#panel .ai-empty p { margin: 0; max-width: 28ch; color: var(--text-2); font: var(--type-small); }
+#panel .ai-empty-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-full); background: var(--accent-soft); color: var(--accent); }
+#panel .ai-empty-icon svg { width: 20px; height: 20px; }
+/* The AI box is the same prompt container as the studio's: one soft rounded surface, words inside, a round send. */
+#panel .panel-foot:has(.ai-compose) { border-block-start: 0; padding-block-start: 0; }
+#panel .ai-compose.dock { width: 100%; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sheet);
+  background: var(--surface-1); box-shadow: var(--shadow-pop); -webkit-backdrop-filter: none; backdrop-filter: none; }
+#panel .ai-compose.dock:focus-within { border-color: var(--line-strong); box-shadow: var(--shadow-pop); }
+#panel .ai-compose .dock-text textarea { width: 100%; min-height: var(--control-height); max-height: 40vh; padding: var(--space-2) var(--space-1);
+  margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: none; resize: none; color: var(--text); font: var(--type-body); }
+#panel .ai-compose .dock-text textarea::placeholder { color: var(--text-3); }
+#panel .ai-compose .dock-tools { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+#panel .ai-compose .dock-tools .grow { flex: 1; }
+#panel .ai-compose .iconbtn.primary { width: 36px; height: 36px; border-radius: var(--radius-full); }
+
+/* Brain, Learned from: the videos it learned from, part of the Brain page; feeding it happens in the box below. */
+.brain-sources .brain-card-head { align-items: baseline; gap: var(--space-4); flex-wrap: wrap; }
+.brain-sources-hint { margin: 0; color: var(--text-3); font: var(--type-small); }
+.brain-sources-body > .create-find { margin-block: 0 var(--space-3); }
+
+/* Feed the brain: one window, from adding a video to teaching it. */
+#modal .dialog:has(.feed-modal) { width: min(720px, 100%); }
+.feed-modal { display: grid; gap: var(--space-5); }
+.feed-head h2 { margin: 0; }
+.feed-head p { margin: var(--space-1) 0 0; }
+.feed-drop { display: grid; justify-items: center; gap: var(--space-2); width: 100%; padding: var(--space-10) var(--space-6); border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-surface); background: var(--surface-inset); color: var(--text); cursor: pointer; text-align: center;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
+.feed-drop:hover:not(:disabled), .feed-drop.over { border-color: color-mix(in srgb, var(--accent) 60%, var(--line-strong)); background: color-mix(in srgb, var(--surface-inset), var(--accent) 5%); }
+.feed-drop:disabled { cursor: progress; }
+.feed-drop b { font: var(--type-body-strong); }
+.feed-drop small { color: var(--text-3); font: var(--type-caption); }
+.feed-drop-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-full); background: var(--accent-soft); color: var(--accent); }
+.feed-drop-icon svg { width: 20px; height: 20px; }
+.feed-or { display: flex; align-items: center; gap: var(--space-3); margin-block: var(--space-4); color: var(--text-3); font: var(--type-caption); }
+.feed-or::before, .feed-or::after { content: ""; flex: 1; height: 1px; background: var(--divider); }
+.feed-link { display: flex; gap: var(--space-2); }
+.feed-link input { flex: 1; min-width: 0; height: var(--control-height); }
+.feed-waiting { margin-top: var(--space-5); }
+.feed-waiting-list { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-1); }
+.feed-waiting-item { display: grid; gap: 6px; flex: 0 0 140px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-menu); background: var(--surface-1); color: var(--text); cursor: pointer; text-align: start; font: var(--type-caption); }
+.feed-waiting-item:hover { border-color: var(--line-strong); }
+.feed-waiting-item video { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: calc(var(--radius-menu) - 4px); background: var(--surface-inset); }
+.feed-waiting-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-setup { display: grid; gap: var(--space-2); max-height: min(62vh, 640px); overflow: auto; padding-inline-end: 4px; }
+.feed-setup textarea { width: 100%; resize: none; }
+.feed-foot { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding-top: var(--space-3); border-top: 1px solid var(--divider); }
+.feed-foot .grow { flex: 1; }

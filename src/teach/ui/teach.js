@@ -99,7 +99,7 @@ window.taughtMenu=(btn,id)=>{
  const v=Teach.S.videos.find(x=>x.id===id);if(!v)return;
  const others=Teach.S.videos.filter(x=>x.id!==id&&x.measured&&x.status!=='draft');
  const menu=Pop.open(btn,`<a class="pop-item" role="menuitem" href="#/brain/feed/${encodeURIComponent(id)}" data-close>${I.play}<span>Open</span></a>
-  ${v.status==='learned'?`<button type="button" class="pop-item" role="menuitem" data-close onclick="Learn.useInCreate(['${esc(id)}'])">${I.spark}<span>Use in Make with AI</span></button>`:''}
+  ${v.status==='learned'?`<button type="button" class="pop-item" role="menuitem" data-close onclick="Learn.useInCreate(['${esc(id)}'])">${I.spark}<span>Use in the Editor</span></button>`:''}
   ${v.canAgain||v.link?`<button type="button" class="pop-item" role="menuitem" data-close onclick="Learn.again('${esc(id)}')">${I.refresh}<span>Learn again</span></button>`:''}
   ${v.measured&&others.length?`<button type="button" class="pop-item" role="menuitem" data-compare>${I.mix}<span>Compare with…</span></button>`:''}
   ${v.status==='learned'?`<button type="button" class="pop-item" role="menuitem" data-rename>${I.text}<span>Rename</span></button><button type="button" class="pop-item" role="menuitem" data-close onclick="Learn.betterNames(['${esc(id)}'])">${I.spark}<span>Better name</span></button>`:''}
@@ -131,12 +131,12 @@ function taughtPage(v,S){
   :v.hasThumb?`<img class="video-player" alt="" src="${esc(withKey('/media/'+v.id+'/thumb.jpg'))}">`:taughtCover(v,`video-player ${m?.media?.shape==='horizontal'?'wide':''}`,m?.media?.width?`aspect-ratio:${m.media.width}/${m.media.height}`:'');
  return `<div class="no-head video-page taught-page">
   <div class="video-bar">
-   <button type="button" class="video-back" onclick="history.length>1?history.back():location.hash='#/brain/feed'">${I.back}<span>Back</span></button>
+   <button type="button" class="video-back" onclick="history.length>1?history.back():location.hash='#/brain'">${I.back}<span>Back</span></button>
    <div class="video-actions">
     ${v.measured&&others.length?`<button type="button" class="video-act" id="tp-compare" aria-label="Compare">${I.mix}<span>Compare</span></button>`:''}
     ${v.status==='learned'?`<button type="button" class="video-act" aria-label="Rename" onclick="renameTaught('${id}',this)">${I.text}<span>Rename</span></button>`:''}
     ${v.status==='waiting'?`<button type="button" class="video-act" aria-label="Finish now" onclick="finishVideo('${id}')">${I.check}<span>Finish now</span></button>`:''}
-    ${v.status==='learned'?`<button type="button" class="video-act" aria-label="Use in Make with AI" onclick="Learn.useInCreate(['${id}'])">${I.spark}<span>Use in Make with AI</span></button>`:''}
+    ${v.status==='learned'?`<button type="button" class="video-act" aria-label="Use in the Editor" onclick="Learn.useInCreate(['${id}'])">${I.spark}<span>Use in the Editor</span></button>`:''}
     ${(()=>{const has=v.canAgain||v.link,off=has?'':` disabled title="Nothing of this video is kept to learn from again"`;return v.status==='learned'?`<button type="button" class="video-act" aria-label="Refine" aria-haspopup="dialog" onclick="Learn.refine(this,'${id}')">${I.sliders}<span>Refine</span></button><button type="button" class="video-act" aria-label="Learn again" onclick="Learn.again('${id}')"${off}>${I.refresh}<span>Learn again</span></button>`:'';})()}
     ${v.status!=='measuring'?`<button type="button" class="video-act danger" aria-label="Remove" aria-haspopup="menu" onclick="Learn.removeMenu(this,['${id}'])">${I.trash}<span>Remove</span></button>`:''}
    </div>
@@ -176,7 +176,7 @@ App.register('teach/library',{
   el.innerHTML=list.length?`${LearnFind.bar()}
    <section class="no-head create-section" data-section="all" aria-label="Videos the studio learned from"><div class="card-grid upload-grid create-uploads learn-grid" data-uploads>${list.map(v=>taughtCard(v,S)).join('')}</div></section>
    ${LearnFind.emptyHtml()}`
-   :`<div class="no-head create-none" role="status"><span class="create-none-icon" aria-hidden="true">${I.lesson}</span><h2 class="create-none-title">Nothing learned yet</h2><p class="create-none-text">Paste a link below, or press + to add a video for the studio to learn from.</p></div>`;
+   :`<div class="no-head create-none" role="status"><span class="create-none-icon" aria-hidden="true">${I.lesson}</span><h2 class="create-none-title">Nothing learned yet</h2><p class="create-none-text">Press Feed the brain to add a video or paste a link for it to learn from.</p></div>`;
   LearnFind.wire(el);Learn.wireCards(el);
  }});
 window.libGroup=g=>{Teach.lib.group=g;store.set('teach-lib',Teach.lib);App.show(false);};
@@ -184,7 +184,7 @@ window.libStyle=t=>{Teach.lib.style=Teach.lib.style===t?'':t;store.set('teach-li
 window.pickVideo=(id,on)=>{on?Teach.picked.add(id):Teach.picked.delete(id);if(Teach.picked.size>2){const first=[...Teach.picked][0];Teach.picked.delete(first);}App.show(false);};
 window.finishVideo=async id=>{if(await ask('Finish without the agent?','This saves the measurements and finishes the study without writing lessons.','Finish study'))act(()=>api('/api/videos/'+id+'/finish',{method:'POST'}),'Study finished.');};
 window.forgetVideo=async(id,status)=>{if(status==='learned'&&!await ask('Forget this video?','Its measurements go, with any rules only it taught that were never applied.','Forget it',true))return;
- act(async()=>{await api('/api/videos/'+id,{method:'DELETE'});Teach.picked.delete(id);if(App.arg===id)App.go('teach/library');},status==='learned'?'Forgotten':'Removed');};
+ act(async()=>{await api('/api/videos/'+id,{method:'DELETE'});Teach.picked.delete(id);if(App.arg===id)location.hash='#/brain';},status==='learned'?'Forgotten':'Removed');};
 window.renameTaught=(id,anchor)=>{
  const v=Teach.S.videos.find(item=>item.id===id);if(!v||!anchor)return;
  renamePop(anchor,{value:v.title,label:'Video name',save:async title=>{await api('/api/videos/'+id,{method:'PATCH',body:JSON.stringify({title})});await App.refresh(true);}});

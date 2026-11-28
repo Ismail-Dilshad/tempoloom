@@ -792,7 +792,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   expect(await details.getByRole('spinbutton',{name:'Position X',exact:true}).isEnabled()).toBe(true);
   await page.keyboard.down('Alt');await page.mouse.click(center.x,center.y);await page.keyboard.up('Alt');
   expect(await page.evaluate(()=>Ed.sel)).toBe(composition.base);
-  await timeline.locator(`[data-cid="${layer.id}"]`).click({button:'right',position:{x:20,y:20}});
+  await timeline.locator(`[data-cid="${layer.id}"]`).click({button:'right'});// the middle of the clip, at whatever zoom the reload restored
   await page.getByRole('button',{name:/^Keyframes/}).click();
   await page.getByRole('button',{name:'Add opacity keyframe'}).click();
   expect(await page.evaluate(id=>Ed.clip(id).kf.opacity.length,layer.id)).toBe(1);

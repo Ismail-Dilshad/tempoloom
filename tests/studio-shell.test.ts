@@ -99,32 +99,39 @@ describe('the page server',()=>{
  },60000);
 });
 
-describe('places and old addresses',()=>{
- it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('opens each old address in its new place, with the right tabs',async()=>{
+describe('one workspace and old addresses',()=>{
+ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('opens each old address in the editor or in its sheet over the editor',async()=>{
   const {chromium}=await import('playwright'),{chromiumExecutable}=await import('../src/renderer/browser-path.js');
   const {serve}=await import('../src/teach/server.js'),s=await serve({port:4831});
   const browser=await chromium.launch({executablePath:chromiumExecutable(),headless:true});
   try{
    const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
    const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
-   await page.goto(s.url);await page.locator('#dock-text').waitFor();
-   expect(new URL(page.url()).hash).toBe('');
-   expect(await page.title()).toMatch(/Make with AI · Tempoloom$/);
-   const moves:[string,string,string][]=[['home','editor/make','Editor'],['studio/new','editor/make','Editor'],['studio/videos','editor/make','Editor'],['studio/gallery','editor/make','Editor'],
-    ['studio/scores','brain/worked','Brain'],['studio/ideas','editor/make','Editor'],['studio/text','editor/make','Editor'],['taste','brain/taste','Brain'],['teach/add','brain/feed','Brain'],
-    ['teach/library','brain/feed','Brain'],['library/references','brain/feed','Brain'],['teach/lessons','brain','Brain'],['teach/patterns','brain','Brain'],['looks','editor/make','Editor'],['scenes','editor/make','Editor'],['brain/teach','brain/feed','Brain'],['find','editor/make','Editor'],
-    ['history','settings/history','Settings'],['backup','settings/backup','Settings'],['settings','settings','Settings']];
-   for(const [old,now,place] of moves){
+   // No project yet: the app opens the editor on a new project. There is no sidebar and no projects page.
+   await page.goto(s.url);await page.locator('#view .editor').waitFor();
+   expect(new URL(page.url()).hash).toMatch(/^#\/editor\/\w+$/);
+   expect(await page.title()).toMatch(/· Tempoloom$/);
+   expect(await page.locator('.rail').isVisible()).toBe(false);
+   expect(await page.getByRole('button',{name:'Main menu'}).isVisible()).toBe(true);
+   // Old addresses open the editor, or a sheet (Brain, Settings) over it with that section current.
+   const moves:[string,string,string|null][]=[['home','editor',null],['studio/new','editor',null],['studio/gallery','editor',null],
+    ['studio/scores','brain/worked','Brain'],['studio/ideas','editor',null],['studio/text','editor',null],['taste','brain/taste','Brain'],['teach/add','brain','Brain'],
+    ['teach/library','brain','Brain'],['library/references','brain','Brain'],['teach/lessons','brain','Brain'],['teach/patterns','brain','Brain'],['looks','editor',null],['scenes','editor',null],['brain/teach','brain','Brain'],['find','editor',null],
+    ['history','settings/history','Settings'],['backup','settings/backup','Settings'],['settings','settings','Settings'],['trash','trash','Trash']];
+   for(const [old,now,sheet] of moves){
     await page.evaluate(h=>{location.hash='/'+h;},old);
+    if(!sheet){await expect.poll(()=>new URL(page.url()).hash,{message:old}).toMatch(/^#\/editor\/\w+$/);
+     await expect.poll(()=>page.locator('#sheet-host:not([hidden])').count(),{message:old}).toBe(0);await page.locator('#view .editor').waitFor();continue;}
     await expect.poll(()=>new URL(page.url()).hash,{message:old}).toBe('#/'+now);
-    await page.waitForFunction(p=>document.title.endsWith(p+' · Tempoloom')||p==='Settings'||location.hash.startsWith('#/brain/feed')||location.hash.startsWith('#/editor/make'),place);
-    const current=page.locator('.rail .navlink[aria-current=page] .lbl');
-    if(place!=='Settings')expect(await current.innerText(),old).toBe(place);
-    if(now.includes('/')&&!now.startsWith('learn')&&!now.startsWith('tools')&&!now.startsWith('brain'))await expect.poll(()=>page.locator('.tabs [aria-current=page]').count(),{message:old}).toBe(1);
+    await expect.poll(()=>page.locator('#sheet-title').textContent(),{message:old}).toBe(sheet);
+    await page.locator('#view .editor').waitFor({state:'attached'});// the editor stays under the sheet
+    if(sheet!=='Trash')expect(await page.locator('.sheet-nav [aria-current=page]').getAttribute('href'),old).toBe('#/'+now);
    }
-   // Tools are gone: the old address opens Make with AI, and the sidebar has no Tools.
-   await page.evaluate(()=>{location.hash='/tools';});await expect.poll(()=>new URL(page.url()).hash).toBe('#/editor/make');
-   expect(await page.locator('.rail .navlink .lbl').allInnerTexts()).not.toContain('Tools');
+   // Escape closes a sheet and returns to the editor.
+   await page.evaluate(()=>{location.hash='/settings';});await page.locator('#sheet-host:not([hidden])').waitFor();
+   await page.keyboard.press('Escape');await expect.poll(()=>new URL(page.url()).hash).toMatch(/^#\/editor\/\w+$/);
+   // Tools are gone: the old address opens the editor.
+   await page.evaluate(()=>{location.hash='/tools';});await expect.poll(()=>new URL(page.url()).hash).toMatch(/^#\/editor\/\w+$/);
    expect(errors).toEqual([]);
   }finally{await browser.close();await s.close();}
  },60000);

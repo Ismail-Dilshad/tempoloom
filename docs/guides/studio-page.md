@@ -1,41 +1,40 @@
 # The Studio page's design
 
-The page (`pnpm tempoloom studio open`) is one shell with two places, Editor and Brain. Making starts
-in the prompt box on Editor › Make with AI; feeding the brain starts on Brain › Feed the brain; everything else opens in one panel on the right. The engine behind it does not change:
+The page (`pnpm tempoloom studio open`) is one workspace: the editor is the whole app, with no sidebar.
+Its top bar holds what other pages used to: a main menu, the project switcher, what your agent is doing,
+notifications, Brain, Ask AI and Export. Brain, Settings, Trash and an AI project open as sheets over the
+editor, which stays as it was underneath; Escape or ✕ returns to it. The engine behind it does not change:
 the page is `src/teach/ui/` talking to `src/teach/server.ts`.
 
-## The shell
+## The workspace
 
 | Region | Size | What it does |
 | --- | --- | --- |
-| Top bar | 64 px | Page name, search everything (Ctrl+K), the bell, and your menu for settings, history, and backup |
-| Rail | 232 px, 72 px collapsed | Editor, Brain; your agent's face, Trash, Notifications, Settings, Collapse |
-| Canvas | up to 1280 px of content | The place: tabs, a title, its grid or its workspace |
-| Prompt box | 600 px, pinned 24 px from the bottom | On Make with AI, starts a video; on Feed the brain, teaches a video; inside a project, says what to change |
-| Right panel | 480 px | One at a time: rules, settings, a tool, help; pushes the canvas on wide screens, covers it below 1280 px |
-| Picker | 780 × 580 px | Files for this video by kind, or from your library; search, upload, preview |
+| Top bar | 44 px | ☰ main menu, project name with the switcher, sync status; your agent in the middle; notifications, Brain, Ask AI, Export |
+| Main menu (☰) | menu | New project, All projects (Ctrl+O), Open project file, Trash; Brain, Feed the brain, Connect an AI agent; Settings (Ctrl+,), Command menu (Ctrl+K), What's new |
+| Editor | the window | Library, Preview, Details and Timeline, as before |
+| Assist drawer | 480 px, beside the editor | Two tabs: Ask AI (say what to make or change; the AI edits the video or makes one, as editable clips) and Brain (search what it knows, feed it, open the full Brain) |
+| Sheets | up to 1320 × 940 px, over the editor | Brain (Overview, Taste, What worked), Settings (Models and keys with Connect an AI agent, History, Backup and move), Trash, an AI project |
+| Start screen | the window | No project open: your projects (and ones an agent started), New project, Open project file, Trash |
 
-Below 1280 px the rail shows icons only; below 768 px it becomes a drawer behind the menu button,
-the prompt box spans the screen and panels become full-height sheets.
+On launch the app reopens your last project; All projects shows the start screen. Below 768 px a sheet
+fills the screen and its sections become a row of links. `workspace.js` draws the bar, the menu, the
+switcher and the start screen; `core.js` opens and closes sheets (`SHEETS`, `SHEET_NAV`).
 
-## Places and old addresses
+## Addresses
 
-| Address | Place | Screen file |
+| Address | Opens | Screen file |
 | --- | --- | --- |
-| `#/editor/make` | Editor › Make with AI (home): the prompt box, AI projects and what the studio made | `create.js` |
-| `#/editor`, `#/editor/ID` | Editor › Edit projects, and one timeline project | `editor-ui.js`, `editor-dialogs.js` |
-| `#/projects/JOB`, `#/videos/ID` | One AI project, one made video (in the Editor) | `places.js`, `studio.js`, `create.js` |
-| `#/brain`, `#/brain/feed`, `#/brain/feed/ID` | Brain; Feed the brain (the videos it learns from); one taught video | `brain.js`, `teach.js`, `learn.js` |
-| `#/library`, `#/library/looks`, `#/library/scenes` | Your media, Looks, Scenes | `places.js` |
-| `#/library/references`, `#/library/teach`, `#/library/tidy` | Taught videos, Teach a video, Find and tidy | `teach.js`, `find.js` |
-| `#/tools`, `#/tools/text`, `#/tools/trends` | Tools, Edit by text, Trend watch | `places.js`, `text.js`, `ideas.js` |
-| `#/brain/taste`, `#/brain/lessons`, `#/brain/worked` | Taste, Lessons with patterns, What worked | `taste.js`, `learned.js`, `studio.js` |
-| `#/settings`, `#/settings/appearance`, `/history`, `/backup` | Settings | `settings.js`, `places.js`, `history.js`, `backup.js` |
-| `#/trash` | Trash | `places.js` |
+| `#/editor` | The start screen (home) | `workspace.js` |
+| `#/editor/ID` | One project in the editor | `editor-ui.js`, `editor-ai.js` |
+| `#/brain`, `#/brain/taste`, `#/brain/worked`, `#/brain/feed/ID` | The Brain sheet: overview (Feed the brain, the graph, Learned from, rules, benchmarks), Taste, What worked, one taught video | `brain.js`, `taste.js`, `studio.js`, `teach.js`, `learn.js` |
+| `#/settings`, `#/settings/history`, `#/settings/backup` | The Settings sheet | `settings.js`, `history.js`, `backup.js` |
+| `#/trash` | The Trash sheet | `places.js` |
+| `#/projects/JOB`, `#/videos/ID` | An AI project, a made video, as a sheet (the bell links here) | `studio.js`, `create.js` |
 
-Every older address (`#/create`, `#/learn`, `#/home`, `#/studio/new`, `#/studio/videos/JOB`, `#/teach/lessons`,
+Every older address (`#/create`, `#/learn`, `#/home`, `#/studio/new`, `#/teach/lessons`, `#/tools`,
 `#/find` and the rest) is rewritten to its new place, so links in docs, messages and bookmarks keep working.
-The tables are `PLACES`, `ROUTES`, `REDIRECTS` and `TABS` in `core.js`.
+The tables are `ROUTES`, `REDIRECTS`, `SHEETS` and `SHEET_NAV` in `core.js`.
 
 ## Design tokens
 

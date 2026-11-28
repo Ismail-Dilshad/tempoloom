@@ -16,7 +16,7 @@ Tools: ${TOOLS.map(t=>t.name).join(', ')}`);
  const {version}=createRequire(import.meta.url)('../../package.json') as {version:string};
  serveStdio(()=>{
   const server=new McpServer({name:'tempoloom',title:'Tempoloom Studio',version},{
-   instructions:'Use studio tools for Studio jobs and editor tools for shared timeline projects. Only the user approves Studio gates.',
+   instructions:"Editor projects are shared live with the user's editor: inspect, then edit with a revision; your changes appear on their timeline as editable clips, and theirs come back to you. Start one with editor_create, bring files in with editor_import_media. Use studio tools for Studio jobs; only the user approves Studio gates.",
   });
   for(const tool of TOOLS){
    server.registerTool(tool.name,{description:tool.description,inputSchema:tool.input},async (args,ctx)=>{

@@ -1,35 +1,54 @@
 'use strict';
 // Editor, dialogs and menus: the projects screen, export (presets), project files, right-click menus, paste attributes, markers, the mixer, the source monitor, the shortcuts sheet.
 // Loaded after editor-ui.js (see index.html).
-function edProjects(el){
- if(Ed.p)Ed.flush();
- const list=Ed.list().sort((a,b)=>String(b.updated).localeCompare(String(a.updated)));
- el.innerHTML=`<div class="no-head ed-projects">
-  <header class="trash-bar"><h1>Editor${list.length?` <span>${list.length}</span>`:''}</h1>
-   <span class="ed-proj-actions"><button type="button" class="btn small" data-editor-agent>Shared with agents</button><button type="button" class="btn small" data-import-project>${I.upload} Open project file</button>${list.length?`<button type="button" class="btn small primary" data-new>${I.add} New project</button>`:''}</span>
-   <input type="file" accept=".zip,application/zip" data-project-file hidden></header>
-  ${list.length?`<div class="ed-project-grid">${list.map(x=>`<article class="ed-project" data-open="${esc(x.id)}" tabindex="0" role="link" aria-label="Open ${esc(x.name)}">
-    <div class="ed-project-thumb">${x.coverImage||x.thumb?`<img src="${esc(x.coverImage||x.thumb)}" alt="">`:`<span>${I.cut}</span>`}<span class="ed-project-ratio">${esc(x.ratio)}</span></div>
-    <div class="ed-project-text"><b dir="auto">${esc(x.name)}</b><small>${x.clips?`${edFmt(x.dur).slice(0,5)} · `:''}${esc(edAgo(x.updated))}</small></div>
-    <button type="button" class="iconbtn sm ed-project-more" data-more="${esc(x.id)}" aria-label="More for ${esc(x.name)}" aria-haspopup="menu">${I.more}</button></article>`).join('')}</div>`
-   :`<div class="trash-empty"><span class="trash-empty-icon" aria-hidden="true">${I.cut}</span><h2>No projects yet</h2><button type="button" class="btn primary" data-new>${I.add} New project</button></div>`}
- </div>`;
- App.tabs(el);// the list draws after the page did: put the Editor's tabs back on top
+/** The start screen (no project open): drawn by Workspace, with the same bar as the editor. */
+function edProjects(){Workspace.projects(true);}
+/** The Editor page's own actions: a new timeline, a project file, and what agents can see. */
+const edProjectActions=(withNew=true)=>`<span class="ed-proj-actions"><button type="button" class="btn small ghost" data-editor-agent>Shared with agents</button><button type="button" class="btn small ghost" data-import-project>${I.upload} Open project file</button>${withNew?`<button type="button" class="btn small" data-new>${I.add} New project</button>`:''}</span>
+ <input type="file" accept=".zip,application/zip" data-project-file hidden>`;
+function edWireProjectActions(el,redraw){
  el.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>App.go('editor',Ed.create()));
- el.querySelector('[data-editor-agent]').onclick=()=>edAgentDialog();
- const pf=el.querySelector('[data-project-file]'),pb=el.querySelector('[data-import-project]');
+ el.querySelector('[data-editor-agent]')?.addEventListener('click',()=>edAgentDialog());
+ const pf=el.querySelector('[data-project-file]'),pb=el.querySelector('[data-import-project]');if(!pf||!pb)return;
  pb.onclick=()=>pf.click();
  pf.onchange=async()=>{const file=pf.files[0];pf.value='';if(!file)return;pb.disabled=true;pb.innerHTML='<span class="spin"></span> Opening…';
-  try{const id=await Ed.importProjectFile(file);toast('Project opened');App.go('editor',id);}catch(e){toast(e.message,true);edProjects(el);}};
- el.querySelectorAll('[data-open]').forEach(c=>{const go=()=>App.go('editor',c.dataset.open);c.onclick=e=>{if(!e.target.closest('[data-more]'))go();};c.onkeydown=e=>{if(e.key==='Enter')go();};});
+  try{const id=await Ed.importProjectFile(file);toast('Project opened');App.go('editor',id);}catch(e){toast(e.message,true);redraw();}};
+}
+/** A timeline project as a card in the Editor's one grid, beside what the studio made. */
+function edProjectCard(x){
+ const img=x.coverImage||x.thumb;
+ return `<article class="upload-card output-card ed-project-tile" data-group="edits" data-open="${esc(x.id)}" tabindex="0" role="link" aria-label="Open ${esc(x.name)}" data-name="${esc(x.name)}" data-find="${esc(x.name+' editor project')}">
+  ${I.cut}${img?`<img class="upload-preview" src="${esc(img)}" alt="">`:''}
+  <span class="tile-state">${esc(x.ratio||'')}${x.clips&&x.dur?` · ${edFmt(x.dur).slice(0,5)}`:''}</span>
+  <span class="upload-name" dir="auto">${esc(x.name)}</span>
+  <button type="button" class="iconbtn sm upload-action" data-more="${esc(x.id)}" aria-label="More for ${esc(x.name)}" aria-haspopup="menu">${I.more}</button></article>`;
+}
+/** A shared project with no editor copy yet (an agent started it): opening it makes the copy, linked and in step. */
+function edSharedCard(x){
+ return `<article class="upload-card output-card ed-project-tile" data-group="edits" data-open-shared="${esc(x.id)}" tabindex="0" role="link" aria-label="Open ${esc(x.name)}" data-name="${esc(x.name)}" data-find="${esc(x.name+' agent project')}">
+  ${I.spark}<span class="tile-state">From an agent</span><span class="upload-name" dir="auto">${esc(x.name)}</span></article>`;
+}
+/** Shared projects the editor has no copy of. */
+const edUnlinkedShared=shared=>{const linked=new Set(Ed.list().map(p=>edSharedLink(p.id)?.id).filter(Boolean));return (shared||[]).filter(x=>!linked.has(x.id));};
+async function edOpenShared(sharedId){
+ const head=await api('/api/editor/shared/'+sharedId+'/head');
+ const localId=Ed.create({name:'Shared project'});await Ed.wq;
+ store.set(edSharedLinkKey(localId),{id:sharedId,revision:-1,hash:null});
+ await edPullShared(localId,edSharedLink(localId));
+ const entry=Ed.list().find(p=>p.id===localId),p=Ed.readProject(localId);if(entry&&p){entry.name=p.name;Ed.setList(Ed.list());}
+ App.go('editor',localId);return head;
+}
+function edWireProjectCards(el,redraw){
+ el.querySelectorAll('[data-open-shared]').forEach(c=>{const go=()=>edOpenShared(c.dataset.openShared).catch(e=>toast(e.message,true));c.onclick=go;c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c)go();};});
+ el.querySelectorAll('[data-open]').forEach(c=>{const go=()=>App.go('editor',c.dataset.open);c.onclick=e=>{if(!e.target.closest('[data-more]'))go();};c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c)go();};});
  el.querySelectorAll('[data-more]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.more,x=Ed.list().find(p=>p.id===id);if(!x)return;
   const pop=Pop.open(b,`<button class="pop-item" data-act="open">${I.cut}<span>Open</span></button><button class="pop-item" data-act="rename">${I.text}<span>Rename</span></button><button class="pop-item" data-act="dup">${I.copy}<span>Duplicate</span></button><button class="pop-item" data-act="file">${I.export}<span>Export project file</span></button><hr><button class="pop-item danger" data-act="del">${I.trash}<span>Delete</span></button>`,{align:'end',label:'Project'});
   if(!pop)return;
   pop.querySelector('[data-act=open]').onclick=()=>{Pop.close();App.go('editor',id);};
   pop.querySelector('[data-act=rename]').onclick=()=>{Pop.close();edRename(b,id);};
-  pop.querySelector('[data-act=dup]').onclick=()=>{Pop.close();const p=Ed.readProject(id);if(p){const nid=Ed.create({...p,name:p.name+' copy'},x.coverImage);const l=Ed.list(),e2=l.find(q=>q.id===nid);if(e2){e2.thumb=x.thumb;e2.dur=x.dur;e2.clips=x.clips;Ed.setList(l);}}edProjects(el);};
+  pop.querySelector('[data-act=dup]').onclick=()=>{Pop.close();const p=Ed.readProject(id);if(p){const nid=Ed.create({...p,name:p.name+' copy'},x.coverImage);const l=Ed.list(),e2=l.find(q=>q.id===nid);if(e2){e2.thumb=x.thumb;e2.dur=x.dur;e2.clips=x.clips;Ed.setList(l);}}redraw();};
   pop.querySelector('[data-act=del]').onclick=async()=>{Pop.close();if(!await ask('Delete this project?','The edit is deleted. Your imported files stay in Media.','Delete',true,{file:{name:x.name}}))return;
-   await Ed.deleteProject(id);edProjects(el);toast('Deleted');};
+   await Ed.deleteProject(id);redraw();toast('Deleted');};
   pop.querySelector('[data-act=file]').onclick=()=>{Pop.close();edExportProject(id,x.name);};
  });
 }

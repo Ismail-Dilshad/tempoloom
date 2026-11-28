@@ -170,18 +170,14 @@ pnpm tempoloom studio inbox     # the agent: new requests, tasks ready, what wai
 pnpm tempoloom studio take r-1a2b3c4d
 ```
 
-**The page.** Two places on the rail, with everything else opening in one panel on the right
-(see [the page's design](studio-page.md)):
-
-| Place | What it holds |
-| --- | --- |
-| Editor | Two tabs. **Make with AI** (the home page): the prompt box for motion graphics, footage edits and paintings, your uploads, AI projects, what the studio made, looks and library. A project shows its newest video and what waits for you first; every step, the team and the request are under Details. **Edit projects**: your timeline projects in the editor |
-| Brain | Rules and the knowledge graph, Taste, What worked, and **Feed the brain**: the videos the studio learns from, with their own prompt box |
-
-Trash, the bell (what waits for you, what to tell your agent), Settings (models and keys, history,
-backup) and Collapse sit at the foot of the rail. Ctrl+K
-searches places, tools and everything you made. Old addresses (`#/studio/new`, `#/teach/lessons`,
-`#/looks` and the rest) open their new place.
+**The page.** One workspace: the editor is the whole app, with no sidebar (see [the page's design](studio-page.md)).
+A project opens in the editor; **Ask AI** and **Brain** open a drawer beside it (say what you want and the AI
+edits the video or makes one from scratch, using everything in Media; search what the brain knows and feed it).
+The ☰ main menu holds New project, All projects, Open project file, Trash, Brain, Feed the brain, Connect an
+AI agent, Settings, the command menu (Ctrl+K) and What's new. Brain, Settings and Trash open as sheets over
+the editor, and Escape returns to it. The bell shows what waits for you. Every project is shared with the AI
+and with MCP agents automatically. Old addresses (`#/studio/new`, `#/teach/lessons`, `#/looks` and the rest)
+open their new place.
 
 **The brief.** Two modes. *Motion graphics video*: a finished script (used word for word), a
 prompt, a topic, or only a link. *Edit my footage*: up to eight files, with instructions or

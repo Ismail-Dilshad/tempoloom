@@ -42,6 +42,7 @@ import {parseObjMesh} from '../editor/obj-mesh.js';
 import {planSharedMulticam} from '../editor/shared-multicam.js';
 import {setSharedCover} from '../editor/shared-cover.js';
 import {probeEditorModel,proposeEditorEdit,runEditorModel} from '../editor/editor-agent.js';
+import {getEditorAiJob,runEditorAi,startEditorAiJob} from '../editor/editor-ai.js';
 import {cancelEditorModelJob,getEditorModelJob,listEditorModelJobs,startEditorModelJob} from '../editor/editor-model-jobs.js';
 import {languageSchema,type Language} from '../engine/languages.js';
 const LANGS=languageSchema.options;
@@ -51,7 +52,7 @@ const MAX_MB=Number(process.env.TEACH_MAX_MB||'2048');
 const runCover=promisify(execFile);
 const uploadKind=z.enum(R.FILE_KINDS);
 const uploadName=z.string().min(1).max(160);
-const UI=new Set(['tokens.css','shell.css','components.css','editor-studio.css','shell.js','create.js','learn.js','brain.js','editor.js','editor-ui.js','editor-media.js','editor-player.js','editor-timeline.js','editor-sound.js','editor-colour.js','editor-export.js','editor-captions.js','editor-smart.js','editor-files.js','editor-widgets.js','editor-dialogs.js','editor-pitch.js','editor-title.js','editor-edit.js','editor-nest.js','editor-text.js','editor-props.js','editor-input.js','places.js','icons.js','app.css','core.js','taste.js','teach.js','learned.js','studio.js','gallery.js','live.js','settings.js','backup.js','script.js','ideas.js','history.js','text.js','find.js']);
+const UI=new Set(['tokens.css','shell.css','components.css','editor-studio.css','shell.js','create.js','learn.js','brain.js','editor.js','editor-ui.js','editor-media.js','editor-player.js','editor-timeline.js','editor-sound.js','editor-colour.js','editor-export.js','editor-captions.js','editor-smart.js','editor-files.js','editor-ai.js','workspace.js','editor-widgets.js','editor-dialogs.js','editor-pitch.js','editor-title.js','editor-edit.js','editor-nest.js','editor-text.js','editor-props.js','editor-input.js','places.js','icons.js','app.css','core.js','taste.js','teach.js','learned.js','studio.js','gallery.js','live.js','settings.js','backup.js','script.js','ideas.js','history.js','text.js','find.js']);
 const TYPES:Record<string,string>={'.js':'text/javascript; charset=utf-8','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mp4':'video/mp4','.jpg':'image/jpeg','.svg':'image/svg+xml','.ttf':'font/ttf','.json':'application/json; charset=utf-8',
  '.png':'image/png','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.webm':'video/webm','.mov':'video/quicktime','.m4v':'video/mp4','.mp3':'audio/mpeg','.wav':'audio/wav','.m4a':'audio/mp4'};
 class HttpError extends Error{constructor(public status:number,message:string){super(message);}}
@@ -70,7 +71,7 @@ export async function serve(o:{port?:number;fetcher?:typeof fetch;trendSearch?:T
  const queue=(job:()=>Promise<unknown>)=>{busy=busy.then(job).then(()=>undefined,()=>undefined);};
 
  const json=(res:http.ServerResponse,body:unknown,status=200)=>{const b=JSON.stringify(body);res.writeHead(status,{'content-type':TYPES['.json']!,'cache-control':'no-store'});res.end(b);};
- const body=async(req:http.IncomingMessage)=>{const chunks:Buffer[]=[];let n=0;for await(const c of req){n+=(c as Buffer).length;if(n>200_000)throw new HttpError(413,'Too much data');chunks.push(c as Buffer);}
+ const body=async(req:http.IncomingMessage,limit=200_000)=>{const chunks:Buffer[]=[];let n=0;for await(const c of req){n+=(c as Buffer).length;if(n>limit)throw new HttpError(413,'Too much data');chunks.push(c as Buffer);}
   try{return chunks.length?JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string,unknown>:{};}catch{throw new HttpError(400,'Not JSON');}};
  const file=async(req:http.IncomingMessage,res:http.ServerResponse,f:string,cache='no-store')=>{
   let st;try{st=await fsp.stat(f);}catch{throw new HttpError(404,'Not found');}
@@ -134,11 +135,22 @@ export async function serve(o:{port?:number;fetcher?:typeof fetch;trendSearch?:T
     if(m==='GET'&&toolRun[2]==='runs')return json(res,{runs:TR.recentRuns(toolRun[1]!)});}
    const rr=/^\/api\/tool-runs\/([a-f0-9]{12})(\/stop)?$/.exec(p);
    if(rr){const TR=await import('./tool-runner.js');try{return json(res,m==='POST'&&rr[2]?TR.stopRun(rr[1]!):TR.getRun(rr[1]!));}catch(e){throw new HttpError(404,(e as Error).message);}}
-   const shared=/^\/api\/editor\/shared\/([0-9a-f-]+)(?:\/(head|archive|media|edit|restore|propose|preview))?$/.exec(p);
+   const shared=/^\/api\/editor\/shared\/([0-9a-f-]+)(?:\/(head|archive|media|edit|restore|propose|preview|manifest|file))?$/.exec(p);
    if(p==='/api/editor/shared'&&m==='GET')return json(res,{projects:Editor.listProjects()});
    if(p==='/api/editor/share-template'&&m==='POST'){
     const data=await body(req);
     return json(res,Editor.registerSharedTextTemplate(Editor.projectId.parse(data.projectId),Editor.revision.parse(data.base),data.template));
+   }
+   // The editor's AI as a background job, so a reload does not lose the request: start it, then read it.
+   if(m==='POST'&&p==='/api/editor/ai/jobs'){const input=await body(req,20_000);try{return json(res,startEditorAiJob(input,{fetch:fetcher}),202);}catch(error){throw new HttpError((error as {status?:number}).status??400,(error as Error).message);}}
+   const aiJob=/^\/api\/editor\/ai\/jobs\/([0-9a-f-]{36})$/.exec(p);
+   if(m==='GET'&&aiJob){try{return json(res,getEditorAiJob(aiJob[1]));}catch(error){throw new HttpError((error as {status?:number}).status??500,(error as Error).message);}}
+   // The editor's AI: one prompt becomes editable clips and layers in a linked project, as one revision.
+   if(m==='POST'&&p==='/api/editor/ai'){
+    const input=await body(req,20_000),controller=new AbortController(),stop=()=>controller.abort();
+    res.once('close',stop);
+    try{return json(res,await runEditorAi(input,{fetch:fetcher,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(180_000)])}));}
+    finally{res.off('close',stop);}
    }
    if(m==='POST'&&(p==='/api/editor/model-probe'||p==='/api/editor/model-run')){
     const input=await body(req),controller=new AbortController(),stop=()=>controller.abort();
@@ -184,6 +196,31 @@ export async function serve(o:{port?:number;fetcher?:typeof fetch;trendSearch?:T
      }
      if(!editorExport[2])return json(res,job);
     }
+   }
+   // A linked project: a blank start, then its files one by one, then its whole timeline as one revision.
+   if(m==='POST'&&p==='/api/editor/shared/new')return json(res,Editor.createSharedProject(await body(req)),201);
+   if(shared?.[2]==='file'){
+    const id=Editor.projectId.parse(shared[1]),kind=url.searchParams.get('kind')??'',fileId=url.searchParams.get('id')??'';
+    if(m==='GET'){
+     const found=Editor.projectFile(id,kind,fileId);
+     if(found.path)return await file(req,res,found.path,'no-store');
+     res.writeHead(200,{'content-type':'application/octet-stream','cache-control':'no-store'});
+     return void res.end(found.bytes);
+    }
+    if(m==='PUT'){
+     const target=Editor.prepareFile(id,kind,fileId,url.searchParams.get('ext')??'');
+     let size=0;
+     try{
+      await pipeline(req,new Transform({transform(chunk,_encoding,done){size+=(chunk as Buffer).length;
+       done(size>Editor.maxFileBytes?new HttpError(413,'A file can be up to 8 GB'):null,chunk);}}),fs.createWriteStream(target.temp,{flags:'wx'}));
+      if(!size)throw new HttpError(400,'The file is empty');
+      return json(res,target.commit(),201);
+     }catch(error){target.discard();throw error;}
+    }
+   }
+   if(shared?.[2]==='manifest'&&m==='POST'){
+    const data=await body(req,64*1024*1024);
+    return json(res,Editor.commitManifest(Editor.projectId.parse(shared[1]),Editor.revision.parse(data.base),data.manifest),201);
    }
    if(m==='POST'&&(p==='/api/editor/shared'||shared?.[2]==='archive'||shared?.[2]==='media')){
      const base=shared?url.searchParams.get('base'):null;
@@ -697,6 +734,15 @@ export async function serve(o:{port?:number;fetcher?:typeof fetch;trendSearch?:T
    // ---------- Settings: services, keys, models, budgets. Keys come in, never go out. ----------
    if(m==='GET'&&p==='/api/settings')return json(res,{...Settings.overview(),presets:LOCAL_PRESETS});
    if(m==='PATCH'&&p==='/api/settings')return json(res,Settings.update(await body(req)));
+   // How an AI agent connects to this computer's Tempoloom over MCP: every editor project is shared with it.
+   if(m==='GET'&&p==='/api/mcp'){
+    const entry=path.join(ROOT,'bin','tempoloom.mjs'),q=(x:string)=>/\s/.test(x)?`"${x}"`:x;
+    return json(res,{command:`node ${q(entry)} mcp`,clients:[
+     {name:'Claude Code',run:`claude mcp add tempoloom -- node ${q(entry)} mcp`},
+     {name:'Codex',run:`codex mcp add tempoloom -- node ${q(entry)} mcp`},
+     {name:'Gemini CLI',run:`gemini mcp add tempoloom node ${q(entry)} mcp`},
+    ]});
+   }
    if(m==='GET'&&p==='/api/settings/models'){const can=String(url.searchParams.get('can')??'agents');if(!['agents','vision','images','video','speech'].includes(can))throw new HttpError(400,'Unknown ability');return json(res,{models:Settings.modelsFor(can as 'agents')});}
    const sk=/^\/api\/settings\/(keys|test|local)\/([a-z0-9-]+)$/.exec(p);
    if(sk){const [,what,id]=sk;

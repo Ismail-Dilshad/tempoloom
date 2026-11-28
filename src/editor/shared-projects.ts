@@ -146,8 +146,70 @@ function projectArchive(id:string,at:number,document:Manifest){
  return packEntries(storedEntries(id,at),document);
 }
 function storedEntries(id:string,at:number){
- const source=database(db=>assetBundle(db,atRevision(db,id,at)));
- return zipEntries(fs.readFileSync(bundlePath(source)));
+ const source=database(db=>assetBundle(db,atRevision(db,id,at))),file=bundlePath(source);
+ // A project linked from the editor has no bundle: its files live in its file store (below).
+ const entries=fs.existsSync(file)?zipEntries(fs.readFileSync(file)):{};
+ for(const kind of fileKinds.options){
+  const dir=path.join(fileStore(id),kind);if(!fs.existsSync(dir))continue;
+  for(const name of fs.readdirSync(dir)){const entry=(kind==='media'?'media/':'luts/')+name;if(!entries[entry])entries[entry]=fs.readFileSync(path.join(dir,name));}
+ }
+ return entries;
+}
+
+// ---------- the file store: a linked project's media and looks, one file each, shared by every revision ----------
+// Revisions hold only the timeline (the manifest); a file is uploaded once and never changes (an ID names one file),
+// so syncing sends the timeline and only the files the other side lacks, with no project-size limit.
+export const fileKinds=z.enum(['media','lut']);
+const fileExt=z.string().regex(/^(?:\.[a-z0-9]{1,5})?$/);
+const lutId=z.string().regex(/^[a-z0-9-]{1,64}$/);
+export const maxFileBytes=8*1024*1024*1024;
+const fileStore=(id:string)=>path.join(directory(),'files',projectId.parse(id));
+function storedFile(id:string,kind:z.infer<typeof fileKinds>,fileId:string){
+ const dir=path.join(fileStore(id),kind);if(!fs.existsSync(dir))return undefined;
+ const name=fs.readdirSync(dir).find(entry=>entry===fileId||entry.startsWith(fileId+'.'));
+ return name?path.join(dir,name):undefined;
+}
+const parseFileId=(kind:z.infer<typeof fileKinds>,fileId:string)=>kind==='media'?mediaId.parse(fileId):lutId.parse(fileId);
+/** Where an upload is written: a temporary name first, moved into place when it is complete. */
+export function prepareFile(id:string,kindInput:string,fileId:string,extInput:string){
+ const kind=fileKinds.parse(kindInput),ext=fileExt.parse(extInput.toLowerCase());
+ parseFileId(kind,fileId);sharedProjectHead(id);
+ const existing=storedFile(id,kind,fileId);
+ const dir=path.join(fileStore(id),kind);fs.mkdirSync(dir,{recursive:true});
+ const target=path.join(dir,fileId+(kind==='lut'?'.cube':ext)),temp=target+'.'+randomUUID()+'.part';
+ return {existing,temp,commit(){if(existing&&existing!==target)fs.rmSync(existing,{force:true});fs.renameSync(temp,target);return {kind,id:fileId,bytes:fs.statSync(target).size};},
+  discard(){fs.rmSync(temp,{force:true});}};
+}
+/** A stored file of a project: its file store first, then an older project's bundle. */
+export function projectFile(id:string,kindInput:string,fileId:string){
+ const kind=fileKinds.parse(kindInput);parseFileId(kind,fileId);sharedProjectHead(id);
+ const stored=storedFile(id,kind,fileId);if(stored)return {path:stored};
+ const {revision:at}=sharedProjectHead(id),entries=storedEntries(id,at);
+ const entry=kind==='media'?mediaEntry(entries,fileId):entries['luts/'+fileId+'.cube']?'luts/'+fileId+'.cube':undefined;
+ return entry?{bytes:entries[entry]!,extension:path.extname(entry)}:fail('Shared file not found',404);
+}
+const hasFile=(id:string,at:number,kind:z.infer<typeof fileKinds>,fileId:string,legacy:()=>Record<string,Uint8Array>)=>
+ !!storedFile(id,kind,fileId)||(kind==='media'?!!mediaEntry(legacy(),fileId):!!legacy()['luts/'+fileId+'.cube']);
+const blankRequest=z.strictObject({
+ name:z.string().trim().min(1).max(256),
+ project:z.looseObject({id,tracks:z.array(track).max(256)}).optional(),
+});
+/** A new shared project with an empty timeline: the editor links one of its projects this way, and agents start one. */
+export function createSharedProject(input:unknown){
+ const request=blankRequest.parse(input),id=randomUUID();
+ const project={ratio:'16:9',...request.project,id:request.project?.id??randomUUID().slice(0,8),name:request.name,
+  tracks:request.project?.tracks??[{id:'text',kind:'text'},{id:'video',kind:'video',main:true},{id:'audio',kind:'audio'}],clips:[]};
+ const data=manifest.parse({app:'tempoloom-editor',v:1,project,media:[],luts:[]});
+ database(db=>db.prepare('INSERT INTO editor_project_revision VALUES (?,0,?)').run(id,JSON.stringify(data)));
+ return {id,revision:0,name:request.name};
+}
+/** Saves a whole timeline as the next revision. Every media file and look it uses must be in the store already. */
+export function commitManifest(id:string,base:number,input:unknown){
+ const data=manifest.parse(input);
+ let legacy:Record<string,Uint8Array>|undefined;const old=()=>legacy??=storedEntries(id,revision.parse(base));
+ const missing=[...data.media.filter(m=>!hasFile(id,base,'media',m.id,old)).map(m=>m.id),...data.luts.filter(l=>!hasFile(id,base,'lut',l.id,old)).map(l=>l.id)];
+ if(missing.length)throw Object.assign(new EditorProjectError(409,'Upload these files first: '+missing.join(', ')),{missing});
+ return update(id,base,()=>({data}));
 }
 function packEntries(entries:Record<string,Uint8Array>,document:Manifest){
  entries['project.json']=new TextEncoder().encode(JSON.stringify(document));
@@ -833,6 +895,8 @@ const mediaEntry=(entries:Record<string,Uint8Array>,id:string)=>
 export function sharedMediaAsset(project:string,at:number,id:string){
  const row=database(db=>atRevision(db,project,at)),data=read(row);
  const asset=data.media.find(item=>item.id===mediaId.parse(id))??fail('Shared media not found',404);
+ const stored=storedFile(project,'media',id);
+ if(stored)return {asset,bytes:new Uint8Array(fs.readFileSync(stored)),extension:path.extname(stored)};
  const entries=storedEntries(project,at),entry=mediaEntry(entries,id);
  if(!entry)throw new EditorProjectError(404,'Shared media file not found');
  return {asset,bytes:entries[entry]!,extension:path.extname(entry)};

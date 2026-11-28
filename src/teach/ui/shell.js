@@ -61,7 +61,7 @@ const Panel={
   this.backFn=o.back||null;
   // Edit prompt, Instructions and Settings are one kind of drawer: on a wide screen it sits beside
   // the page (no shade over it); on a narrower one it slides over the page.
-  const docked=['prompt-editor','rules','brief-settings','learn-setup','add-rule','taste-profile'].includes(o.id)||o.id.startsWith('tool-');
+  const docked=['prompt-editor','rules','brief-settings','learn-setup','add-rule','taste-profile','ai-drawer'].includes(o.id)||o.id.startsWith('tool-');
   el.toggleAttribute('data-docked',docked);
   // Instructions and Settings leave the page's prompt box in place: it makes room as the drawer comes in.
   $('#app').toggleAttribute('data-drawer-open',docked);
@@ -206,7 +206,7 @@ const Cmd={
   const go=(label,href,icon,group,about)=>({label,icon,group,about,run:()=>{location.hash=href;}});
   const out=[];
   out.push({label:'Make a new video',icon:'spark',group:'Actions',run:()=>Dock.focus()});
-  out.push({label:'Feed the brain',icon:'add',group:'Actions',run:()=>{location.hash='#/brain/feed';}});
+  out.push({label:'Feed the brain',icon:'add',group:'Actions',run:()=>{location.hash='#/brain';setTimeout(()=>Dock.focus(),150);}});
   for(const p of PLACES)if(p!=='-')out.push(go(p.label,'#/'+p.id,p.icon,'Go to'));
   for(const [place,tabs] of Object.entries(TABS))for(const [path,l] of tabs)if(path.includes('/'))out.push(go(l,'#/'+path,PLACES.find(p=>p.id===place)?.icon||'gear','Go to',PLACES.find(p=>p.id===place)?.label||'Settings'));
   out.push(go('Trash','#/trash','trash','Go to'));
@@ -346,7 +346,7 @@ const Shell={
    const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
    // Ctrl+K: on Create it goes to the search at the top (again from the search: the command menu).
    if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();
-    if(e.target.id!=='create-search'&&typeof CreateFind!=='undefined'&&(App.route==='create'?CreateFind:App.route==='teach/library'&&!App.arg?LearnFind:null)?.focus())return;
+    if(e.target.id!=='create-search'&&typeof CreateFind!=='undefined'&&(App.route==='create'?CreateFind:onFeed()?LearnFind:null)?.focus())return;
     Cmd.open();return;}
    if(e.key==='Escape'){
     if(Controls.open||$('#modal').innerHTML)return;
@@ -381,7 +381,7 @@ const Shell={
     }
    }
    if(e.key==='g'){g=Date.now();return;}
-   if(Date.now()-g<900){const to={c:'editor/make',e:'editor',p:'editor/make',b:'brain',f:'brain/feed'}[e.key];if(to){e.preventDefault();location.hash='#/'+to;}g=0;}
+   if(Date.now()-g<900){const to={c:'editor',e:'editor',p:'editor',b:'brain',f:'brain'}[e.key];if(to){e.preventDefault();location.hash='#/'+to;}g=0;}
   });
  },
 };
@@ -436,7 +436,9 @@ const Dock={
   if(animate)this.compactMotion(this.el,false);
  },
  mount(route,arg){
-  const want=route==='create'?'create':route==='teach/library'&&!arg?'learn':route==='studio/videos'&&arg?'change':null;
+  // The Editor's project list has no prompt box: prompting happens inside a project (the editor's AI tab).
+  // Brain has no prompt box: Feed the brain opens a window.
+  const want=route==='studio/videos'&&arg?'change':null;
   const slot=$('#dock-slot');
   if(!want){slot.innerHTML='';this.el=null;this.mode=null;positionToasts();return;}
   const keep=this.mode===want&&this.el&&this.el.isConnected&&this.arg===arg;
@@ -446,7 +448,9 @@ const Dock={
   this.el=$('#dock-wrap');this.kinds[want].wire(this.el,arg);
   positionToasts();
  },
- focus(){if(App.route!=='create'&&!(App.route==='teach/library'&&!App.arg)&&!(App.route==='studio/videos'&&App.arg)){location.hash='#/editor/make';setTimeout(()=>Dock.focus(),120);return;}this.el?.querySelector('textarea')?.focus();},
+ focus(){if(App.route==='editor'&&App.arg&&typeof edAiFocus==='function')return edAiFocus();
+  if(onFeed())return FeedModal.open();// on Brain: the Feed the brain window
+  if(!(App.route==='studio/videos'&&App.arg)){Ed.load().then(()=>App.go('editor',Ed.create()));return;}this.el?.querySelector('textarea')?.focus();},
 };
 /** Grows a textarea with its text, up to the stylesheet's limit. */
 function autoGrow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px';}

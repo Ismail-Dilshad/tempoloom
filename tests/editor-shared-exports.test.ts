@@ -206,7 +206,7 @@ it.skipIf(process.env.RUN_EDITOR_EXPORT_TEST!=='1')('syncs a linked timeline in 
    await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
    const page=await context.newPage();
    await page.goto(server.url+'#/editor');
-   await page.getByRole('button',{name:'New project'}).click({timeout:8000});
+   await page.locator('.editor canvas[aria-label="Preview"]').waitFor({timeout:8000});// the editor opens a new project
    await page.locator('.editor > input[type=file]').setInputFiles({
     name:'sample.png',mimeType:'image/png',
     buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=','base64'),
