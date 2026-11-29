@@ -754,8 +754,8 @@ body a.btn.primary:is(:link, :visited) { color: var(--btn-primary-text); }
 body :is(.btn, .dlg-btn).primary:hover:not(:disabled) { background: var(--btn-primary-hover); }
 body :is(.btn, .dlg-btn).ghost { background: transparent; color: var(--text-2); }
 body :is(.btn, .dlg-btn).ghost:hover:not(:disabled) { background: var(--btn-bg); color: var(--text); }
-body :is(.btn, .dlg-btn):is(.danger, .confirm-danger) { background: var(--bad); color: var(--on-bad); }
-body :is(.btn, .dlg-btn):is(.danger, .confirm-danger):hover:not(:disabled) { background: var(--bad); filter: brightness(1.08); }
+body :is(.btn, .dlg-btn):is(.danger, .confirm-danger) { background: var(--btn-danger-bg); color: var(--bad); }
+body :is(.btn, .dlg-btn):is(.danger, .confirm-danger):hover:not(:disabled) { background: var(--btn-danger-hover); }
 body :is(.btn, .dlg-btn).danger-text { background: transparent; color: var(--bad); }
 body :is(.btn, .dlg-btn).danger-text:hover:not(:disabled) { background: var(--bad-soft); }
 body .btn.g.on { background: var(--good); color: var(--on-good); }
@@ -765,3 +765,15 @@ body .btn.block { width: 100%; }
   body :is(.btn, .pill-btn, .dlg-btn, .editor .ed-tool) { border: 1px solid ButtonText; }
   body :is(.btn, .pill-btn, .dlg-btn, .editor .ed-tool):focus-visible { outline: 2px solid Highlight; }
 }
+
+/* Dialogs open softly: the shade fades in and the window rises a little (none with reduced motion). */
+@media (prefers-reduced-motion: no-preference) {
+  #modal .modal { animation: dlg-shade var(--dur-base, 180ms) ease-out both; }
+  #modal .dialog { animation: dlg-rise 220ms cubic-bezier(.22, 1, .36, 1) both; }
+}
+@keyframes dlg-shade { from { opacity: 0; } }
+@keyframes dlg-rise { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+/* A delete confirmation: quieter text, a little more room around it. */
+#modal .dialog.dialog-confirm { width: min(440px, calc(100vw - 32px)); max-width: none; }/* between a full dialog (560px) and too tight */
+#modal .dialog:has(.confirm-heading) .dlg-flow { padding-block: 18px 20px; }
+#modal .dialog:has(.confirm-heading) .confirm-text { color: var(--text-2); }

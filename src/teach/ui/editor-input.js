@@ -277,6 +277,8 @@ window.addEventListener('keydown',e=>{
  else if(e.altKey&&!mod&&e.code==='KeyN'){const c=Ed.sel&&Ed.clip(Ed.sel);if(c?.nest&&Ed.sels.size===1)Ed.unnest(c);else Ed.nest();}
  else if(e.altKey&&mod&&(k==='arrowleft'||k==='arrowright')){if(!Ed.swap(k==='arrowleft'?-1:1))done=false;}
  else if(e.altKey&&!mod&&(k==='arrowleft'||k==='arrowright')){if(!Ed.nudge((k==='arrowleft'?-1:1)*(e.shiftKey?5:1)))done=false;}
+ else if((k==='delete'||k==='backspace')&&!mod&&Ed.libActive&&Ed.libSel?.size)Ed.removeMedia([...Ed.libSel]);// files selected in the library
+ else if(k==='escape'&&Ed.libActive&&Ed.libSel?.size){Ed.libSel.clear();Ed.drawLib();}
  else if((k==='delete'||k==='backspace')&&!mod&&e.shiftKey)Ed.rippleRemove();
  else if((k==='delete'||k==='backspace')&&!mod)Ed.remove();
  else if(!mod&&!e.altKey&&k==='q')Ed.trimTo('start');

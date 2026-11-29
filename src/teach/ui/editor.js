@@ -254,13 +254,16 @@ const Ed={
   if(!this.sel&&!this.junction)this.drawProps();
   return made;
  },
- async removeMedia(id){
-  const m=this.media.find(x=>x.id===id);if(!m)return;
-  const used=edAll(this.p.clips).filter(c=>c.media===id).length;
-  if(!await ask('Remove this file?',used?`It is also taken off the timeline (${used} clip${used>1?'s':''}).`:'It leaves this editor. The file on your computer stays.','Remove',true,{file:{name:m.name}}))return;
-  const drop=cl=>cl.filter(c=>c.media!==id).map(c=>{if(c.nest)c.nest.clips=drop(c.nest.clips);return c;});
+ /** Removes one file or several from Media (after asking once), and their clips from the timeline. */
+ async removeMedia(ids){
+  const gone=new Set((Array.isArray(ids)?ids:[ids]).filter(id=>this.media.some(x=>x.id===id)));if(!gone.size)return;
+  const files=this.media.filter(x=>gone.has(x.id)),one=files.length===1;
+  const used=edAll(this.p.clips).filter(c=>gone.has(c.media)).length;
+  const what=used?`${one?'It is':'They are'} also taken off the timeline (${used} clip${used>1?'s':''}).`:`${one?'It leaves':'They leave'} this editor. The file${one?'':'s'} on your computer stay${one?'s':''}.`;
+  if(!await ask(one?'Remove this file?':`Remove ${files.length} files?`,what,'Remove',true,one?{file:{name:files[0].name}}:{}))return;
+  const drop=cl=>cl.filter(c=>!gone.has(c.media)).map(c=>{if(c.nest)c.nest.clips=drop(c.nest.clips);return c;});
   if(used){this.snapshot();this.p.clips=drop(this.p.clips);}
-  this.media=this.media.filter(x=>x.id!==id);this.del(id).catch(()=>{});
+  this.media=this.media.filter(x=>!gone.has(x.id));for(const id of gone){this.libSel?.delete(id);this.del(id).catch(()=>{});}
   for(const k of Object.keys(this.els))if(!this.clip(k)){this.els[k].pause?.();delete this.els[k];}
   this.drawLib();this.after(true);
  },

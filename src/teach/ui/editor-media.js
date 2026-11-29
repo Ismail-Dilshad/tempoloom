@@ -162,6 +162,7 @@ Object.assign(Ed,{
   }catch{if(request===this.librarySoundRequest)toast('Could not play the sound preview.',true);}
  },
  drawLib(){
+  window.edTopName?.();// the bar names the main video, which changes as files come and go
   const el=this.dom.lib;if(!el)return;
   const previousBody=el.querySelector('.ed-lib-body');
   const sameTab=previousBody?.dataset.libraryTab===this.tab;
@@ -176,13 +177,11 @@ Object.assign(Ed,{
   const libraryType=ED_MEDIA_CATEGORIES.find(([label])=>label===this.libraryCategories?.media)?.[1]||'all';
   const restoreCategory=previousCategories?.contains(document.activeElement);
   const used=new Set(edAll(this.p.clips).map(clip=>clip.media));
-  const tile=m=>`<div class="ed-media" draggable="true" data-mid="${m.id}" title="${esc(m.name)}">
+  const tile=m=>`<div class="ed-media${used.has(m.id)?' ed-media-in':''}${this.libSel?.has(m.id)?' ed-media-sel':''}" draggable="true" data-mid="${m.id}" title="${esc(m.name)}" aria-selected="${!!this.libSel?.has(m.id)}">
     <div class="ed-media-thumb">${m.type==='audio'?`<span class="ed-media-wave">${I.music}</span>`:m.thumbs?.[0]?`<img src="${m.thumbs[Math.min(2,m.thumbs.length-1)]}" alt="">`:`<span class="ed-media-wave">${I[m.type==='image'?'image':'film']}</span>`}
      ${m.type!=='image'&&m.dur?`<span class="ed-media-dur">${edFmt(m.dur).slice(0,5)}</span>`:''}
      ${used.has(m.id)?'<span class="ed-media-used">Added</span>':''}
-     <button type="button" class="ed-media-add" data-add="${m.id}" aria-label="Add ${esc(m.name)} to the timeline">${I.add}</button>
-     ${m.type!=='audio'?`<button type="button" class="ed-media-overlay" data-overlay="${m.id}" aria-label="Add ${esc(m.name)} as overlay" data-tooltip="Add overlay at the playhead">${I.layers}</button>`:''}
-     <button type="button" class="ed-media-del" data-del="${m.id}" aria-label="Remove ${esc(m.name)}">${I.x}</button></div>
+     <button type="button" class="ed-media-add" data-add="${m.id}" aria-label="Add ${esc(m.name)} to the timeline" data-tooltip="Add to the timeline">${I.add}</button></div>
     <span class="ed-media-name" dir="auto">${esc(m.name)}</span></div>`;
   const media=()=>{
    if(!items.length&&libraryType==='all')return `<div class="ed-media-welcome">
@@ -301,12 +300,11 @@ Object.assign(Ed,{
     </div>
     <section class="ed-audio-files" aria-labelledby="ed-audio-files-title">
      <h3 id="ed-audio-files-title">Imported audio</h3>
-     ${files.length?`<div class="ed-audio-list">${files.map(m=>`<div class="ed-media ed-audio-file" draggable="true" data-mid="${m.id}" title="${esc(m.name)}">
+     ${files.length?`<div class="ed-audio-list">${files.map(m=>`<div class="ed-media ed-audio-file${this.libSel?.has(m.id)?' ed-media-sel':''}" draggable="true" data-mid="${m.id}" title="${esc(m.name)}" aria-selected="${!!this.libSel?.has(m.id)}">
       <span class="ed-audio-icon">${I.music}</span><span class="ed-media-name" dir="auto">${esc(m.name)}</span>
       <span class="ed-audio-duration">${m.dur?edFmt(m.dur).slice(0,5):''}</span>
       ${edLibraryButton('',`data-source-audio="${m.id}" aria-label="Preview ${esc(m.name)}"`,{icon:I.play})}
-      ${edLibraryButton('',`data-add="${m.id}" aria-label="Add ${esc(m.name)} to the timeline"`,{icon:I.add})}
-      ${edLibraryButton('',`data-del="${m.id}" aria-label="Remove ${esc(m.name)}"`,{icon:I.x})}</div>`).join('')}</div>`:
+      ${edLibraryButton('',`data-add="${m.id}" aria-label="Add ${esc(m.name)} to the timeline"`,{icon:I.add})}</div>`).join('')}</div>`:
       '<p class="ed-audio-empty">Drop an audio file here to import it.</p>'}
     </section>
      <div class="ed-sfx-groups">${ED_SFX_GROUPS.map(([label,effects])=>`<section class="ed-sfx-group">
@@ -362,12 +360,6 @@ Object.assign(Ed,{
   el.querySelectorAll('[data-library-nest]').forEach(button=>button.onclick=()=>this.enterNest(this.clip(button.dataset.libraryNest)));
   el.querySelectorAll('[data-add]').forEach(b=>b.onclick=e=>{e.stopPropagation();this.showLibraryClip(this.add(b.dataset.add));if(this.tab==='media')this.drawLib();});
   el.querySelectorAll('[data-source-audio]').forEach(b=>b.onclick=()=>{this.stopLibrarySound();const media=this.media.find(item=>item.id===b.dataset.sourceAudio);if(media)edSource(media);});
-  el.querySelectorAll('[data-overlay]').forEach(b=>b.onclick=e=>{
-   e.stopPropagation();
-   const clip=this.add(b.dataset.overlay,this.time,undefined,{overlay:true});
-   if(clip)this.revealTimeline(clip.start,clip.track);
-  });
-  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();this.removeMedia(b.dataset.del);});
   el.querySelectorAll('[data-text]').forEach(b=>b.onclick=()=>this.showLibraryClip(this.addText(+b.dataset.text),{editText:true}));
   el.querySelectorAll('[data-title]').forEach(b=>b.onclick=()=>{
    const clip=this.addTitle(b.dataset.title==='new'?null:ED_TITLES[+b.dataset.title],false);
@@ -448,8 +440,61 @@ Object.assign(Ed,{
    }
   });
   el.querySelectorAll('.ed-media[draggable=true]').forEach(t=>t.oncontextmenu=e=>{e.preventDefault();const m=this.media.find(x=>x.id===t.dataset.mid);if(!m)return;
-   edMenu(e.clientX,e.clientY,[['Add to the timeline','add',()=>this.add(m.id)],['Remove from Media','trash',()=>this.removeMedia(m.id),false,true]]);});
+   const many=this.libSel?.has(m.id)&&this.libSel.size>1?[...this.libSel]:[m.id];
+   edMenu(e.clientX,e.clientY,[['Add to the timeline','add',()=>this.showLibraryClip(this.add(m.id))],
+    ...(m.type!=='audio'?[['Add as overlay at the playhead','layers',()=>{const clip=this.add(m.id,this.time,undefined,{overlay:true});if(clip)this.revealTimeline(clip.start,clip.track);}]]:[]),
+    '-',[many.length>1?`Remove ${many.length} files from Media`:'Remove from Media','trash',()=>this.removeMedia(many),false,true,'Delete']]);});
+  this.wireLibrarySelection(el);
   el.querySelectorAll('.ed-media[draggable=true]').forEach(t=>{t.ondragstart=e=>{e.dataTransfer.setData('text/x-ed-media',t.dataset.mid);e.dataTransfer.effectAllowed='copy';};t.ondblclick=()=>{const m=this.media.find(x=>x.id===t.dataset.mid);m&&(m.type==='video'||m.type==='audio')?edSource(m):this.add(t.dataset.mid);};});
+ },
+ /** Library files: click selects one, Ctrl or Cmd adds or takes one away, Shift selects a run, and dragging over empty
+  *  space draws a box that selects every file it touches (with Ctrl, Cmd or Shift, it adds to what is selected).
+  *  Delete removes them (after asking); Escape or a click on empty space clears it. The keys act on the library only
+  *  after you click in it. */
+ wireLibrarySelection(el){
+  this.libSel??=new Set();
+  for(const id of [...this.libSel])if(!this.media.some(m=>m.id===id))this.libSel.delete(id);
+  const tiles=()=>[...el.querySelectorAll('.ed-media[data-mid][draggable=true]')];
+  const mark=()=>tiles().forEach(t=>{const on=this.libSel.has(t.dataset.mid);t.classList.toggle('ed-media-sel',on);t.setAttribute('aria-selected',String(on));});
+  tiles().forEach(t=>t.addEventListener('click',e=>{
+   if(e.target.closest('button'))return;
+   const id=t.dataset.mid,list=tiles().map(x=>x.dataset.mid);
+   if(e.shiftKey&&this.libAnchor&&list.includes(this.libAnchor)){
+    const [a,b]=[list.indexOf(this.libAnchor),list.indexOf(id)].sort((x,y)=>x-y);
+    if(!(e.ctrlKey||e.metaKey))this.libSel.clear();
+    list.slice(a,b+1).forEach(x=>this.libSel.add(x));
+   }else if(e.ctrlKey||e.metaKey){this.libSel.has(id)?this.libSel.delete(id):this.libSel.add(id);this.libAnchor=id;}
+   else{this.libSel=new Set([id]);this.libAnchor=id;}
+   this.libActive=true;mark();
+  }));
+  // A box dragged over empty space (a plain click there clears the selection).
+  el.querySelectorAll('[data-media-browser], .ed-audio-list').forEach(grid=>{
+   const area=grid.closest('.ed-lib-body')||grid.parentElement;if(!area||area.dataset.marquee)return;area.dataset.marquee='1';
+   area.addEventListener('pointerdown',e=>{
+    if(e.button!==0||e.target.closest('.ed-media, button, input, select, a, label, [role=tab]'))return;
+    this.libActive=true;
+    const start={x:e.clientX,y:e.clientY},keep=e.ctrlKey||e.metaKey||e.shiftKey?new Set(this.libSel):new Set();
+    let box=null,moved=false;
+    const move=ev=>{
+     if(!moved&&Math.hypot(ev.clientX-start.x,ev.clientY-start.y)<4)return;
+     if(!moved){moved=true;box=document.createElement('div');box.className='ed-lib-marquee';document.body.append(box);}
+     const r={left:Math.min(start.x,ev.clientX),top:Math.min(start.y,ev.clientY),right:Math.max(start.x,ev.clientX),bottom:Math.max(start.y,ev.clientY)};
+     Object.assign(box.style,{left:r.left+'px',top:r.top+'px',width:r.right-r.left+'px',height:r.bottom-r.top+'px'});
+     this.libSel=new Set(keep);
+     for(const t of tiles()){const b=(t.querySelector('.ed-media-thumb')||t).getBoundingClientRect();
+      if(b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top)this.libSel.add(t.dataset.mid);}
+     mark();
+    };
+    const up=()=>{
+     removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+     box?.remove();
+     if(!moved){this.libSel.clear();mark();}
+    };
+    addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+   });
+  });
+  if(!this.libWatch){this.libWatch=true;document.addEventListener('pointerdown',e=>{if(!e.target.closest?.('.ed-lib, .pop, #modal'))this.libActive=false;},true);}
+  mark();
  },
  async loadVideoPeaks(media){
   this.videoPeakJobs??=new WeakSet();

@@ -384,7 +384,11 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   expect(await details.getByRole('button',{name:'Flip horizontally',exact:true}).isVisible()).toBe(true);
   const player=page.getByRole('region',{name:'Player',exact:true});
   const resetVideo=player.getByRole('button',{name:'Reset video settings',exact:true});
-  expect(await page.locator('.ed-top [data-project-name]').textContent()).toBe(await page.evaluate(()=>Ed.p.name));// the bar names the project
+  // The bar names the main video (the first on the main track), without its extension.
+  expect(await page.locator('.ed-top [data-project-name]').textContent()).toBe(await page.evaluate(()=>{
+   const main=Ed.main(),first=Ed.p.clips.filter((c:any)=>c.media&&c.track===main.id).sort((a:any,b:any)=>a.start-b.start).map((c:any)=>Ed.mediaOf(c)).find((m:any)=>m?.type==='video');
+   return first.name.replace(/\.[a-z0-9]{2,5}$/i,'');
+  }));
   await details.getByRole('button',{name:'Flip horizontally',exact:true}).click();
   const clipBounds=await page.evaluate(id=>{
    const c=Ed.clip(id);
@@ -436,29 +440,35 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   await timeline.getByRole('button',{name:'Combine selected clips'}).click();
   expect(await page.getByRole('button',{name:'Create compound clip',exact:true}).isVisible()).toBe(true);
   await page.keyboard.press('Escape');
+  // The player's speaker: right-click shows the volume; a click mutes and unmutes.
   const previewTrigger=page.getByRole('button',{name:'Preview volume',exact:true});
-  await previewTrigger.click();
+  await previewTrigger.click({button:'right'});
   const previewAudio=page.getByRole('dialog',{name:'Preview audio',exact:true});
   await previewAudio.getByRole('slider').fill('35');
   await page.evaluate(()=>Ed.audio());
   expect(await page.evaluate(()=>Ed.monitorGain.gain.value)).toBeCloseTo(.35);
-  await previewAudio.getByRole('button',{name:'Mute preview',exact:true}).click();
+  await page.keyboard.press('Escape');
+  await previewTrigger.click();
+  expect(await previewTrigger.getAttribute('aria-pressed')).toBe('true');
   expect(await page.evaluate(()=>Ed.monitorGain.gain.value)).toBe(0);
   expect(await energy()).toBeCloseTo(baseline);
-  await previewAudio.getByRole('button',{name:'Unmute preview',exact:true}).click();
+  await previewTrigger.click();
   expect(await page.evaluate(()=>Ed.monitorGain.gain.value)).toBeCloseTo(.35);
+  await previewTrigger.click({button:'right'});
   await previewAudio.getByRole('slider').fill('100');
   await page.keyboard.press('Escape');
 
-  await timeline.getByRole('button',{name:'Clip audio',exact:true}).click();
+  // The timeline's clip sound: right-click shows its volume; a click mutes and unmutes it.
+  const clipTrigger=timeline.getByRole('button',{name:'Clip audio',exact:true});
+  await clipTrigger.click({button:'right'});
   const clipAudio=page.getByRole('dialog',{name:'Clip audio',exact:true});
   await clipAudio.getByRole('slider').fill('50');
   expect((await energy())/baseline).toBeCloseTo(.25);
-  await clipAudio.getByRole('button',{name:'Mute clip',exact:true}).click();
-  expect(await energy()).toBe(0);
-  await clipAudio.getByRole('button',{name:'Unmute clip',exact:true}).click();
-  expect((await energy())/baseline).toBeCloseTo(.25);
   await page.keyboard.press('Escape');
+  await clipTrigger.click();
+  expect(await energy()).toBe(0);
+  await clipTrigger.click();
+  expect((await energy())/baseline).toBeCloseTo(.25);
   await timeline.getByRole('button',{name:'Detach audio',exact:true}).click();
   expect(await page.evaluate(()=>Ed.p.clips.some((c:any)=>c.asAudio&&c.volume===.5))).toBe(true);
   await page.evaluate(()=>Ed.undo());
@@ -961,7 +971,8 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
    return {base:clip.id,name:Ed.mediaOf(clip).name,time:Ed.time};
   });
   const timelineHeight=(await timeline.boundingBox())!.height;
-  await library.getByRole('button',{name:`Add ${composition.name} as overlay`,exact:true}).click();
+  await library.locator('.ed-media[draggable=true]',{hasText:composition.name}).first().click({button:'right'});
+  await page.getByRole('menuitem',{name:'Add as overlay at the playhead'}).or(page.locator('.pop-item',{hasText:'Add as overlay at the playhead'})).first().click();
   const layer=await page.evaluate(({base})=>{
    const clip=Ed.clip(Ed.sel),main=Ed.clip(base);
    const [width,height]=Ed.size(),box=Ed.rect(clip,width,height),source=Ed.mediaOf(clip);

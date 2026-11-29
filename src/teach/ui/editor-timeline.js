@@ -22,7 +22,7 @@ function edTimelinePanel(){
     <button type="button" class="iconbtn sm" data-freeze aria-label="Freeze frame" data-tooltip="Freeze frame (Shift+F)">${I.freeze}</button>
    </div>
    <div class="ed-timeline-tools" role="group" aria-label="Audio and markers">
-    <button type="button" class="iconbtn sm" data-clip-audio aria-label="Clip audio" data-tooltip="Clip volume and mute" aria-haspopup="dialog" aria-expanded="false" disabled>${I.sound}</button>
+    <button type="button" class="iconbtn sm" data-clip-audio aria-label="Clip audio" aria-pressed="false" data-tooltip="Mute clip · right-click for volume" disabled>${I.sound}</button>
     <button type="button" class="iconbtn sm" data-detach-tl aria-label="Detach audio" data-tooltip="Detach audio to its own track" disabled>${I.detach}</button>
     <button type="button" class="iconbtn sm" data-mixer aria-label="Mixer" data-tooltip="Mixer: volume, pan, solo per track">${I.sliders}</button>
     <button type="button" class="iconbtn sm" data-marker aria-label="Marker" data-tooltip="Marker at the playhead (M)">${I.flag}</button>
@@ -71,16 +71,14 @@ function edBindTimeline(panel){
  q('[data-undo]').onclick=()=>Ed.undo();q('[data-redo]').onclick=()=>Ed.redo();q('[data-split]').onclick=()=>Ed.split();q('[data-dup]').onclick=()=>Ed.duplicate();q('[data-del]').onclick=()=>Ed.remove();
  q('[data-ripple-delete]').onclick=()=>Ed.rippleRemove();
  q('[data-detach-tl]').onclick=()=>{const clip=Ed.clip(Ed.sel);if(clip)Ed.detach(clip);};
- q('[data-clip-audio]').onclick=e=>{
-  const clip=Ed.clip(Ed.sel),id=clip?.id;
-  if(!clip)return;
-  const edit=callback=>{
-   if(Ed.sel!==id||Ed.clip(id)!==clip||Ed.trackOf(clip)?.locked){Pop.close();return;}
-   Ed.snapshot();callback();Ed.after(true);
-  };
-  edAudioPopover(e.currentTarget,{label:'Clip audio',max:200,volume:()=>Ed.val(clip,'volume'),muted:()=>!!clip.muted,target:'clip',
-   setVolume:value=>{if(Math.round(Ed.val(clip,'volume')*100)!==Math.round(value*100))edit(()=>Ed.setVal(clip,'volume',value));},
-   toggleMute:()=>edit(()=>{if(clip.muted)delete clip.muted;else clip.muted=true;})});
+ // Click: the selected clip's sound off or on. Right-click: its volume.
+ const clipSound=()=>{const clip=Ed.clip(Ed.sel);return clip&&!Ed.trackOf(clip)?.locked?clip:null;};
+ const clipEdit=(clip,callback)=>{if(Ed.clip(clip.id)!==clip||Ed.trackOf(clip)?.locked){Pop.close();return;}Ed.snapshot();callback();Ed.after(true);};
+ q('[data-clip-audio]').onclick=()=>{const clip=clipSound();if(!clip)return;Pop.close();clipEdit(clip,()=>{if(clip.muted)delete clip.muted;else clip.muted=true;});};
+ q('[data-clip-audio]').oncontextmenu=e=>{
+  e.preventDefault();const clip=clipSound();if(!clip||e.currentTarget.disabled)return;
+  edAudioPopover(e.currentTarget,{label:'Clip audio',max:200,volume:()=>Ed.val(clip,'volume'),
+   setVolume:value=>{if(Math.round(Ed.val(clip,'volume')*100)!==Math.round(value*100))clipEdit(clip,()=>Ed.setVal(clip,'volume',value));}});
  };
  panel.querySelectorAll('[data-trim]').forEach(b=>b.onclick=()=>Ed.trimTo(b.dataset.trim));q('[data-freeze]').onclick=()=>Ed.freeze();
  q('[data-marker]').onclick=()=>Ed.toggleMarker();q('[data-mixer]').onclick=()=>edMixer();q('[data-screen-record]').onclick=()=>Ed.recordScreen();
@@ -361,6 +359,7 @@ Object.assign(Ed,{
   const clipAudio=this.dom.root.querySelector('[data-clip-audio]');
   clipAudio.disabled=!(canEdit&&(primary.nest||((primaryMedia?.type==='video'||primaryMedia?.type==='audio')&&(!primary.detached||primary.asAudio))));
   const audioIcon=primary?.muted?I.mute:I.sound;if(clipAudio.innerHTML!==audioIcon)clipAudio.innerHTML=audioIcon;
+  clipAudio.setAttribute('aria-pressed',String(!!primary?.muted));clipAudio.dataset.tooltip=`${primary?.muted?'Unmute':'Mute'} clip · right-click for volume`;
   this.dom.root.querySelector('[data-detach-tl]').disabled=!(canEdit&&selected.length===1&&primaryMedia?.type==='video'&&!primary.asAudio&&!primary.detached);
   this.dom.root.querySelector('[data-ripple-delete]').disabled=!selected.some(clip=>!this.trackOf(clip)?.locked);
   this.dom.root.querySelector('[data-combine]').disabled=!selected.length||selected.some(clip=>this.trackOf(clip)?.locked);

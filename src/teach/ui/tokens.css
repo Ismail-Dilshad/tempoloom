@@ -22,12 +22,14 @@
  --slider-track-colour:#454545;--slider-fill-default:#dedede;--slider-thumb:#f5f5f5;
  /* every button with words (the one button, components.css): change these to restyle them all */
  --btn-bg:#3d3d3d;--btn-hover:#474747;--btn-text:var(--text);--btn-on:#4a4a4a;--btn-on-text:var(--accent-hover);
- --btn-primary:var(--accent-fill);--btn-primary-hover:var(--accent-fill-hover);--btn-primary-text:var(--on-accent);--btn-primary-icon:#ffffff;--btn-height:28px;--btn-radius:8px;
+ --btn-primary:var(--accent-fill);--btn-primary-hover:var(--accent-fill-hover);--btn-primary-text:var(--on-accent);--btn-primary-icon:#ffffff;--btn-danger-bg:rgb(255 138 138 / 14%);--btn-danger-hover:rgb(255 138 138 / 22%);--btn-height:28px;--btn-radius:8px;
  --pill-icon-bg:#555555;
  /* every dialog (.dlg): the Export dialog's look */
  --dlg-bg:#2b2b2b;--dlg-line:#3a3a3a;--dlg-label:#d4d4d4;--dlg-scroll:#555555;--dlg-radius:8px;--dlg-width:760px;
  /* every dropdown field (select): the Export dialog's look */
  --field-bg:#3a3a3a;--field-hover:#424242;--field-open:#474747;--field-height:24px;
+ /* library files */
+ --media-tile-bg:#2e2e2e;--media-added-name:#d9ab6a;
  /* the editor's top bar */
  --top-bar-bg:#1b1b1b;--top-btn-height:22px;--top-btn-radius:4px;
  /* the Settings dialog */

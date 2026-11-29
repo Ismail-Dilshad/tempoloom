@@ -59,7 +59,7 @@ function edPlayerPanel(){
     </div>
     <button type="button" class="ed-play ed-preview-control" data-play></button>
     <div class="ed-ctl-right">
-     <button type="button" class="ed-preview-control" data-preview-audio aria-label="Preview volume" data-tooltip="Preview volume and mute" aria-haspopup="dialog" aria-expanded="false"></button>
+     <button type="button" class="ed-preview-control" data-preview-audio aria-label="Preview volume" aria-pressed="false" data-tooltip="Mute preview · right-click for volume"></button>
      <button type="button" class="ed-preview-control" data-loop aria-pressed="false" aria-label="Loop" data-tooltip="Loop (Shift+L)">${I.refresh}</button>
      <button type="button" class="ed-preview-control" data-preview-fit aria-label="Fit preview" data-tooltip="Fit preview">${I.safe}</button>
      <button type="button" class="ed-preview-control ed-player-ratio" data-ratio-menu aria-label="Aspect ratio" aria-haspopup="menu" aria-expanded="false"><span>Ratio</span></button>
@@ -78,13 +78,15 @@ function edBindPlayer(panel){
  const playerMenu=q('.ed-player-menu');
  const ratio=q('[data-ratio-menu]');
  const audio=q('[data-preview-audio]');
- const updateAudio=()=>{audio.innerHTML=Ed.previewLevel()?I.sound:I.mute;};
+ const updateAudio=()=>{audio.innerHTML=Ed.previewLevel()?I.sound:I.mute;audio.setAttribute('aria-pressed',String(!!Ed.previewMuted));
+  audio.dataset.tooltip=`${Ed.previewMuted?'Unmute':'Mute'} preview · right-click for volume`;};
  updateAudio();
- audio.onclick=()=>{
-  playerMenu.open=false;
-  edAudioPopover(audio,{label:'Preview audio',max:100,live:true,volume:()=>Ed.previewVolume,muted:()=>Ed.previewMuted,
-   setVolume:value=>{Ed.previewVolume=value;Ed.updatePreviewAudio();updateAudio();},
-   toggleMute:()=>{Ed.previewMuted=!Ed.previewMuted;Ed.updatePreviewAudio();updateAudio();},target:'preview'});
+ // Click: sound off or on. Right-click: the volume.
+ audio.onclick=()=>{Pop.close();Ed.previewMuted=!Ed.previewMuted;Ed.updatePreviewAudio();updateAudio();};
+ audio.oncontextmenu=e=>{
+  e.preventDefault();playerMenu.open=false;
+  edAudioPopover(audio,{label:'Preview audio',max:100,live:true,volume:()=>Ed.previewVolume,
+   setVolume:value=>{Ed.previewVolume=value;if(value>0&&Ed.previewMuted)Ed.previewMuted=false;Ed.updatePreviewAudio();updateAudio();}});
  };
  const closeMenu=menu=>{menu.open=false;menu.querySelector('summary').focus();};
  playerMenu.ontoggle=()=>{if(playerMenu.open&&Pop.anchor===audio)Pop.close();};
@@ -102,22 +104,18 @@ function edBindPlayer(panel){
  edWirePreview();
 }
 
-function edAudioPopover(anchor,{label,max,volume,muted,setVolume,toggleMute,target,live=false}){
+/** The volume slider for a sound button (right-click on it; a plain click mutes). */
+function edAudioPopover(anchor,{label,max,volume,setVolume,live=false}){
  const pop=Pop.open(anchor,`<div class="ed-audio-pop">
   <label>Volume <output aria-hidden="true"></output><input type="range" min="0" max="${max}" aria-label="${label} volume"></label>
-  <button type="button" class="pop-item" data-audio-mute></button>
  </div>`,{label,role:'dialog',align:'end',focus:false});
  if(!pop)return;
- const slider=pop.querySelector('input'),output=pop.querySelector('output'),button=pop.querySelector('[data-audio-mute]');
+ const slider=pop.querySelector('input'),output=pop.querySelector('output');
  const showVolume=()=>{output.textContent=`${slider.value}%`;slider.setAttribute('aria-valuetext',output.textContent);};
- const refresh=()=>{
-  slider.value=Math.round(volume()*100);Controls.syncValue(slider);showVolume();
-  const off=muted();button.innerHTML=`${off?I.mute:I.sound}<span>${off?'Unmute':'Mute'} ${target}</span>`;
- };
+ const refresh=()=>{slider.value=Math.round(volume()*100);Controls.syncValue(slider);showVolume();};
  refresh();
  slider.oninput=()=>{showVolume();if(live)setVolume(Number(slider.value)/100);};
  if(!live)slider.onchange=()=>{setVolume(Number(slider.value)/100);refresh();};
- button.onclick=()=>{toggleMute();refresh();};
  pop.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();Pop.close(true);}};
  slider.focus({preventScroll:true});
 }

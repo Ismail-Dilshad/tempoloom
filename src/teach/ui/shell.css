@@ -1167,18 +1167,9 @@ body .iconbtn.find-filter{flex:none;width:var(--control-height);height:var(--con
 .ed-media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .ed-media{display:grid;gap:4px;cursor:grab;min-width:0}
 .ed-media-thumb{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--ed-field);display:grid;place-items:center;transition:box-shadow var(--dur-fast)}
-.ed-media:hover .ed-media-thumb{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 70%,transparent)}
 .ed-media-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ed-media-wave{color:var(--text-3);display:grid}.ed-media-wave svg{width:20px;height:20px}
 .ed-media-dur{position:absolute;right:4px;top:4px;padding:1px 5px;border-radius:4px;background:rgb(0 0 0 / .6);color:#fff;font:var(--type-caption);font-size:10px;font-variant-numeric:tabular-nums}
-.ed-media-used{position:absolute;left:4px;top:4px;padding:1px 5px;border-radius:4px;background:rgb(0 0 0 / .6);color:#fff;font:var(--type-caption);font-size:10px}
-.ed-media-add,.ed-media-del,.ed-media-overlay{position:absolute;width:24px;height:24px;display:grid;place-items:center;border:0;border-radius:var(--radius-control);cursor:pointer;opacity:0;transition:opacity var(--dur-fast)}
-.ed-media-add{right:4px;bottom:4px;background:var(--accent-fill);color:var(--on-accent)}
-.ed-media-del{left:4px;bottom:4px;background:rgb(0 0 0 / .6);color:#fff}
-.ed-media-overlay{right:32px;bottom:4px;background:var(--surface-3);color:var(--text)}
-.ed-media-add svg,.ed-media-del svg,.ed-media-overlay svg{width:13px;height:13px}
-.ed-media:hover :is(.ed-media-add,.ed-media-del,.ed-media-overlay),.ed-media:focus-within :is(.ed-media-add,.ed-media-del,.ed-media-overlay){opacity:1}
-@media(hover:none){.ed-media-overlay{opacity:1}}
 .ed-media-name{font:var(--type-caption);font-size:11px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ed-text-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .ed-text-preset{position:relative;aspect-ratio:16/10;display:grid;place-items:center;padding:8px;border:0;border-radius:6px;background:var(--ed-field);color:var(--text);cursor:pointer;transition:box-shadow var(--dur-fast)}

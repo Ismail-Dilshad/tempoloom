@@ -17,7 +17,7 @@ body:has(> .shell[data-focus]) {
   --ed-head: var(--surface-3);
   --ed-field: var(--surface-inset);
   --ed-gap: 8px;
-  --ed-header-h: 39px;
+  --ed-header-h: 42px;/* every panel's header, the Details tabs too */
   --ed-track-lead: 24px;
 }
 
@@ -114,7 +114,7 @@ body:has(> .shell[data-focus]) {
 
 .editor .ed-panel { border-radius: var(--radius-surface); }
 .editor :is(.ed-tool, .ed-play,
-  .ed-ptabs button, .ed-seg button, .ed-media-add, .ed-media-del,
+  .ed-ptabs button, .ed-seg button,
   .ed-head-tools button) {
   border-radius: 0;
 }
@@ -130,7 +130,7 @@ body:has(> .shell[data-focus]) {
 .editor .ed-rz.v { width: var(--ed-gap); margin-left: 0; }
 .editor .ed-rz.h { height: var(--ed-gap); }
 
-.editor :is(.ed-lib, .ed-view, .ed-tl, #panel[data-embedded]) {
+.editor :is(.ed-lib, .ed-view, .ed-tl, .ed-props, #panel[data-embedded]) {
   --ed-head: #303030;
   --ed-bg: #252525;
   --ed-field: #252525;
@@ -362,6 +362,31 @@ body:has(> .shell[data-focus]) {
 .editor [data-media-browser] .ed-media-thumb { border-radius: var(--library-card-radius); background: var(--surface-hover); }
 .editor [data-media-browser] .ed-media-thumb img { object-fit: contain; }
 .editor .ed-lib .ed-media-thumb button { width: var(--library-control-size); height: var(--library-control-size); border-radius: var(--library-control-radius); }
+/* A library file: the picture, "Added" when it is on the timeline, a round + to add it, its name (warm once added);
+   a selected file has a cyan outline. No hover change. */
+.editor [data-media-browser] .ed-media-thumb { border-radius: 8px; background: var(--media-tile-bg); }
+.editor .ed-media.ed-media-sel .ed-media-thumb { box-shadow: 0 0 0 2px var(--accent); }
+.editor .ed-media.ed-audio-file.ed-media-sel { box-shadow: inset 0 0 0 2px var(--accent); }
+.editor .ed-media-used { position: absolute; inset-block-start: 6px; inset-inline-start: 6px; padding: 2px 6px; border-radius: 4px; background: rgb(0 0 0 / 65%); color: #fff; font: var(--type-caption); font-size: 11px; font-weight: 500; line-height: 1.3; }
+.editor .ed-lib .ed-media-thumb .ed-media-add {
+  position: absolute;
+  inset-block-end: 6px;
+  inset-inline-end: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--btn-primary);
+  color: var(--btn-primary-icon);
+  cursor: pointer;
+}
+.editor .ed-lib .ed-media-thumb .ed-media-add svg { width: 13px; height: 13px; stroke-width: 2.6; }
+.editor .ed-media.ed-media-in .ed-media-name { color: var(--media-added-name); }
 .editor [data-media-browser] .ed-media-name { margin-block-start: 3px; font-size: 10px; }
 .editor .ed-media-project { padding: 0; border: 0; background: transparent; color: var(--text); }
 .editor .ed-media-project .ed-media-thumb { display: grid; place-items: center; color: var(--accent); }
@@ -555,14 +580,11 @@ body:has(> .shell[data-focus]) {
 
 .editor .ed-props {
   container-type: inline-size;
-  --ed-bg: #252525;
-  --ed-head: #303030;
-  --ed-field: #1C1C1C;
-  --line: #3C3C3C;
-  --surface-hover: #3b3b3b;
-  --line-strong: #454545;
+  --ed-field: #1C1C1C;/* its number fields stay darker than the panel so they show */
 }
-.editor .ed-props-head { height: 40px; gap: 6px; }
+/* Details: the same header as the other panels (height, title, divider). */
+.editor .ed-props-head { height: 42px; gap: 6px; padding-inline: 12px 10px; }
+.editor .ed-props .ed-ph.ed-props-head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--type-caption); font-size: 12px; }/* as the Player's title */
 .editor .ed-preview-canvas { touch-action: none; }
 .editor .ed-props-head h2 {
   flex: 1;
@@ -1545,6 +1567,31 @@ body:has(.editor .ai-resize.on) { --editor-active-resize-cursor: ew-resize; }
 .ws-bar .ed-top-actions { justify-content: flex-end; }
 /* Pages in a sheet fit its width: their grids never grow to their widest child. */
 .sheet-view :is(.create-find, .create-find-box) { max-width: 100%; min-width: 0; }
+
+/* The Media layout: library and details on the left over the timeline; the preview on the right, full height. */
+@media (min-width: 1051px) {
+  /* The preview has its own width here (the edge beside it sizes it); the library takes what is left. */
+  .editor .ed-workspace[data-layout=media],
+  .editor .ed-editor-body:has(> #panel[data-embedded]) .ed-workspace[data-layout=media] {
+    --ed-preview-min: 360px;
+    --ed-view-width: clamp(360px, var(--ed-cv, 30%), 62%);
+    --ed-library-max: max(240px, calc(100% - var(--ed-props-width) - var(--ed-view-width) - 2 * var(--ed-gap)));
+    --ed-library-min: min(320px, var(--ed-library-max));
+  }
+  .editor .ed-workspace[data-layout=media] {
+    grid-template-columns:
+      clamp(var(--ed-library-min), var(--ed-library-width), var(--ed-library-max))
+      var(--ed-props-width)
+      minmax(var(--ed-preview-min), 1fr);
+    grid-template-areas: "lib props view" "tl tl view";
+  }
+}
+.editor .ed-layout-btn { gap: 2px; padding-inline: 7px 5px; }
+.editor .ed-layout-btn svg:last-child { width: 11px; height: 11px; }
+.editor .ed-layout-btn[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+
+/* Library: the box you drag to select several files. */
+.ed-lib-marquee { position: fixed; z-index: var(--z-menu); border: 1px solid var(--accent); border-radius: 3px; background: color-mix(in srgb, var(--accent) 14%, transparent); pointer-events: none; }
 
 /* ================= No focus rings, no press effects =================
    Clicking and keyboard shortcuts leave the screen as it is: buttons, tabs, menus, sliders and the timeline
