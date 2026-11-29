@@ -41,6 +41,7 @@ import {parseObjMesh} from '../editor/obj-mesh.js';
 import {planSharedMulticam} from '../editor/shared-multicam.js';
 import {setSharedCover} from '../editor/shared-cover.js';
 import {probeEditorModel,proposeEditorEdit,runEditorModel} from '../editor/editor-agent.js';
+import {linkInfo,startLinkFetch,linkFetch,linkFetchFile,linkError} from './learn-links.js';
 import {getEditorAiJob,runEditorAi,startEditorAiJob} from '../editor/editor-ai.js';
 import {cancelEditorModelJob,getEditorModelJob,listEditorModelJobs,startEditorModelJob} from '../editor/editor-model-jobs.js';
 import {languageSchema,type Language} from '../engine/languages.js';
@@ -504,6 +505,35 @@ export async function serve(o:{port?:number;fetcher?:typeof fetch;trendSearch?:T
     catch(e){await fsp.rm(dir,{recursive:true,force:true});throw e instanceof HttpError?e:new HttpError(400,(e as Error).message);}
     queue(()=>T.learnFromUpload(id,o.fetcher));
     return json(res,{id},202);
+   }
+   // Feed the brain from a link: what it holds first, then the video (downloaded as a job) for your timeline.
+   if(m==='POST'&&p==='/api/learn/link'){
+    try{return json(res,await linkInfo(await body(req)));}
+    catch(e){throw new HttpError(e instanceof z.ZodError?400:502,e instanceof z.ZodError?'Paste a full https:// link to a video':await linkError(e));}
+   }
+   if(m==='POST'&&p==='/api/learn/link/fetch')return json(res,startLinkFetch(await body(req)),202);
+   const linkJob=/^\/api\/learn\/link\/fetch\/([0-9a-f-]{36})(\/file)?$/.exec(p);
+   if(m==='GET'&&linkJob){
+    try{
+     if(!linkJob[2])return json(res,linkFetch(linkJob[1]!));
+     return await file(req,res,linkFetchFile(linkJob[1]!).file);
+    }catch(e){throw new HttpError((e as {status?:number}).status??400,(e as Error).message);}
+   }
+   // Learn from a video already in an editor project (the AI drawer, after Feed the brain put it on the timeline).
+   if(m==='POST'&&p==='/api/learn/project'){
+    const b=z.strictObject({projectId:Editor.projectId,mediaId:Editor.mediaId,prompt:T.learningPrompt}).parse(await body(req));
+    const asset=Editor.inspectProject(b.projectId).media.find(x=>x.id===b.mediaId);
+    if(!asset)throw new HttpError(404,'That video is not in the project any more');
+    if(asset.type!=='video')throw new HttpError(400,'Choose a video to learn from');
+    const stored=Editor.projectFile(b.projectId,'media',b.mediaId) as {path?:string;bytes?:Uint8Array;extension?:string},name=String(asset.name||'Reference.mp4').slice(0,120);
+    const ext=(path.extname(stored.path??'x'+(stored.extension??'')).toLowerCase().match(/^\.[a-z0-9]{2,5}$/)?.[0])??'.mp4';
+    const id=T.newId(name),dir=T.studyDir(id);await fsp.mkdir(dir,{recursive:true});
+    try{
+     if(stored.path)await fsp.copyFile(stored.path,path.join(dir,'source'+ext));else if(stored.bytes)await fsp.writeFile(path.join(dir,'source'+ext),stored.bytes);else throw new HttpError(404,'The video file is not here yet');
+     await T.draft(id,{kind:'upload',name},b.prompt);
+    }catch(e){await fsp.rm(dir,{recursive:true,force:true});throw e instanceof HttpError?e:new HttpError(400,(e as Error).message);}
+    queue(()=>T.learnFromUpload(id,o.fetcher));
+    return json(res,{id,name},202);
    }
    const learning=/^\/api\/learn\/([a-z0-9][a-z0-9-]{0,70})$/.exec(p);
    if(m==='GET'&&learning){

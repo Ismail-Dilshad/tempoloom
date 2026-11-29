@@ -80,7 +80,7 @@ window.galleryCompare=()=>{
  const [a,b]=[...Gallery.picked].map(id=>App.screens['studio/gallery'].data.items.find(i=>i.id===id)).filter(Boolean);if(!a||!b)return toast('Pick two videos to compare.',true);
  const cell=i=>`<div><video playsinline preload="metadata" src="${withKey('/gallery/file/'+i.id)}"></video><b dir="auto" style="display:block;margin-top:8px;font-size:13px">${esc(i.title)}</b><span class="muted small">${kindLabel(i.kind)}${i.seconds?', '+fmtS(i.seconds):''}${i.rating?', rated '+(i.rating==='ok'?'not bad':i.rating):''}</span></div>`;
  dialog(`<h2>Compare</h2><div class="gallery-compare" style="margin-top:14px">${cell(a)}${cell(b)}</div>
-  <div class="dialog-actions"><button class="btn" id="gc-restart">From the start</button><button class="btn primary" id="gc-play">Play both</button><button class="btn" onclick="closeDialog()">Close</button></div>`,{wide:true});
+  <div class="dialog-actions"><button class="btn" id="gc-restart">From the start</button><button class="btn" onclick="closeDialog()">Close</button><button class="btn primary" id="gc-play">Play both</button></div>`,{wide:true});
  const vs=[...document.querySelectorAll('.gallery-compare video')];vs[1].muted=true;
  $('#gc-play').onclick=()=>{const playing=!vs[0].paused;vs.forEach(v=>playing?v.pause():v.play());$('#gc-play').textContent=playing?'Play both':'Pause both';};
  $('#gc-restart').onclick=()=>vs.forEach(v=>{v.currentTime=0;});

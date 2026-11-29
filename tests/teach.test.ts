@@ -124,6 +124,30 @@ describe('teach',()=>{
   exportCommitted();expect(fs.readFileSync(f,'utf8')).toContain('tec-from-elsewhere'); // and a later save keeps it
  });
 
+ it('learns from a video in an editor project (the AI drawer, after Feed the brain)',async()=>{
+  const Editor=await import('../src/editor/shared-projects.js');
+  const made=Editor.createSharedProject({name:'Feed test'});
+  const {id:_id,revision:_revision,...data}=Editor.inspectProject(made.id);
+  const target=Editor.prepareFile(made.id,'media','ref0001','.mp4');
+  fs.copyFileSync(files.c!,target.temp);target.commit();
+  Editor.commitManifest(made.id,0,{...data,media:[{id:'ref0001',name:'reference clip.mp4',type:'video',mime:'video/mp4',dur:6}]});
+  const {serve}=await import('../src/teach/server.js'),s=await serve({port:0});
+  try{
+   const base=`http://127.0.0.1:${s.port}`,h={'x-teach-key':s.key,'content-type':'application/json'};
+   const post=(b:unknown)=>fetch(base+'/api/learn/project',{method:'POST',headers:h,body:JSON.stringify(b)});
+   expect((await post({projectId:made.id,mediaId:'nope',prompt:'Learn the motion and music'})).status).toBe(404);
+   expect((await post({projectId:made.id,mediaId:'ref0001',prompt:'x'})).status).toBe(400);
+   const response=await post({projectId:made.id,mediaId:'ref0001',prompt:'Learn the motion and music, ignore colors.'});
+   expect(response.status).toBe(202);
+   const {id,name}=await response.json() as {id:string;name:string};
+   expect(name).toBe('reference clip.mp4');
+   await s.idle();
+   const status=await (await fetch(base+'/api/learn/'+id,{headers:h})).json();
+   expect(status).toEqual({status:'learned',error:null,missing:[]});
+   expect(fs.readFileSync(T.originalFile(id)!)).toEqual(fs.readFileSync(files.c!));
+  }finally{await s.close();}
+ },120000);
+
  it('learns only the requested topics in the background and recalls them',async()=>{
   const {serve}=await import('../src/teach/server.js'),s=await serve({port:0});
   try{
@@ -169,4 +193,32 @@ describe('teach',()=>{
    expect(context?.referenceLessons.map(l=>l.title)).toEqual(expect.arrayContaining(['Motion energy and rest','Sound levels and music tempo']));
   }finally{await s.close();}
  },120000);
+
+ it('feeds the brain from a link: reads it, downloads it as a job and hands over the file (stubbed, no network)',async()=>{
+  const links=await import('../src/teach/learn-links.js');
+  const downloaded=path.join(tmp,'link-download.mp4');fs.copyFileSync(files.b!,downloaded);
+  const asked:string[]=[];
+  links.useLinkBackend({
+   info:async url=>{asked.push(url);return {id:'v1',title:'A reference',creator:'Someone',page:url,site:'Example',duration:7.2,approxMB:3,thumbnail:null,choices:[]};},
+   download:async(url,o)=>{asked.push(url+'#'+(o.expectedId??''));return {video:downloaded,title:'A reference'};},
+  });
+  const {serve}=await import('../src/teach/server.js'),s=await serve({port:0});
+  try{
+   const base=`http://127.0.0.1:${s.port}`,h={'x-teach-key':s.key,'content-type':'application/json'};
+   const post=(p:string,b:unknown)=>fetch(base+p,{method:'POST',headers:h,body:JSON.stringify(b)});
+   expect((await post('/api/learn/link',{url:'http://example.com/v'})).status).toBe(400);// https only
+   const info=await (await post('/api/learn/link',{url:'https://example.com/watch?v=1'})).json();
+   expect(info).toMatchObject({id:'v1',title:'A reference',duration:7.2,approxMB:3,choices:[]});
+   const start=await post('/api/learn/link/fetch',{url:'https://example.com/watch?v=1',id:'v1'});
+   expect(start.status).toBe(202);
+   let job=await start.json() as {id:string;state:string;name:string;bytes?:number};
+   for(let i=0;i<50&&job.state==='running';i++){await new Promise(r=>setTimeout(r,20));job=await (await fetch(base+'/api/learn/link/fetch/'+job.id,{headers:h})).json();}
+   expect(job).toMatchObject({state:'done',name:'A reference.mp4',bytes:fs.statSync(downloaded).size});
+   const got=await fetch(base+`/api/learn/link/fetch/${job.id}/file`,{headers:h});
+   expect(got.status).toBe(200);
+   expect(Buffer.from(await got.arrayBuffer())).toEqual(fs.readFileSync(downloaded));
+   expect(asked).toEqual(['https://example.com/watch?v=1','https://example.com/watch?v=1#v1']);
+   expect((await post('/api/learn/project',{projectId:'00000000-0000-4000-8000-000000000000',mediaId:'m1',prompt:'Learn the cuts'})).status).toBeGreaterThanOrEqual(400);
+  }finally{links.useLinkBackend();await s.close();}
+ });
 });

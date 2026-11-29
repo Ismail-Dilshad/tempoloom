@@ -126,16 +126,10 @@ Object.assign(Ed,{
  drawPreviewSelection(clip,kind,video){
   const root=this.dom.root;
   if(!root)return;
-  const name=root.querySelector('[data-selected-video]');
   const actions=root.querySelector('.ed-preview-clip-actions');
   const reset=root.querySelector('[data-reset-video]');
   const lock=root.querySelector('[data-position-lock]');
   const locked=!!(clip&&this.trackOf(clip)?.locked),positionLocked=!!clip?.positionLocked;
-  if(name){
-   const label=video?.name||'';
-   if(name.textContent!==label){name.textContent=label;name.title=label;}
-   name.hidden=!label;
-  }
   if(reset){
    reset.hidden=!video;
    reset.disabled=!!(locked||positionLocked||this.exporting||(clip&&this.toolJobs[clip.id]));

@@ -189,10 +189,11 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   expect(await libraryWidth()).toBeCloseTo(defaultLibraryWidth,0);
   await moreTabs.waitFor({state:'hidden'});
   const dropzone=library.getByRole('button',{name:'Import media',exact:true});
+  // The shared button: the panels' rounded corners, the plus in a cyan circle; the drop area itself has no background.
   expect(await dropzone.evaluate(node=>{
-   const icon=getComputedStyle(node.querySelector('svg')!);
-   return [getComputedStyle(node).backgroundColor,icon.backgroundColor,icon.borderRadius];
-  })).toEqual(['rgba(0, 0, 0, 0)','rgb(74, 99, 224)','50%']);
+   const icon=getComputedStyle(node.querySelector('.pill-icon')!);
+   return [getComputedStyle(node).backgroundColor,getComputedStyle(node).borderRadius,icon.backgroundColor,icon.borderRadius];
+  })).toEqual(['rgb(61, 61, 61)','8px','rgb(34, 195, 214)','50%']);
   expect((await dropzone.boundingBox())!.height).toBe(25);
   expect(await library.getByRole('button',{name:'Record screen'}).isVisible()).toBe(true);
   const cursorStyles=await page.locator('.editor').evaluate(root=>
@@ -268,7 +269,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   await mediaTypes.getByRole('button',{name:'Media',exact:true}).click();
   const mediaSearch=library.getByRole('searchbox',{name:'Search media'});
   expect(await library.locator('.ed-media-toolbar').evaluate(toolbar=>
-   Array.from(toolbar.querySelectorAll('.ed-library-control, .ed-media-search, .ed-media-menu'),control=>control.getBoundingClientRect().height)))
+   Array.from(toolbar.querySelectorAll('.pill-btn, .ed-library-control, .ed-media-search, .ed-media-menu'),control=>control.getBoundingClientRect().height)))
    .toEqual([25,25,25,25,25,25]);
   await mediaSearch.fill('NOISE');
   expect(await library.locator('[data-media-browser] .ed-media:visible').count()).toBe(1);
@@ -383,7 +384,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   expect(await details.getByRole('button',{name:'Flip horizontally',exact:true}).isVisible()).toBe(true);
   const player=page.getByRole('region',{name:'Player',exact:true});
   const resetVideo=player.getByRole('button',{name:'Reset video settings',exact:true});
-  expect(await page.locator('.ed-top [data-selected-video]').textContent()).toBe(path.basename(clip));
+  expect(await page.locator('.ed-top [data-project-name]').textContent()).toBe(await page.evaluate(()=>Ed.p.name));// the bar names the project
   await details.getByRole('button',{name:'Flip horizontally',exact:true}).click();
   const clipBounds=await page.evaluate(id=>{
    const c=Ed.clip(id);
@@ -886,18 +887,18 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   expect(fit.right).toBeLessThan(fit.edge);
   expect(fit.zoom).toBeLessThan(10);
   const exportButton=page.locator('.ed-top [data-export]');
-  expect(await exportButton.evaluate(button=>getComputedStyle(button).backgroundColor)).toBe('rgb(74, 99, 224)');
+  expect(await exportButton.evaluate(button=>getComputedStyle(button).backgroundColor)).toBe('rgb(34, 195, 214)');// the shared button's primary colour
   await exportButton.click();
   const exportDialog=page.getByRole('dialog',{name:'Export',exact:true});
   const exportSurface=exportDialog.locator('.dialog');
   expect(await exportSurface.evaluate(surface=>{
    const style=getComputedStyle(surface);
    return [style.borderRadius,style.backgroundColor,surface.scrollWidth<=surface.clientWidth];
-  })).toEqual(['22px','rgb(30, 32, 40)',true]);
+  })).toEqual(['8px','rgb(43, 43, 43)',true]);// the shared dialog (.dlg)
   const preset=exportDialog.getByRole('combobox',{name:/^Preset:/});
   await preset.click();
   const options=page.getByRole('listbox');
-  expect(await options.evaluate(menu=>getComputedStyle(menu).borderRadius)).toBe('12px');
+  expect(await options.evaluate(menu=>getComputedStyle(menu).borderRadius)).toBe('8px');// the shared dropdown surface
   await preset.press('Escape');
   expect(await options.isVisible()).toBe(false);
   await exportDialog.getByRole('button',{name:'Close dialog',exact:true}).click();
@@ -906,7 +907,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   const previewOptions=page.locator('.ed-player-menu summary');
   await previewOptions.click();
   const previewActions=page.getByRole('group',{name:'Preview actions'});
-  expect(await previewActions.evaluate(menu=>getComputedStyle(menu).backgroundColor)).toBe('rgb(48, 48, 48)');
+  expect(await previewActions.evaluate(menu=>getComputedStyle(menu).backgroundColor)).toBe('rgb(46, 46, 46)');// the shared dropdown surface
   await previewActions.getByRole('button',{name:'Fit preview'}).press('Escape');
   expect(await previewActions.isVisible()).toBe(false);
   const cover=timeline.getByRole('region',{name:'Cover',exact:true});

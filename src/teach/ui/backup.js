@@ -11,7 +11,7 @@ App.register('backup',{
   const d=this.data,p=Bk.preview,rows=p?p.changes.filter(c=>c.add+c.update+c.same+c.keep):[],nothing=!!p&&rows.every(c=>!c.add&&!c.update);
   const kind=k=>({manual:'made by you',auto:'weekly, automatic','before restore':'saved before a restore'}[k]||k);
   el.innerHTML=`<section class="card"><div class="teach-section-head"><h3>Make a backup</h3></div>
-   <div class="row" style="margin-top:14px"><a class="btn primary" href="${withKey('/api/backups/download')}" download>${I.down} Download a backup</a><button class="btn" onclick="bkSave()">Save one in the backups folder</button></div></section>
+   <div class="row" style="margin-top:14px"><button class="btn" onclick="bkSave()">Save one in the backups folder</button><a class="btn primary" href="${withKey('/api/backups/download')}" download>${I.down} Download a backup</a></div></section>
   <section class="card"><div class="teach-section-head"><h3>Restore</h3></div>
    <div class="pickfile"><button class="btn" onclick="$('#bkfile').click()">${I.box} Choose a backup file</button>${Bk.file?`<span class="muted small" dir="auto">${esc(Bk.file.name)}</span>`:''}${Bk.busy?'<span class="spin"></span>':''}<input id="bkfile" type="file" accept=".zip,application/zip" hidden></div>
    ${p?`<p class="small" style="margin:14px 0 4px">Made ${esc(new Date(p.manifest.created).toLocaleString())} by Tempoloom ${esc(p.manifest.app)}: ${p.manifest.counts.studioJobs} studio job${p.manifest.counts.studioJobs===1?'':'s'}.</p>
@@ -21,7 +21,7 @@ App.register('backup',{
     <div class="table-wrap"><table class="bk-table"><thead><tr><th>What</th><th>New</th><th>Updated</th><th>Same</th><th>Yours kept</th></tr></thead><tbody>${rows.map(c=>`<tr><td>${esc(c.what)}</td><td>${c.add}</td><td>${c.update}</td><td>${c.same}</td><td>${c.keep}</td></tr>`).join('')}</tbody></table></div>
     <p class="muted small">What is here now is backed up first.</p>
     ${nothing?`<div class="banner">Everything in this backup is already here${Bk.mode==='merge'?', or newer here':''}. Nothing would change.</div>`:''}
-    <div class="row"><button class="btn primary" onclick="bkRestore()" ${Bk.busy||nothing?'disabled':''}>Restore</button><button class="btn ghost" onclick="Bk.file=null;Bk.preview=null;App.show(false)">Cancel</button></div>`
+    <div class="row"><button class="btn ghost" onclick="Bk.file=null;Bk.preview=null;App.show(false)">Cancel</button><button class="btn primary" onclick="bkRestore()" ${Bk.busy||nothing?'disabled':''}>Restore</button></div>`
    :''}</section>
   <section class="card"><div class="teach-section-head"><h3>Your backups</h3><span class="badge st">${d.backups.length}</span></div>
    ${d.backups.length?d.backups.map(b=>`<div class="service"><div class="service-main"><b dir="auto">${esc(b.name)}</b><p class="muted small">${esc(kind(b.kind))}, ${mb(b.bytes)}, ${ago(b.at)}</p></div><div class="row service-actions"><a class="btn small" href="${withKey('/api/backups/file/'+encodeURIComponent(b.name))}" download>${I.down} Download</a></div></div>`).join('')

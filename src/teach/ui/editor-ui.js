@@ -17,7 +17,7 @@ App.register('editor',{
   Ed.load().then(()=>{if(!el.isConnected)return;
    const front=App.route==='editor';
    // There is no projects page: with no project (or a gone one) the editor opens your last project, your most
-   // recent one, or a new one. All projects is a window over the editor (Workspace.projects).
+   // recent one, or a new one. Recent projects in the main menu switch between them.
    if(!arg||!Ed.readProject(arg)){
     if(arg&&front)toast('That project is gone.');
     const id=Workspace.pickProject();
@@ -30,13 +30,15 @@ App.register('editor',{
  }});
 const edAgo=iso=>typeof ago==='function'?ago(iso):'';
 
-/** The editor bar keeps project controls, the selected video and the main actions in separate columns. */
+/** The project's name in the middle of the editor bar. */
+function edTopName(){const el=Ed.dom.root?.querySelector('[data-project-name]');const name=Ed.p?.name||'';if(el&&el.textContent!==name){el.textContent=name;el.title=name;}}
+/** The editor bar: your logo and name, the menu and the save state; the project's name; then Ask AI and Export. */
 function edWorkspaceHeader(){
  return `<header class="ed-top ws-bar"><div class="ed-top-group">
    <span class="ed-top-brand"><img class="ed-top-logo" src="/mark.svg?v=10" alt="" width="20" height="20"><span>Tempoloom</span></span>
    ${Workspace.menuButton()}
    <span class="ed-saved" role="status"><span class="ed-save-icon" aria-hidden="true">${I.check}</span><span data-save-label>Auto saved</span><time hidden></time></span></div>
-   <div class="ed-top-context"><span class="ed-selected-video" data-selected-video dir="auto" hidden></span></div>
+   <div class="ed-top-context"><span class="ed-top-project" data-project-name dir="auto"></span></div>
    <div class="ed-top-group ed-top-actions">
    <button type="button" class="btn small ed-ai-btn" data-editor-ai aria-label="Ask AI" aria-expanded="false" aria-controls="panel">${I.spark}<span>Ask AI</span></button>
    <button type="button" class="btn small primary" data-export aria-label="Export">${I.upload}<span>Export</span></button></div></header>`;
@@ -107,7 +109,7 @@ function edBuild(el){
   if(mid)return Ed.add(mid);
   if(files.length)Ed.importFiles(files);
  };
- Ed.drawLib();Ed.drawProps();Ed.drawTimeline();Ed.fit();Ed.sync();Ed.draw();Ed.drawTime();Ed.drawMeter();
+ Ed.drawLib();Ed.drawProps();Ed.drawTimeline();Ed.fit();Ed.sync();Ed.draw();Ed.drawTime();Ed.drawMeter();edTopName();
  const library=Ed.dom.lib;
  let libraryWidth;
  const observer=new ResizeObserver(entries=>{

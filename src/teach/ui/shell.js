@@ -206,42 +206,6 @@ const Overlay={
  close(silent){if(!this.el)return;this.el.remove();this.el=null;const f=this.onclose;this.onclose=null;if(!silent&&f)f();this.last?.focus?.();},
 };
 
-// ---------- the command menu: "/" in the prompt and Ctrl+K ----------
-const Cmd={
- tools:null,index:0,list:[],
- async loadTools(){if(!this.tools)this.tools=(await api('/api/tools').catch(()=>({tools:[]}))).tools;return this.tools;},
- items(){
-  const go=(label,href,icon,group,about)=>({label,icon,group,about,run:()=>{location.hash=href;}});
-  const out=[];
-  out.push({label:'Make a new video',icon:'spark',group:'Actions',run:()=>Dock.focus()});
-  out.push({label:'Feed the brain',icon:'add',group:'Actions',run:()=>FeedVideo.open()});
-  for(const p of PLACES)if(p!=='-')out.push(go(p.label,'#/'+p.id,p.icon,'Go to'));
-  for(const [place,tabs] of Object.entries(TABS))for(const [path,l] of tabs)if(path.includes('/'))out.push(go(l,'#/'+path,PLACES.find(p=>p.id===place)?.icon||'gear','Go to',PLACES.find(p=>p.id===place)?.label||'Settings'));
-  out.push({label:$('#app').dataset.rail==='collapsed'?'Expand the rail':'Collapse the rail',icon:'collapse',group:'Navigation',run:()=>App.collapse()});
-  return out;
- },
- async open(q=''){
-  Overlay.open(`<div class="cmd"><div class="cmd-input">${I.search}<input type="text" id="cmd-q" autocomplete="off" spellcheck="false" placeholder="Search places and everything you made" aria-label="Search places and everything you made" aria-controls="cmd-list" value="${esc(q)}"></div><div class="cmd-list" id="cmd-list" role="listbox"></div><div class="cmd-foot"><span>↑↓ to move</span><span>Enter to open</span><span>Esc to close</span></div></div>`,{label:'Command menu'});
-  const input=$('#cmd-q');input.oninput=()=>{this.index=0;this.draw();};
-  input.onkeydown=e=>{
-   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();this.index=(this.index+(e.key==='ArrowDown'?1:-1)+this.list.length)%Math.max(1,this.list.length);this.draw();}
-   else if(e.key==='Enter'){e.preventDefault();this.run(this.index);}
-  };
-  this.index=0;this.draw();
- },
- draw(){
-  const q=($('#cmd-q')?.value||'').trim().toLowerCase(),box=$('#cmd-list');if(!box)return;
-  const words=q.split(/\s+/).filter(Boolean),all=this.items().filter(x=>{const hay=(x.label+' '+(x.about||'')+' '+x.group).toLowerCase();return words.every(w=>hay.includes(w));});
-  if(q)all.push({label:`Search everything for “${$('#cmd-q').value.trim()}”`,icon:'search',group:'Search',run:()=>findGo($('#cmd-q').value)});
-  this.list=all;this.index=Math.min(this.index,Math.max(0,all.length-1));let g='';
-  box.innerHTML=all.length?all.map((x,i)=>{const head=x.group!==g?`<div class="pop-head" role="presentation">${esc(x.group)}</div>`:'';g=x.group;
-   return head+`<button type="button" class="pop-item ${i===this.index?'active':''}" role="option" aria-selected="${i===this.index}" id="cmd-${i}" onclick="Cmd.run(${i})">${I[x.icon]||I.spark}<span><span dir="auto">${esc(x.label)}</span>${x.about?`<small>${esc(x.about)}</small>`:''}</span></button>`;}).join(''):'<div class="pop-empty">Nothing matches. Try fewer words.</div>';
-  $('#cmd-q')?.setAttribute('aria-activedescendant','cmd-'+this.index);
-  box.querySelector('.active')?.scrollIntoView({block:'nearest'});
- },
- run(i){const x=this.list[i];if(!x)return;Overlay.close(true);x.run();},
-};
-
 // One continuous fill per tab group, including when navigation rebuilds its markup.
 function startTabFills(){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -328,10 +292,9 @@ const Shell={
   document.addEventListener('keydown',e=>{
    if(e.defaultPrevented||e.isComposing)return;
    const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
-   // Ctrl+K: on Create it goes to the search at the top (again from the search: the command menu).
-   if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();
-    if(e.target.id!=='create-search'&&typeof CreateFind!=='undefined'&&(App.route==='create'?CreateFind:null)?.focus())return;
-    Cmd.open();return;}
+   // Ctrl+K on Create goes to the search at the top.
+   if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'&&App.route==='create'&&typeof CreateFind!=='undefined'&&e.target.id!=='create-search'){
+    if(CreateFind.focus())e.preventDefault();return;}
    if(e.key==='Escape'){
     if(Controls.open||$('#modal').innerHTML)return;
     if(Pop.el){e.preventDefault();Pop.close(true);return;}

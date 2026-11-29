@@ -52,8 +52,9 @@ const edLibraryGroup=(label,cards)=>`<section class="ed-lib-group" aria-label="$
 const edLibraryCard=(name,attributes,preview,note='')=>`<button type="button" class="ed-lib-preset" ${attributes}><span class="ed-lib-preset-art" aria-hidden="true">${preview}</span><span class="ed-lib-preset-name" dir="auto">${esc(name)}</span>${note?`<small>${esc(note)}</small>`:''}</button>`;
 const edLibraryButton=(label,attributes,{icon='',primary=false,content=''}={})=>
  `<button type="button" class="btn ed-library-control${label?'':' ed-library-icon-control'}${primary?' primary':''}" ${attributes}>${icon}${label?`<span>${esc(label)}</span>`:''}${content}</button>`;
-const edLibraryImport=(label,attributes)=>edLibraryButton(label,`data-library-import ${attributes}`,{icon:I.add});
-const edLibraryRecord=()=>edLibraryButton('Record','data-screen-record aria-label="Record screen"',{icon:I.monitor,content:'<span data-rec-time aria-hidden="true" hidden></span>'});
+/** The library's add-media actions (Import, Generate, Record): the shared pill button (pillButton in core.js). */
+const edLibraryImport=(label,attributes)=>pillButton(label,`data-library-import ${attributes}`,{icon:I.add,accent:true});
+const edLibraryRecord=()=>pillButton('Record','data-screen-record aria-label="Record screen"',{icon:I.monitor,content:'<span data-rec-time aria-hidden="true" hidden></span>'});
 function edMediaPanel(){return '<section class="ed-panel ed-lib ed-compact-controls" aria-label="Media library"></section>';}
 
 function edFitLibraryTabs(library,reveal=false){
@@ -191,7 +192,7 @@ Object.assign(Ed,{
     </div>
     <div class="ed-media-welcome-divider">No media? Create with these tools</div>
     <div class="ed-media-welcome-tools">
-     ${edLibraryButton('Generate','data-media-generate',{icon:I.spark})}
+     ${pillButton('Generate','data-media-generate',{icon:I.spark})}
      ${edLibraryRecord()}
     </div>
    </div>`;

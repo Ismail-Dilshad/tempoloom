@@ -261,6 +261,8 @@ window.addEventListener('keydown',e=>{
  if(App.route!=='editor'||!Ed.p||!Ed.dom.root?.isConnected||e.isComposing||Ed.exporting||Pop.el)return;
  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable||e.target.closest?.('[role="combobox"], [role="listbox"]')||$('#modal')?.innerHTML)return;
  if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)&&e.target.closest?.(':is(.ed-cats, .ed-ptabs) [role="tab"]')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)return;
+ // The Ask AI drawer's resize handle uses the arrow keys, Home and End itself (Shift+arrow for bigger steps).
+ if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)&&e.target.closest?.('.ai-resize')&&!e.altKey&&!e.ctrlKey&&!e.metaKey)return;
  if(e.key==='Escape'&&e.target.closest?.('.ed-preview-menu[open]'))return;
  const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;let done=true;
  if(k===' '&&mod&&e.shiftKey)Ed.playRange();

@@ -103,7 +103,7 @@ function ask(title,text,yes='Yes',danger=false,{file}={}){return new Promise(res
    <div class="confirm-body"><p class="confirm-text" id="confirm-description">${esc(text)}</p>
    ${file?`<div class="confirm-file">${file.thumb?`<img src="${esc(file.thumb)}" alt="" onerror="this.remove()">`:''}<span class="confirm-file-name" dir="auto">${esc(file.name)}</span>${file.meta?`<span class="confirm-file-meta">${esc(file.meta)}</span>`:''}</div>`:''}
    </div><footer class="confirm-actions"><button class="btn ghost" data-no>Cancel</button><button class="btn confirm-danger" data-yes>${esc(yes)}</button></footer>`
-  :`<h2>${esc(title)}</h2><p class="muted">${esc(text)}</p><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn ghost" data-no>Cancel</button><button class="btn primary" data-yes>${esc(yes)}</button></div>`;
+  :`<h2>${esc(title)}</h2><p class="muted">${esc(text)}</p><div class="dialog-actions"><button class="btn ghost" data-no>Cancel</button><button class="btn primary" data-yes>${esc(yes)}</button></div>`;
  dialog(body,{onclose:()=>res(false)});
  if(danger){
   $('#modal .dialog').classList.add('dialog-confirm');
@@ -111,8 +111,57 @@ function ask(title,text,yes='Yes',danger=false,{file}={}){return new Promise(res
  }
  $('#modal [data-yes]').onclick=()=>{closeDialog(true);res(true);};$('#modal [data-no]').onclick=()=>closeDialog();$('#modal [data-'+(danger?'no':'yes')+']').focus();});}
 let dialogClose=null,lastFocus=null;
+// A tooltip's text; a keyboard shortcut in brackets at its end ("Split (Ctrl+B)") shows as key chips.
+const TOOLTIP_KEY=/^(?:Ctrl|Shift|Alt|Option|Cmd|Meta|Space|Enter|Esc|Escape|Tab|Delete|Del|Backspace|Home|End|PgUp|PgDn|F\d{1,2}|[←→↑↓]|[A-Za-z0-9]|[[\]\/\\,.;'`=\-?<>])$/;
+function tooltipText(tip,text){
+ const match=/^(.*\S)\s*\(([^()]+)\)$/.exec(text||'');
+ const combos=match?match[2].split(/\s*(?:,|\bor\b)\s*/):[];
+ const keys=combos.every(combo=>combo&&combo.split(/\s*\+\s*/).every(key=>TOOLTIP_KEY.test(key)));
+ if(!match||!keys){tip.textContent=text||'';return;}
+ tip.replaceChildren(document.createTextNode(match[1]));
+ const shortcut=document.createElement('span');shortcut.className='tooltip-keys';
+ combos.forEach((combo,i)=>{if(i)shortcut.append(document.createTextNode(' or '));const kbd=document.createElement('kbd');kbd.textContent=combo;shortcut.append(kbd);});
+ tip.append(shortcut);
+}
+// Every dialog has one layout (the Export dialog's, .dlg in components.css): a title bar with the close button,
+// a body that scrolls, and a footer with the buttons. Dialogs written in the older shape (a heading, the
+// content, then a row of buttons) are put into it here, without changing what their code looks up.
+const DIALOG_FOOTERS='.ed-xactions,.dialog-actions,.connect-actions,.confirm-actions,.refine-actions,footer';
+const DIALOG_OWN_LAYOUT='.dlg,.ed-title-ed';
+function dialogLayout(box){
+ const close=box.querySelector(':scope > .dialog-close');
+ let root=box.firstElementChild;
+ if(root?.matches(DIALOG_OWN_LAYOUT)){if(!root.matches('.dlg'))box.classList.add('dlg-own');return;}
+ // Loose content (a heading, paragraphs, buttons) goes into one element first.
+ if(!root||root===close||root.nextElementSibling!==close||!['FORM','DIV','SECTION'].includes(root.tagName)){
+  root=document.createElement('div');
+  [...box.childNodes].filter(n=>n!==close).forEach(n=>root.append(n));
+  box.prepend(root);
+ }
+ root.classList.add('dlg');
+ const kids=()=>[...root.children];
+ // The title bar: an existing header, or the first heading.
+ let head=kids().find(el=>el.matches('[data-dialog-header],header'))||null;
+ const heading=head?null:kids().find(el=>el.tagName==='H2');
+ if(heading){head=document.createElement('header');head.setAttribute('data-dialog-header','');heading.before(head);head.append(heading);}
+ head?.classList.add('dlg-head');
+ // The footer: the last row of buttons (or a lone last button), kept inside the form so it still submits.
+ const last=kids().at(-1);
+ let foot=last&&last!==head&&(last.matches(DIALOG_FOOTERS)||last.matches('.row')&&last.querySelector('button')||last.tagName==='BUTTON')?last:null;
+ if(foot?.tagName==='BUTTON'){const row=document.createElement('div');foot.before(row);row.append(foot);foot=row;}
+ foot?.classList.add('dlg-foot');
+ // The main button is always last (on the right; on the left in right-to-left), so it is also last to Tab to.
+ foot?.querySelectorAll(':scope > :is(.btn,.dlg-btn):is(.primary,.confirm-danger)').forEach(button=>foot.append(button));
+ // Everything between them is the body.
+ const body=document.createElement('div');body.className='dlg-body dlg-flow';
+ kids().filter(el=>el!==head&&el!==foot).forEach(el=>body.append(el));
+ [...root.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).forEach(n=>body.append(n));
+ if(foot)foot.before(body);else root.append(body);
+ if(head)root.prepend(head);
+}
 function dialog(html,o={}){lastFocus=document.activeElement;dialogClose=o.onclose||null;
  $('#modal').innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div class="dialog ${o.wide?'wide':''}">${html}<button type="button" class="iconbtn dialog-close" aria-label="Close dialog">${I.x}</button></div></div>`;
+ dialogLayout($('#modal .dialog'));
  const surface=$('#modal .modal'),heading=$('h2',surface);
  const closeButton=surface.querySelector('.dialog-close'),header=surface.querySelector('[data-dialog-header]');
  if(header)header.append(closeButton);
@@ -144,6 +193,11 @@ function addedSubtrees(records){
   return true;
  });
 }
+
+/** The shared pill button: a dark button with the panels' rounded corners, its icon in a small circle (cyan with accent), then the label.
+ * attributes is trusted markup (data-*, aria-*); label is escaped. */
+const pillButton=(label,attributes='',{icon='',accent=false,content=''}={})=>
+ `<button type="button" class="pill-btn${accent?' pill-accent':''}" ${attributes}>${icon?`<span class="pill-icon" aria-hidden="true">${icon}</span>`:''}<span class="pill-label">${esc(label)}</span>${content}</button>`;
 
 // Progressive custom select: the original select remains the form's source of truth.
 const Controls={
@@ -295,7 +349,7 @@ const Controls={
   o.trigger.setAttribute('aria-expanded','false');o.trigger.removeAttribute('aria-controls');o.trigger.removeAttribute('aria-activedescendant');
   o.menu.setAttribute('aria-hidden','true');o.menu.inert=true;o.menu.style.pointerEvents='none';
   o.menu.removeAttribute('id');o.menu.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
-  if(o.menu.matches('.ed-compact-select-menu')||matchMedia('(prefers-reduced-motion: reduce)').matches)o.menu.remove();
+  if(o.instant||matchMedia('(prefers-reduced-motion: reduce)').matches)o.menu.remove();
   else{
    const style=getComputedStyle(o.menu),from={opacity:style.opacity,transform:style.transform};
    o.animation?.cancel();
@@ -309,9 +363,8 @@ const Controls={
   this.close();if(select.disabled)return;
   const options=[...select.options],enabled=options.map((o,i)=>!o.disabled&&!o.parentElement.disabled?i:-1).filter(i=>i>=0);
   if(!enabled.length)return;
-  const menu=document.createElement('div');menu.className='select-menu dropdown-surface';if(trigger.closest('.video-settings'))menu.classList.add('video-select-menu');menu.id=trigger.id+'-list';menu.setAttribute('role','listbox');menu.setAttribute('aria-label',trigger.getAttribute('aria-label'));
+  const menu=document.createElement('div');menu.className='select-menu dropdown-surface';menu.id=trigger.id+'-list';menu.setAttribute('role','listbox');menu.setAttribute('aria-label',trigger.getAttribute('aria-label'));
   const compactField=trigger.closest('.ed-compact-controls');
-  if(compactField)menu.classList.add('ed-compact-select-menu');
   menu.innerHTML=options.map((o,i)=>`<div id="${menu.id}-${i}" class="select-option" role="option" aria-label="${esc(o.textContent)}" aria-selected="${o.selected}" aria-disabled="${!enabled.includes(i)}" data-index="${i}">${esc(o.textContent)}</div>`).join('');
   document.body.append(menu);const r=trigger.getBoundingClientRect();
   if(compactField)menu.dir=getComputedStyle(trigger).direction;
@@ -319,7 +372,7 @@ const Controls={
   const height=Math.min(compactField?200:280,compactField?menu.offsetHeight:menu.scrollHeight,innerHeight-24),below=innerHeight-r.bottom-8;
   menu.style.left=Math.max(8,Math.min(r.left,innerWidth-menu.offsetWidth-8))+'px';
   menu.style.maxHeight=height+'px';menu.style.top=(below>=height?r.bottom+5:Math.max(8,r.top-height-5))+'px';
-  this.open={select,trigger,menu,options,enabled,direction:below>=height?-1:1,animation:null,index:enabled.includes(select.selectedIndex)?select.selectedIndex:enabled[0],query:'',typed:0};
+  this.open={select,trigger,menu,options,enabled,instant:!!compactField,direction:below>=height?-1:1,animation:null,index:enabled.includes(select.selectedIndex)?select.selectedIndex:enabled[0],query:'',typed:0};
   trigger.setAttribute('aria-expanded','true');trigger.setAttribute('aria-controls',menu.id);this.highlight();
   menu.style.transformOrigin=below>=height?'top center':'bottom center';
   if(!compactField&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -374,7 +427,7 @@ const Tooltips={
   this.hide();this.target=target;
   this.timer=setTimeout(()=>{
    if(!target.isConnected)return this.hide();
-   this.tip.textContent=target.dataset.tooltip;
+   tooltipText(this.tip,target.dataset.tooltip);
    this.tip.dir='auto';
    const rect=target.getBoundingClientRect(),width=this.tip.offsetWidth,height=this.tip.offsetHeight;
    if(target.closest('#side') && $('#app').dataset.rail==='collapsed' && matchMedia('(min-width:768px)').matches){
@@ -569,7 +622,8 @@ const App={
    host.innerHTML=`<div class="sheet-scrim" data-sheet-close></div><section class="app-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <nav class="sheet-nav" aria-label="Sections"></nav>
     <div class="sheet-main"><header class="sheet-top"><h2 id="sheet-title"></h2><button type="button" class="iconbtn sheet-close" aria-label="Close" data-sheet-close>${I.x}</button></header>
-     <div class="view sheet-view" id="sheet-view" tabindex="-1"></div></div></section>`;
+     <div class="view sheet-view" id="sheet-view" tabindex="-1"></div>
+     <footer class="sheet-foot" hidden><button type="button" class="btn primary" data-sheet-close>Done</button></footer></div></section>`;
    document.body.append(host);
    host.addEventListener('click',e=>{if(e.target.closest('[data-sheet-close]'))this.closeSheetNav();});
   }
@@ -577,6 +631,7 @@ const App={
   host.dataset.kind=kind;
   $('#sheet-title',host).textContent=kind==='project'?screen.title(this.arg):def.title;
   nav.hidden=!def.items;
+  $('.sheet-foot',host).hidden=kind!=='settings';// Settings save as you change them: Done closes
   nav.innerHTML=def.items?`<b class="sheet-nav-title">${esc(def.title)}</b>`+def.items.map(([p,l,icon])=>`<a href="#/${p}" ${this.path===p?'aria-current="page"':''}>${I[icon]||''}<span>${esc(l)}</span></a>`).join(''):'';
   host.hidden=false;
   if(wasHidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('.app-sheet',host).animate([{opacity:0,transform:'translateY(8px) scale(.99)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.22,1,.36,1)'});
@@ -621,7 +676,6 @@ const App={
   $('#menu').setAttribute('aria-controls','side');
   $('#menu').setAttribute('aria-expanded',String(mobile?$('#app').classList.contains('open'):!collapsed));
   $('.rail-body').scrollTop=navScroll;
-  window.Workspace?.update(h);
   // Collapsed on a computer: each place shows its name as a tooltip; the last button says Expand.
   const tips=collapsed&&!mobile;
   $('#side').querySelectorAll('.navlink[aria-label],.logo[aria-label]').forEach(el=>{const name=el.id==='rail-collapse'?(collapsed?'Expand':'Collapse'):el.classList.contains('logo')?'Editor':el.getAttribute('aria-label');if(tips)el.dataset.tooltip=name;else delete el.dataset.tooltip;});

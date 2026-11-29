@@ -48,7 +48,7 @@ function findSpace(s){
  const kept=s.items.filter(i=>!Find.off.has(i.id)),bytes=kept.reduce((t,i)=>t+i.bytes,0);
  return `<p class="muted small" style="margin-top:0">${esc(s.never)}</p>${Object.entries(SPACE_LABEL).filter(([k])=>s.kinds[k].count).map(([k,l])=>`<details class="space-kind"><summary><b>${l}</b> <span class="muted small">${s.kinds[k].count}, ${mb(s.kinds[k].bytes)}</span></summary>
   ${s.items.filter(i=>i.kind===k).map(i=>`<label class="dup-row"><input type="checkbox" ${Find.off.has(i.id)?'':'checked'} onchange="Find.off[this.checked?'delete':'add']('${i.id}');App.show(false)"><span><span class="small" style="overflow-wrap:anywhere">${esc(i.path)}</span> <span class="muted small">${mb(i.bytes)}, ${esc(i.why)}</span></span></label>`).join('')}</details>`).join('')}
-  <div class="row" style="margin-top:12px"><button class="btn primary" ${kept.length?'':'disabled'} onclick="findClear()">Clear ${kept.length} (${mb(bytes)})</button><button class="btn ghost" onclick="findSpaceLoad()">Measure again</button></div>`;
+  <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="findSpaceLoad()">Measure again</button><button class="btn primary" ${kept.length?'':'disabled'} onclick="findClear()">Clear ${kept.length} (${mb(bytes)})</button></div>`;
 }
 window.findSpaceLoad=async()=>{Find.spaceBusy=true;App.show(false);try{Find.space=await api('/api/tidy/storage');Find.off=new Set();}catch(e){toast(e.message,true);}Find.spaceBusy=false;App.show(false);};
 window.findClear=async()=>{const s=Find.space,kept=s.items.filter(i=>!Find.off.has(i.id));

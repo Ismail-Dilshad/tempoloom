@@ -60,7 +60,6 @@ window.setRemoveKey=async id=>{const s=App.screens.settings.data.services.find(x
 window.setRemoveLocal=async id=>{if(await ask('Remove this server?','Roles that used its models go back to the main model.','Remove',true))act(()=>api('/api/settings/local/'+id,{method:'DELETE'}),'Removed');};
 window.setConnect=id=>{const s=App.screens.settings.data.services.find(x=>x.id===id);
  dialog(`<form id="keyform" class="connect-card">
-  <span class="connect-badge" aria-hidden="true">${I.key}</span>
   <h2>Connect ${esc(s.name)}</h2><p class="connect-sub">${esc(s.about)}</p>
   <label class="connect-field"><span class="sr-only">API key</span><input id="keyin" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your API key" required><button type="button" class="connect-eye" aria-label="Show the key" aria-pressed="false">${I.eye}</button></label>
   <p class="connect-note">${I.lock} Kept on this computer, never shown again.${s.signup?` <a href="${esc(s.signup)}" target="_blank" rel="noopener noreferrer">Get a key</a>`:''}</p>
@@ -75,7 +74,6 @@ window.setConnect=id=>{const s=App.screens.settings.data.services.find(x=>x.id==
   App.refresh(true);};};
 window.setAddLocal=(name,baseURL)=>{
  dialog(`<form id="localform" class="connect-card">
-  <span class="connect-badge" aria-hidden="true">${I.monitor}</span>
   <h2>Add a model server</h2><p class="connect-sub">An OpenAI-compatible server on this computer or your network.</p>
   <label class="connect-field"><span class="sr-only">Name</span><input id="ln" type="text" value="${esc(name||'')}" placeholder="Name" required maxlength="60"></label>
   <label class="connect-field"><span class="sr-only">Address</span><input id="lu" type="url" value="${esc(baseURL||'http://localhost:11434/v1')}" placeholder="http://localhost:11434/v1" required></label>

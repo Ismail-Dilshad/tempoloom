@@ -210,10 +210,10 @@ it.skip('dashboard controls preserve form state, keyboard access, dialogs and mo
   expect(await page.getByRole('button',{name:'16:9'}).getAttribute('aria-pressed')).toBe('true');
   expect(await page.getByRole('switch',{name:'Voice-over'}).isChecked()).toBe(true);
   await page.getByRole('button',{name:'Close the panel'}).click();
-  // The kind pill and the command menu.
+  // The kind pill.
   await page.locator('#dock-kind').click();await page.getByRole('menuitemradio',{name:/Edit my footage/}).click();
   expect(await page.locator('#dock-kind').innerText()).toContain('Edit my footage');
-  // On Create, Ctrl+K goes to the page's search first; pressed again there it opens the command menu.
+  // On Create, Ctrl+K goes to the page's search.
   await page.keyboard.press('Control+k');expect(await page.evaluate(()=>document.activeElement?.id)).toBe('create-search');
   const searchBox = page.locator('.create-find-box');
   const searchFilter = page.locator('.find-filter');
@@ -227,9 +227,6 @@ it.skip('dashboard controls preserve form state, keyboard access, dialogs and mo
   await page.keyboard.press('Escape');
   await page.locator('#create-search').focus();
   expect(await page.locator('[data-group=projects]').first().evaluate(el=>getComputedStyle(el).borderRadius)).toBe('16px');
-  await page.keyboard.press('Control+k');await page.getByRole('textbox',{name:/Search places/}).fill('trash');
-  await page.keyboard.press('Enter');await expect.poll(()=>new URL(page.url()).hash).toBe('#/trash');
-  await page.evaluate(()=>{location.hash='/create';});await page.locator('#dock-text').waitFor();
   // A select created inside a dialog is enhanced too; Escape closes the list first.
   await page.evaluate(()=>{(window as any).dialog('<h2>Options</h2><label for="test-select">Test choice</label><select id="test-select"><option>A</option><option disabled>B</option><option>C</option></select>');});
   const choice=page.getByRole('combobox',{name:/Test choice/});await choice.waitFor();await choice.click();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');expect(await page.locator('#test-select').inputValue()).toBe('C');
@@ -297,9 +294,10 @@ it.skip('dashboard controls preserve form state, keyboard access, dialogs and mo
   const closeBounds = (await close.boundingBox())!;
   const headerBounds = (await confirmHeading.boundingBox())!;
   const iconBounds = (await confirmHeading.locator('.confirm-badge').boundingBox())!;
-  expect(closeBounds.y - headerBounds.y).toBeCloseTo(10, 0);
-  expect(headerBounds.x + headerBounds.width - (closeBounds.x + closeBounds.width)).toBeCloseTo(10, 0);
-  expect(iconBounds.x + iconBounds.width / 2).toBeCloseTo(headerBounds.x + headerBounds.width / 2, 0);
+  // The shared dialog title bar: the close button centred in it at the end, the badge before the title.
+  expect(closeBounds.y + closeBounds.height / 2).toBeCloseTo(headerBounds.y + headerBounds.height / 2, 0);
+  expect(headerBounds.x + headerBounds.width - (closeBounds.x + closeBounds.width)).toBeCloseTo(8, 0);
+  expect(iconBounds.x - headerBounds.x).toBeCloseTo(16, 0);
   await close.click();
   expect(await confirmation.count()).toBe(0);
   expect(await more.count()).toBe(1);

@@ -241,7 +241,7 @@ Object.assign(Ed,{
   el.innerHTML=`${c?`<nav class="ed-ptabs" role="tablist" aria-label="Clip properties">${propsTabs.map(([id,label])=>`<button type="button" role="tab" id="ed-prop-tab-${id}" aria-controls="ed-prop-panel" aria-selected="${primaryTab===id}" tabindex="${primaryTab===id?0:-1}" data-ptab="${id}">${label}</button>`).join('')}</nav>`:''}
    ${video?'':edPropsHead(c?clipName:editingProject?'Project settings':'Details')}
    <div class="ed-pbody${locked?' locked':''}${editingProject?' ed-project-settings':''}" data-props-view="${esc(viewKey)}" ${c?`id="ed-prop-panel" role="tabpanel" aria-labelledby="ed-prop-tab-${primaryTab}"`:''}>${subtabs?`<div class="ed-seg ed-prop-subtabs" role="group" aria-label="Property sections">${subtabs.map(([id,label])=>`<button type="button" data-prop-section="${id}" aria-pressed="${t===id}">${label}</button>`).join('')}</div>`:''}${locked?`<div class="ed-note">${I.lock} This track is locked.</div>`:''}${body}</div>
-   ${c?'':`<footer class="ed-props-footer">${edLibraryButton(editingProject?'Done':'Modify','data-project-view',{icon:editingProject?I.check:I.sliders})}</footer>`}`;
+   ${c?'':`<footer class="ed-props-footer">${pillButton(editingProject?'Done':'Modify','data-project-view',{icon:editingProject?I.check:I.sliders})}</footer>`}`;
   el.querySelector('.ed-pbody').scrollTop=scrollTop;
   if(c?.positionLocked){
    for(const control of el.querySelectorAll('[data-k],[data-kf]'))if(ED_POSITION_KEYS.has(control.dataset.k||control.dataset.kf))control.disabled=true;

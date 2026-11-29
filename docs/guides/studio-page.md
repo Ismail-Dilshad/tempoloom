@@ -44,5 +44,5 @@ Header actions use a 16 px glyph in a 40 px button. Compact row actions use a 16
 
 ## Keyboard
 
-**Ctrl+O** opens All projects, **Ctrl+,** opens Settings, and **Ctrl+K** opens the command menu.
+**Ctrl+,** opens Settings.
 **Escape** closes the top menu, dialog, or sheet.

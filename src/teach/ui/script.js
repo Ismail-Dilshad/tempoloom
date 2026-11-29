@@ -21,7 +21,7 @@ function scriptDoctorHtml(d,o={}){
    ${l.notes.length?`<ul class="sd-notes">${l.notes.map(n=>`<li><b>${esc(n.what)}.</b> ${esc(n.fix)}.</li>`).join('')}</ul>`:''}
    ${l.claims.length?`<div class="sd-claims">${l.claims.map(claim).join('')}</div>`:''}
    ${o.job?l.suggestions.map(s=>`<div class="sd-suggest"><div><small class="muted">Suggested${s.why?': '+esc(s.why):''}</small><div dir="auto">${esc(s.text)}</div></div>
-    ${o.canChange?`<div class="row"><button class="btn small primary" onclick="sdChoose('${J}','${esc(s.id)}',true)">Keep</button><button class="btn small ghost" onclick="sdChoose('${J}','${esc(s.id)}',false)">Decline</button></div>`:''}</div>`).join(''):''}
+    ${o.canChange?`<div class="row"><button class="btn small ghost" onclick="sdChoose('${J}','${esc(s.id)}',false)">Decline</button><button class="btn small primary" onclick="sdChoose('${J}','${esc(s.id)}',true)">Keep</button></div>`:''}</div>`).join(''):''}
   </li>`).join('')}</ol></div>`;
 }
 window.sdChoose=(job,id,keepIt)=>act(()=>api(`/api/studio/jobs/${encodeURIComponent(job)}/script/${keepIt?'keep':'decline'}`,{method:'POST',body:JSON.stringify({id})}),keepIt?'Kept: the line is changed in the script':'Declined');

@@ -6,7 +6,7 @@
  scr.title=a=>{const j=a&&Studio.S?.jobs.find(x=>x.job===a);return j?jobTitle(j):'Create';};
  scr.head=a=>a?head(a):null;
  scr.actions=a=>{const j=a&&Studio.S?.jobs.find(x=>x.job===a);
-  return j?`<a class="btn small ghost" href="#/editor">${I.back} All projects</a>`:'';};
+  return j?`<a class="btn small ghost" href="#/editor">${I.back} Back to the editor</a>`:'';};
  scr.render=function(el,arg,changed){
   if(arg)return render.call(this,el,arg,changed);
   // There is no Projects page any more: its address opens Create, where the projects are.

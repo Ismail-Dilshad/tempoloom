@@ -173,8 +173,8 @@ pnpm tempoloom studio take r-1a2b3c4d
 **The page.** One workspace: the editor is the whole app, with no sidebar (see [the page's design](studio-page.md)).
 A project opens in the editor; **Ask AI** and **Brain** open a drawer beside it (say what you want and the AI
 edits the video or makes one from scratch, using everything in Media; search what the brain knows and feed it).
-The ☰ main menu holds New project, All projects, Open project file, Trash, Brain, Feed the brain, Connect an
-AI agent, Settings, the command menu (Ctrl+K) and What's new. Brain, Settings and Trash open as sheets over
+The ☰ main menu holds the project name, New project, Recent projects, Trash, Brain, Feed the brain and Settings
+(connect an AI agent from Settings). Brain, Settings and Trash open as sheets over
 the editor, and Escape returns to it. The bell shows what waits for you. Every project is shared with the AI
 and with MCP agents automatically. Old addresses (`#/studio/new`, `#/teach/lessons`, `#/looks` and the rest)
 open their new place.

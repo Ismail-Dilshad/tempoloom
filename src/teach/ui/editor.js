@@ -106,7 +106,7 @@ const Ed={
   this.writeProject(p);this.setList([this.entry(p,null,coverImage),...this.list()]);return id;},
  entry(p,thumb,coverImage){const end=(p.clips||[]).reduce((a,c)=>Math.max(a,c.start+c.dur),0);return {id:p.id,name:p.name,ratio:p.ratio,updated:p.updated||new Date().toISOString(),dur:end,clips:(p.clips||[]).length,thumb,coverImage};},
  cover(){const cv=this.dom.canvas;if(!cv||!this.p.clips.length||this.exporting)return null;try{const [W,H]=this.size(),s=Math.min(320/W,320/H),c=document.createElement('canvas');c.width=Math.round(W*s);c.height=Math.round(H*s);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7);}catch{return null;}},
- save(){const R=this.root();if(!R?.id)return;R.updated=new Date().toISOString();clearTimeout(this.st);this.st=setTimeout(()=>this.flush(),300);this.saved(false);},
+ save(){const R=this.root();if(!R?.id)return;R.updated=new Date().toISOString();clearTimeout(this.st);this.st=setTimeout(()=>this.flush(),300);this.saved(false);window.edTopName?.();},
  flush(){const R=this.root();if(!R?.id)return Promise.resolve(true);clearTimeout(this.st);this.st=null;this.relink();
   const id=R.id,s=JSON.stringify(R),H=this.stack?.[0]||this;this.pjson.set(id,s);
   const old=this.list().find(x=>x.id===id),e=this.entry(R,this.cover()??old?.thumb??null,old?.coverImage);this.plist=[e,...this.list().filter(x=>x.id!==id)];
@@ -670,7 +670,7 @@ const Ed={
    button.setAttribute('aria-label',label);
    button.setAttribute('aria-pressed',String(active));
    const timer=button.querySelector('[data-rec-time]');
-   if(timer){button.querySelector('span').textContent=active?'Stop':phase==='saving'?'Saving…':'Record';timer.textContent=elapsed;timer.hidden=!active;}
+   if(timer){button.querySelector('.pill-label').textContent=active?'Stop':phase==='saving'?'Saving…':'Record';timer.textContent=elapsed;timer.hidden=!active;}
    else button.dataset.tooltip=label;
   });
  },

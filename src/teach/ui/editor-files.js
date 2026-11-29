@@ -44,7 +44,7 @@ Object.assign(Ed,{
   this.p={...project,id};
   this.time=Math.min(this.time,this.end());
   this.after(true,false);this.fit();this.drawLib();
-  document.title=this.p.name+' · Tempoloom';
+  document.title=this.p.name+' · Tempoloom';window.edTopName?.();
   const snapshot=edSharedSnapshot(this.p);
   await this.flush();
   return snapshot;

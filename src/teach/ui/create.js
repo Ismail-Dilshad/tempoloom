@@ -54,7 +54,7 @@ App.register('create',{
    :`<div class="no-head history-empty editor-empty"><span class="history-empty-icon" aria-hidden="true">${I.cut}</span><h2>No projects yet</h2>
    <p class="muted">Start a project, then add footage or ask the AI to make something.</p>
    <button type="button" class="btn primary" data-new>${I.add} New project</button></div>`}`;
-  edWireProjectActions(el,()=>App.show(false));edWireProjectCards(el,()=>App.show(false));
+  edWireProjectActions(el);edWireProjectCards(el,()=>App.show(false));
   el.querySelectorAll('[data-create-path]').forEach(button=>button.onclick=()=>{
    const path=button.dataset.createPath;
    setKind(path==='edit'?'edit':'motion');
@@ -560,8 +560,7 @@ Dock.kinds.create={
   this.refresh(el);autoGrow(t);
   t.oninput=()=>{const N=Studio.N;N.text=t.value;clear.hidden=!N.text;Studio.save();autoGrow(t);};
   clear.onclick=()=>{Studio.N.link='';t.value='';t.oninput();t.focus();};
-  t.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();createSend();}
-   else if(e.key==='/'&&!t.value){e.preventDefault();Cmd.open();}};
+  t.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();createSend();}};
   $('#dock-send',el).onclick=createSend;
   $('#dock-expand',el).onclick=()=>Dock.expand();
   readInstructions().then(cards=>{
@@ -804,7 +803,7 @@ window.settingsPanel=()=>{
    ${m&&styles.length>2?`<section class="video-settings-section"><h3 class="field-label">Style</h3><div class="video-settings-grid">
    ${m&&styles.length>2?`<div class="video-mix-toggle">${toggle('useMix',N.useMix,'Blend two styles','spark')}</div>
     <div class="video-settings-grid video-mix-options" data-mix-options ${N.useMix?'':'hidden'}>${sel('mixA',styles,N.mixA||'','Style A')}${sel('mixB',styles,N.mixB||'','Style B')}
-    <div class="video-mix-weight"><label class="field-label" for="mixWeight">Style blend <b id="mixLabel">${N.mixWeight??70}% A, ${100-(N.mixWeight??70)}% B</b></label><input type="range" id="mixWeight" min="0" max="100" step="5" value="${N.mixWeight??70}" style="width:100%"></div></div>`:''}
+    <div class="video-mix-weight"><label class="field-label" for="mixWeight">Style blend <b id="mixLabel">${N.mixWeight??70}% A, ${100-(N.mixWeight??70)}% B</b></label><input type="range" id="mixWeight" min="0" max="100" step="5" value="${N.mixWeight??70}"></div></div>`:''}
    </div></section>`:''}
    <section class="video-settings-section"><h3 class="field-label">Review</h3><div class="video-settings-grid">
    ${toggle('second',N.second!==false,'Second opinion','eye')}

@@ -2,17 +2,10 @@
 // Editor, dialogs and menus: the projects screen, export (presets), project files, right-click menus, paste attributes, markers, the mixer, the source monitor, the shortcuts sheet.
 // Loaded after editor-ui.js (see index.html).
 /** The start screen (no project open): drawn by Workspace, with the same bar as the editor. */
-function edProjects(){Workspace.projects(true);}
-/** The Editor page's own actions: a new timeline, a project file, and what agents can see. */
-const edProjectActions=(withNew=true)=>`<span class="ed-proj-actions"><button type="button" class="btn small ghost" data-editor-agent>Shared with agents</button><button type="button" class="btn small ghost" data-import-project>${I.upload} Open project file</button>${withNew?`<button type="button" class="btn small" data-new>${I.add} New project</button>`:''}</span>
- <input type="file" accept=".zip,application/zip" data-project-file hidden>`;
-function edWireProjectActions(el,redraw){
+/** The Editor page's own actions: a new timeline, and what agents can see. */
+function edWireProjectActions(el){
  el.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>App.go('editor',Ed.create()));
  el.querySelector('[data-editor-agent]')?.addEventListener('click',()=>edAgentDialog());
- const pf=el.querySelector('[data-project-file]'),pb=el.querySelector('[data-import-project]');if(!pf||!pb)return;
- pb.onclick=()=>pf.click();
- pf.onchange=async()=>{const file=pf.files[0];pf.value='';if(!file)return;pb.disabled=true;pb.innerHTML='<span class="spin"></span> Opening…';
-  try{const id=await Ed.importProjectFile(file);toast('Project opened');App.go('editor',id);}catch(e){toast(e.message,true);redraw();}};
 }
 /** A timeline project as a card in the Editor's one grid, beside what the studio made. */
 function edProjectCard(x){
@@ -71,38 +64,86 @@ function edRename(btn,id){
  const el=Pop.open(btn,`<form class="refine-pop"><label class="field-label" for="ed-rn">Name</label><input id="ed-rn" maxlength="80" value="${esc(x.name)}" dir="auto"><div class="refine-actions"><button type="button" class="btn small ghost" data-cancel>Cancel</button><button class="btn small primary">Save</button></div></form>`,{role:'dialog',label:'Rename',align:'end',focus:false});
  if(!el)return;const i=$('#ed-rn',el);i.focus();i.select();$('[data-cancel]',el).onclick=()=>Pop.close(true);
  $('form',el).onsubmit=e=>{e.preventDefault();const name=i.value.trim()||'Untitled project';const p=Ed.readProject(id);if(p){p.name=name;Ed.writeProject(p);}if(Ed.p?.id===id)Ed.p.name=name;
-  Ed.setList(Ed.list().map(q=>q.id===id?{...q,name}:q));Pop.close();edProjects($('#view'));};
+  Ed.setList(Ed.list().map(q=>q.id===id?{...q,name}:q));Pop.close();};
 }
 const ED_PRESETS=[['custom','Custom',null],['social','TikTok · Reels · Shorts',{ratio:'9:16',res:1080,fps:30,fmt:'mp4',quality:'high'}],['youtube','YouTube 1080p',{ratio:'16:9',res:1080,fps:30,fmt:'mp4',quality:'high'}],
  ['youtube4k','YouTube 4K',{ratio:'16:9',res:2160,fps:30,fmt:'mp4',quality:'best'}],['insta','Instagram post (4:5)',{ratio:'4:5',res:1080,fps:30,fmt:'mp4',quality:'high'}],['square','Square post (1:1)',{ratio:'1:1',res:1080,fps:30,fmt:'mp4',quality:'high'}],
  ['gif','GIF (loop, no sound)',{res:480,fps:15,fmt:'gif',quality:'high'}],['sound','Sound only (MP3)',{fmt:'mp3'}]];
+/** About how big the file will be: a typical bitrate for the format and quality, times the length. */
+function edExportSize(st,seconds){
+ if(st.fmt==='wav')return seconds*1411e3/8;
+ if(st.fmt==='mp3')return seconds*192e3/8;
+ const [w,h]=Ed.base(),k=st.res/Math.min(w,h),pixels=w*k*h*k;
+ const perPixel=st.fmt==='gif'?.5:({standard:.07,high:.13,best:.2}[st.quality]||.13)*(st.fmt==='webm'?.8:1);
+ return pixels*st.fps*perPixel*seconds/8+(st.fmt==='gif'?0:seconds*160e3/8);
+}
+const edExportBytes=bytes=>bytes>=1e9?`${(bytes/1e9).toFixed(1)} GB`:bytes>=1e6?`${Math.max(1,Math.round(bytes/1e6))} MB`:`${Math.max(1,Math.round(bytes/1e3))} KB`;
+const edExportLength=seconds=>seconds<60?`${Math.max(1,Math.round(seconds))}s`:`${Math.floor(seconds/60)}m ${String(Math.round(seconds%60)).padStart(2,'0')}s`;
+/** Export: a cover on the left, the settings on the right, the length and size with the buttons at the foot
+ * (the shared dialog layout: .dlg in components.css). */
 function edExportDialog(saved){
  if(!Ed.p.clips.length)return toast('Add something to the timeline first.');
- const short=Math.min(...Ed.base()),res=[[480,'480p'],[720,'720p'],[1080,'1080p'],[1440,'2K'],[2160,'4K']],wc=typeof VideoEncoder!=='undefined';
- const seg=(attr,list,val)=>`<div class="ed-seg" data-seg="${attr}">${list.map(([v,l])=>`<button type="button" data-${attr}="${v}" aria-pressed="${val===v}">${l}</button>`).join('')}</div>`;
- dialog(`<form class="ed-export-form"><h2>Export</h2>
-  <label class="ed-xrow"><span>Name</span><input id="ex-name" value="${esc(saved?.name??Ed.p.name)}" maxlength="80" dir="auto"></label>
-  <label class="ed-xrow"><span>Preset</span><select id="ex-preset" aria-label="Preset">${ED_PRESETS.map(([id,l])=>`<option value="${id}">${l}</option>`).join('')}</select></label>
-  <div class="ed-xrow" data-row="fmt"><span>Format</span>${seg('fmt',[['mp4','MP4'],['webm','WebM'],['gif','GIF'],['mp3','MP3'],['wav','WAV']],'mp4')}</div>
-  <div class="ed-xrow" data-row="res"><span>Resolution</span>${seg('res',res,1080)}</div>
-  <div class="ed-xrow" data-row="fps"><span>Frame rate</span>${seg('fps',[[15,'15'],[24,'24'],[25,'25'],[30,'30'],[60,'60']],Ed.fps())}</div>
-  <div class="ed-xrow" data-row="quality"><span>Quality</span>${seg('quality',[['standard','Smaller file'],['high','High'],['best','Best']],'high')}</div>
-  ${Ed.rangeSpan()?`<div class="ed-xrow"><span>Range</span>${seg('span',[['range','In to out'],['all','Whole video']],'range')}</div>`:''}
-  ${wc?`<div class="ed-xrow" data-row="mode"><span>Frames</span>${seg('mode',[['exact','Exact'],['live','Real time']],'exact')}</div>`:''}
-  <label class="ed-xrow ed-xcheck" data-row="studio"><span>Studio</span><span class="ed-xopt"><input type="checkbox" role="switch" id="ex-studio" ${saved?.studio===false?'':'checked'}> Also save it to Studio</span></label>
-  <p class="ed-xnote" id="ex-warn" hidden></p><p class="ed-xnote" id="ex-note"></p>
-  <div class="ed-xactions"><button type="button" class="btn ghost" data-no>Cancel</button><button type="button" class="btn" data-preflight>Check timeline</button><button class="btn primary" type="submit">${I.down} Export</button></div></form>`);
- const f=$('.ed-export-form'),st={preset:'custom',res:1080,fps:Ed.fps(),fmt:'mp4',quality:'high',mode:wc?'exact':'live',span:Ed.rangeSpan()?'range':'all',ratio:null,...saved?.options};
- const press=()=>f.querySelectorAll('[data-seg]').forEach(g=>{const k=g.dataset.seg;g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(String(st[k])===b.dataset[k])));});
+ const short=Math.min(...Ed.base()),wc=typeof VideoEncoder!=='undefined';
+ const choices={
+  res:[[480,'480p'],[720,'720p'],[1080,'1080p'],[1440,'2K'],[2160,'4K']],
+  quality:[['standard','Smaller file'],['high','Recommended'],['best','Best']],
+  fmt:[['mp4','mp4'],['webm','webm'],['gif','gif'],['mp3','mp3 (sound only)'],['wav','wav (sound only)']],
+  fps:[[15,'15fps'],[24,'24fps'],[25,'25fps'],[30,'30fps'],[60,'60fps']],
+  mode:[['exact','Exact (every frame)'],['live','Real time']],
+  span:[['range','In to out'],['all','Whole video']],
+ };
+ const st={preset:'custom',res:1080,fps:Ed.fps(),fmt:'mp4',quality:'high',mode:wc?'exact':'live',span:Ed.rangeSpan()?'range':'all',ratio:null,...saved?.options};
+ if(!choices.fps.some(([v])=>v===st.fps))choices.fps.push([st.fps,st.fps+'fps']);
+ const select=(key,label)=>`<label class="dlg-row" data-row="${key}"><span>${label}</span><select id="ex-${key}" aria-label="${label}">${choices[key].map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>`;
+ const name=saved?.name??Ed.p.name;
+ dialog(`<form class="ed-export-dlg dlg">
+  <header class="dlg-head" data-dialog-header><h2>Export<span class="dlg-title-sub" aria-hidden="true" dir="auto">-${esc(name)}</span></h2></header>
+  <div class="dlg-body ed-export-body">
+   <div class="ed-export-cover"><canvas role="img" aria-label="Cover: the frame at the playhead"></canvas></div>
+   <div class="dlg-settings">
+    <div class="dlg-row dlg-static"><span>Export timeline</span><b dir="auto">${esc(Ed.p.name)}</b></div>
+    <label class="dlg-row"><span>Name</span><input id="ex-name" value="${esc(name)}" maxlength="80" dir="auto"></label>
+    <hr class="dlg-sep">
+    <label class="dlg-row"><span>Preset</span><select id="ex-preset" aria-label="Preset">${ED_PRESETS.map(([id,l])=>`<option value="${id}">${l}</option>`).join('')}</select></label>
+    ${select('res','Resolution')}
+    ${select('quality','Bit rate')}
+    ${select('fmt','Format')}
+    ${select('fps','Frame rate')}
+    ${wc?select('mode','Frames'):''}
+    ${Ed.rangeSpan()?select('span','Range'):''}
+    <div class="dlg-row dlg-static dlg-dim" data-row="size"><span>Size</span><b id="ex-dims"></b></div>
+    <p class="dlg-note dlg-warn" id="ex-warn" hidden></p>
+    <hr class="dlg-sep" data-row="studio-sep">
+    <label class="dlg-check" data-row="studio"><input type="checkbox" id="ex-studio" ${saved?.studio===false?'':'checked'}> Also save it to Studio</label>
+    <p class="dlg-note" id="ex-note"></p>
+   </div>
+  </div>
+  <footer class="dlg-foot">
+   <span class="dlg-foot-info">${I.film}<span id="ex-summary"></span></span>
+   <button type="button" class="dlg-btn ghost" data-preflight>Check timeline</button>
+   <button type="button" class="dlg-btn" data-no>Cancel</button>
+   <button class="dlg-btn primary" type="submit">Export</button>
+  </footer></form>`,{wide:true});
+ const f=$('.ed-export-dlg');
+ // The cover is the frame at the playhead, as the preview shows it.
+ const preview=Ed.dom.root?.querySelector('.ed-preview-canvas'),cover=f.querySelector('.ed-export-cover canvas');
+ if(preview?.width){Ed.draw(false);cover.width=preview.width;cover.height=preview.height;try{cover.getContext('2d').drawImage(preview,0,0);}catch{/* a blank cover is fine */}Ed.draw();}// without the selection handles
+ const [bw,bh]=Ed.base();f.querySelector('.ed-export-cover').style.setProperty('--cover-ratio',`${bw} / ${bh}`);
+ let applying=false;// the selects following a preset are not a choice of your own
+ const show=()=>{applying=true;for(const key of Object.keys(choices)){const el=$('#ex-'+key);if(el&&el.value!==String(st[key])){el.value=String(st[key]);el.dispatchEvent(new Event('change'));}}applying=false;};
  const sync=()=>{const sound=st.fmt==='mp3'||st.fmt==='wav',gif=st.fmt==='gif';
-  for(const r of ['res','fps','quality','mode','studio'])f.querySelector(`[data-row="${r}"]`)?.toggleAttribute('hidden',sound||(gif&&(r==='mode'||r==='studio')));
-  if(gif){st.fps=Math.min(st.fps,15);st.res=Math.min(st.res,480);st.mode='exact';}press();
-  const [w,h]=Ed.base(),k=st.res/short,sp=st.span==='range'&&Ed.rangeSpan(),len=edFmt(sp?sp.e-sp.s:Ed.end()).slice(0,5);
-  $('#ex-note').textContent=sound?`Sound only · ${len} · the same mix you hear, with volumes, fades and ducking.`:`${Math.round(w*k/2)*2} × ${Math.round(h*k/2)*2} · ${st.fps} fps · ${len} · ${gif?'loops, no sound; at most 15 fps and 480p to keep it small.':st.mode==='exact'?'every frame is drawn exactly; footage with few keyframes can take longer than the video.':'it plays through once while it records; a busy computer can skip frames.'}`;
+  for(const r of ['res','quality','fps','mode','size','studio','studio-sep'])f.querySelector(`[data-row="${r}"]`)?.toggleAttribute('hidden',sound||(gif&&['mode','studio','studio-sep','quality'].includes(r)));
+  if(gif){st.fps=Math.min(st.fps,15);st.res=Math.min(st.res,480);st.mode='exact';}show();
+  const [w,h]=Ed.base(),k=st.res/short,sp=st.span==='range'&&Ed.rangeSpan(),seconds=sp?sp.e-sp.s:Ed.end();
+  $('#ex-dims').textContent=`${Math.round(w*k/2)*2} × ${Math.round(h*k/2)*2}`;
+  $('#ex-summary').textContent=`Duration: ${edExportLength(seconds)} | Size: about ${edExportBytes(edExportSize(st,seconds))}`;
+  $('#ex-note').textContent=sound?'Sound only: the same mix you hear, with volumes, fades and ducking.':gif?'Loops, no sound; at most 15 fps and 480p to keep it small.':st.mode==='exact'?'Every frame is drawn exactly; footage with few keyframes can take longer than the video.':'It plays through once while it records; a busy computer can skip frames.';
   const warn=$('#ex-warn');warn.hidden=!(st.ratio&&st.ratio!==Ed.p.ratio);if(!warn.hidden)warn.textContent=`This preset is ${st.ratio}; your video is ${Ed.p.ratio}. Change it under Details → Shape, or export anyway.`;};
- f.querySelectorAll('[data-seg] button').forEach(b=>b.onclick=()=>{const k=b.closest('[data-seg]').dataset.seg,v=b.dataset[k];st[k]=k==='res'||k==='fps'?Number(v):v;st.preset='custom';st.ratio=null;$('#ex-preset').value='custom';sync();});
- $('#ex-preset').onchange=e=>{const p=ED_PRESETS.find(x=>x[0]===e.target.value);st.preset=p[0];st.ratio=p[2]?.ratio||null;if(p[2])Object.assign(st,{res:p[2].res??st.res,fps:p[2].fps??st.fps,fmt:p[2].fmt??st.fmt,quality:p[2].quality??st.quality});sync();};
- $('#ex-preset').value=st.preset;sync();
+ for(const key of Object.keys(choices)){const el=$('#ex-'+key);if(!el)continue;
+  el.addEventListener('change',()=>{if(applying)return;st[key]=key==='res'||key==='fps'?Number(el.value):el.value;st.preset='custom';st.ratio=null;
+   applying=true;$('#ex-preset').value='custom';$('#ex-preset').dispatchEvent(new Event('change'));applying=false;sync();});}
+ $('#ex-preset').addEventListener('change',e=>{if(applying)return;const p=ED_PRESETS.find(x=>x[0]===e.target.value);if(!p)return;st.preset=p[0];st.ratio=p[2]?.ratio||null;if(p[2])Object.assign(st,{res:p[2].res??st.res,fps:p[2].fps??st.fps,fmt:p[2].fmt??st.fmt,quality:p[2].quality??st.quality});sync();});
+ applying=true;$('#ex-preset').value=st.preset;$('#ex-preset').dispatchEvent(new Event('change'));applying=false;sync();
  f.querySelector('[data-preflight]').onclick=()=>{
   const state={options:{...st},name:$('#ex-name').value,studio:$('#ex-studio').checked};
   closeDialog();edTimelineCheck(st.span==='range'?Ed.rangeSpan():null,()=>edExportDialog(state));
@@ -287,8 +328,8 @@ function edReviewCuts(plan){
  if(!cuts.length)return;
  const panel=edTimelineReview('Review cuts',`<div class="ed-review-actions">
   <button type="button" class="btn small" data-select-cuts>Select all</button>
-  <button type="button" class="btn small primary" data-apply-cuts disabled>Apply selected</button>
   ${cuts.some(c=>c.kind==='ripple')?'<button type="button" class="btn small" data-ai-cuts>Ask AI to suggest cuts</button>':''}
+  <button type="button" class="btn small primary" data-apply-cuts disabled>Apply selected</button>
  </div><div class="ed-review-list"></div><p class="ed-review-status" role="status"></p>`);
  const inner=Ed.dom.inner,layer=document.createElement('div'),list=panel.querySelector('.ed-review-list');
  const status=panel.querySelector('.ed-review-status'),apply=panel.querySelector('[data-apply-cuts]');
@@ -533,9 +574,9 @@ async function edAgentDialog(localId){
    <button type="button" class="btn small" data-probe-model>Check model capabilities</button>
    <label>Editing instruction<textarea rows="3" maxlength="4000" placeholder="Add an animated title at the start" data-prompt></textarea></label>
    <div class="ed-agent-actions">
-    <button type="button" class="btn small primary" data-propose>Propose edits</button>
     <button type="button" class="btn small" data-run-model>Run and apply</button>
     <button type="button" class="btn small" data-plan-motion>Plan script as motion</button>
+    <button type="button" class="btn small primary" data-propose>Propose edits</button>
    </div>
    <div data-model-jobs hidden aria-label="Model jobs"></div>
    <div data-agent-result hidden>
