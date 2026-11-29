@@ -64,7 +64,7 @@ describe('the gallery',()=>{
   const after=await G.gallery({hidden:true});expect(after.items.some(i=>i.id===l.id)).toBe(false);expect(after.hidden).toBe(0);
   await expect(G.deleteVideo(l.id)).rejects.toThrow(/No such video/);
  },120000);
- it('serves the gallery: list, play, thumbnail, star, and teach from a video',async()=>{
+ it('serves the gallery: list, play, thumbnail, and star',async()=>{
   const {serve}=await import('../src/teach/server.js');const s=await serve({port:0});
   try{const base=`http://127.0.0.1:${s.port}`,h={'x-teach-key':s.key},jh={...h,'content-type':'application/json'};
    expect((await fetch(base+'/gallery.js')).status).toBe(200);expect((await fetch(base+'/api/gallery')).status).toBe(403);
@@ -75,7 +75,7 @@ describe('the gallery',()=>{
    expect((await fetch(base+`/gallery/file/${v.id}?dl=1`,{headers:h})).headers.get('content-disposition')).toContain('attachment');
    expect((await fetch(base+'/gallery/file/ffffffffffffffff',{headers:h})).status).toBe(404);
    expect((await fetch(base+`/api/gallery/${v.id}/star`,{method:'POST',headers:jh,body:JSON.stringify({on:false})})).status).toBe(200);
-   expect((await fetch(base+'/learned.js')).status).toBe(200);
+   expect((await fetch(base+'/learned.js')).status).toBe(403);
    const rate=(id:string,body:object)=>fetch(base+`/api/gallery/${id}/rate`,{method:'POST',headers:jh,body:JSON.stringify(body)});
    const p=g.items.find(i=>i.name==='cold-brew-preview.mp4')!;
    expect((await rate(p.id,{rating:'bad'})).status).toBe(400);expect((await rate('ffffffffffffffff',{rating:'good'})).status).toBe(404);
@@ -85,8 +85,8 @@ describe('the gallery',()=>{
    expect((await fetch(base+`/api/gallery/${sp.id}`,{method:'DELETE'})).status).toBe(403);expect(fs.existsSync(extra)).toBe(true);
    expect((await fetch(base+`/api/gallery/${sp.id}`,{method:'DELETE',headers:h})).status).toBe(200);expect(fs.existsSync(extra)).toBe(false);
    expect((await fetch(base+`/api/gallery/${sp.id}`,{method:'DELETE',headers:h})).status).toBe(404);
-   const d=await (await fetch(base+`/api/gallery/${v.id}/teach`,{method:'POST',headers:jh,body:'{}'})).json() as {id:string;status:string;source:{kind:string}};
-   expect(d).toMatchObject({status:'draft',source:{kind:'file'}});expect(fs.existsSync(path.join(env.VIDEO_OUTPUT,'cold-brew.mp4'))).toBe(true);
+   expect((await fetch(base+`/api/gallery/${v.id}/teach`,{method:'POST',headers:jh,body:'{}'})).status).toBe(404);
+   expect(fs.existsSync(path.join(env.VIDEO_OUTPUT,'cold-brew.mp4'))).toBe(true);
   }finally{await s.close();}
  },60000);
 });

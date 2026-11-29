@@ -142,17 +142,18 @@ describe('the history, with Undo',()=>{
   const u=await H.undo(first.id);
   expect(u.kept!.join(' ')).toMatch(/later change uses it/);expect((await fb.listLessons()).find(l=>l.id===id)!.count).toBe(1);
  });
- it('is on the page, kept in backups, and undone from there',async()=>{
-  const {serve}=await import('../src/teach/server.js'),Taste=await import('../src/engine/taste.js'),Bk=await import('../src/engine/backup.js');
+ it('shows rating history in the editor and preserves legacy history in backups',async()=>{
+  const {serve}=await import('../src/teach/server.js'),Taste=await import('../src/engine/taste.js'),Bk=await import('../src/engine/backup.js'),H=await import('../src/engine/history.js');
   Taste.addLine('main','pacing','Cut on the beat in the first five seconds.');
   const s=await serve({port:0});
   try{const base=`http://127.0.0.1:${s.port}`,h={'x-teach-key':s.key,'content-type':'application/json'};
    expect((await fetch(base+'/history.js')).status).toBe(200);
-   const list=await (await fetch(base+'/api/history?kind=taste',{headers:h})).json() as {entries:{id:string;title:string}[];counts:Record<string,number>};
-   expect(list.entries[0]!.title).toMatch(/own line added/);expect(list.counts.ratings).toBeGreaterThan(0);
-   const u=await (await fetch(`${base}/api/history/${list.entries[0]!.id}/undo`,{method:'POST',headers:h,body:'{}'})).json() as {note:string};
-   expect(u.note).toBe('Undone.');expect(Taste.profile('main').added).toEqual([]);
-   expect((await fetch(`${base}/api/history/h-nothing/undo`,{method:'POST',headers:h,body:'{}'})).status).toBe(400);
+   const list=await (await fetch(base+'/api/history',{headers:h})).json() as {entries:{id:string;kind:string}[]};
+   expect(list.entries.length).toBeGreaterThan(0);
+   expect(list.entries.every(e=>e.kind==='ratings')).toBe(true);
+   const legacy=H.history({kind:'taste'}).entries[0]!;
+   expect((await fetch(`${base}/api/history/${legacy.id}/undo`,{method:'POST',headers:h,body:'{}'})).status).toBe(404);
+   expect(Taste.profile('main').added).toHaveLength(1);
   }finally{await s.close();}
   expect(Bk.backupBytes().manifest.files.map(f=>f.path)).toContain('local/history.json');
  },30000);

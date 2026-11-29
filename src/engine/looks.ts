@@ -169,11 +169,12 @@ export function copiedTheme(l:Look){
 /** A taught video's measurements as a look, so it can be mixed and used with --like. */
 export async function lookOfTaught(id:string):Promise<Look>{
  const {video}=await import('./teach/teach.js');const v=video(id);
- if(!v.measured)throw new Error(`The taught video "${id}" has not been measured yet`);
- const m=v.measured,sat=(hex:string)=>{const h=hsl(hex);return h.s;};
- const item:StyleItem={kind:'video',durationSeconds:m.media.seconds,brightness:m.color.brightness,
-  palette:{roles:{background:m.color.background,...(m.color.accent?{accent:m.color.accent}:{})},colours:m.color.palette.map(p=>({hex:p.hex,share:p.share,saturation:sat(p.hex)}))},
-  rhythm:{averageShotSeconds:m.pacing.shotMedian||null,cutsPerMinute:m.pacing.cutsPerMinute},motion:{energyMean:m.motion.energy,burstsPerSecond:m.motion.burstsPerSecond,dominantEasing:null}};
+ const m=v.referenceMeasurements??v.measured;
+ if(!m||!v.media)throw new Error(`The taught video "${id}" has not been measured yet`);
+ const item:StyleItem={kind:'video',durationSeconds:v.measured?.media.seconds??v.media.seconds,
+  ...(m.color?{brightness:m.color.brightness,palette:{roles:{background:m.color.background,...(m.color.accent?{accent:m.color.accent}:{})},colours:m.color.palette.map(p=>({hex:p.hex,share:p.share,saturation:hsl(p.hex).s}))}}:{}),
+  ...(m.pacing?{rhythm:{averageShotSeconds:m.pacing.shotMedian||null,cutsPerMinute:m.pacing.cutsPerMinute}}:{}),
+  ...(m.motion?{motion:{energyMean:m.motion.energy,burstsPerSecond:m.motion.burstsPerSecond,dominantEasing:null}}:{})};
  const audio=m.sound?{bpm:m.sound.bpm,confidence:m.sound.tempoConfidence,onsetsPerSecond:m.sound.eventsPerSecond,lufs:m.sound.lufs}:null;
  return lookFromMeasurements([item],('taught-'+id).toLowerCase().replace(/[^a-z0-9-]+/g,'-').slice(0,40),{title:v.title},{audio});
 }

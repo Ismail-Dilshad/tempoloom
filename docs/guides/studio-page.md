@@ -1,40 +1,19 @@
-# The Studio page's design
+# The Tempoloom editor
 
-The page (`pnpm tempoloom studio open`) is one workspace: the editor is the whole app, with no sidebar.
-Its top bar holds what other pages used to: a main menu, the project switcher, what your agent is doing,
-notifications, Brain, Ask AI and Export. Brain, Settings, Trash and an AI project open as sheets over the
-editor, which stays as it was underneath; Escape or ✕ returns to it. The engine behind it does not change:
-the page is `src/teach/ui/` talking to `src/teach/server.ts`.
+Open the editor with `pnpm tempoloom studio open`. It opens your last project or starts a new one.
+The top bar gives you the main menu, project switcher, agent status, Ask AI and Export.
+Settings and Studio project details open over the editor.
 
-## The workspace
+## Teach Tempoloom from a video
 
-| Region | Size | What it does |
-| --- | --- | --- |
-| Top bar | 44 px | ☰ main menu, project name with the switcher, sync status; your agent in the middle; notifications, Brain, Ask AI, Export |
-| Main menu (☰) | menu | New project, All projects (Ctrl+O), Open project file, Trash; Brain, Feed the brain, Connect an AI agent; Settings (Ctrl+,), Command menu (Ctrl+K), What's new |
-| Editor | the window | Library, Preview, Details and Timeline, as before |
-| Assist drawer | 480 px, beside the editor | Two tabs: Ask AI (say what to make or change; the AI edits the video or makes one, as editable clips) and Brain (search what it knows, feed it, open the full Brain) |
-| Sheets | up to 1320 × 940 px, over the editor | Brain (Overview, Taste, What worked), Settings (Models and keys with Connect an AI agent, History, Backup and move), Trash, an AI project |
-| Start screen | the window | No project open: your projects (and ones an agent started), New project, Open project file, Trash |
+Open **Main menu → Feed the brain**, choose a video, and describe what to learn.
+For example, “Learn the motion and music” limits the lessons to those two topics.
+Click **Learn** and return to editing while the analysis runs. Open the same dialog to check its status.
 
-On launch the app reopens your last project; All projects shows the start screen. Below 768 px a sheet
-fills the screen and its sections become a row of links. `workspace.js` draws the bar, the menu, the
-switcher and the start screen; `core.js` opens and closes sheets (`SHEETS`, `SHEET_NAV`).
-
-## Addresses
-
-| Address | Opens | Screen file |
-| --- | --- | --- |
-| `#/editor` | The start screen (home) | `workspace.js` |
-| `#/editor/ID` | One project in the editor | `editor-ui.js`, `editor-ai.js` |
-| `#/brain`, `#/brain/taste`, `#/brain/worked`, `#/brain/feed/ID` | The Brain sheet: overview (Feed the brain, the graph, Learned from, rules, benchmarks), Taste, What worked, one taught video | `brain.js`, `taste.js`, `studio.js`, `teach.js`, `learn.js` |
-| `#/settings`, `#/settings/history`, `#/settings/backup` | The Settings sheet | `settings.js`, `history.js`, `backup.js` |
-| `#/trash` | The Trash sheet | `places.js` |
-| `#/projects/JOB`, `#/videos/ID` | An AI project, a made video, as a sheet (the bell links here) | `studio.js`, `create.js` |
-
-Every older address (`#/create`, `#/learn`, `#/home`, `#/studio/new`, `#/teach/lessons`, `#/tools`,
-`#/find` and the rest) is rewritten to its new place, so links in docs, messages and bookmarks keep working.
-The tables are `ROUTES`, `REDIRECTS`, `SHEETS` and `SHEET_NAV` in `core.js`.
+Tempoloom uses local measurements for motion, tempo, sound levels, pacing, color, and composition.
+If a model is configured and sharing settings allow it, it can also interpret relevant frame samples.
+It stores the lessons alongside existing knowledge in SQLite. Similar lessons merge and repeated
+measurements can become patterns. Ask AI and Studio use relevant lessons when you make or edit a video.
 
 ## Design tokens
 
@@ -63,43 +42,7 @@ The icon registry is in `src/teach/ui/icons.js`, with the upstream licence in `a
 Header actions use a 16 px glyph in a 40 px button. Compact row actions use a 16 px glyph in a 32 px button.
 
 
-## Notifications
-
-Notifications follow [Sileo](https://sileo.aaryan.design) (MIT, by Aaryan): a 40 px pill with a tinted
-badge and a coloured title appears at the top centre, springs open into a rounded body with the
-message (the two shapes joined by an SVG "gooey" filter), closes back into the pill two seconds
-before it leaves, and opens while you hover or focus it (its timer waits). Escape dismisses it.
-Notifications use a light surface (`--toast-*` tokens). A confirmation lasts
-6 s ("Done") and an error lasts 9 s ("Something went wrong", read out at once). The spring curve
-(`--spring`) and the filter's values are Sileo's; the code is our own, with no package added
-(`toast()` in `core.js`).
-
-## Components
-
-One of each, used everywhere (`shell.css`, `shell.js`): the top bar, the rail and its links, the
-right panel (`Panel.open`), small menus (`Pop.open`), overlays (`Overlay.open`), the command menu
-(`Cmd`), the prompt box (`Dock`), buttons (primary, secondary, ghost, danger; 32, 36 and 44 px),
-round icon buttons, chips, badges (Making, Waiting for you, Done), progress bars, shape and length
-tiles, radio cards, project cards, idea cards, tool cards, scene cards, list rows, tabs and empty
-states. Each has hover, pressed, keyboard focus, selected and disabled states.
-
-## Adding something without adding a page
-
-- A tool: add a `page` (name, icon, group, one line, and `open` if it has a page) to its entry in
-  `agent/tools/registry.json`. It then shows on Tools, in Ctrl+K and in every project's Tools panel.
-- A new kind of video: an entry in `KINDS` (`create.js`).
-- A new screen: a tab in an existing place (`TABS` and `ROUTES` in `core.js`), never a rail item.
-- A new look: a new token or a variant of a component, never a one-off colour.
-
 ## Keyboard
 
-Ctrl+K searches places, tools and everything you made · `/` writes in the prompt box · Enter sends
-(Shift+Enter for a new line) · Esc closes the top menu, picker or panel · `[` collapses the rail ·
-G then C, P, L, T, B or S goes to Create, Projects, Library, Tools, Brain or Scenes.
-
-## Kept simple on purpose
-
-The rail has five places; a project shows its newest video and what waits for you, with every step,
-the team and the request folded under Details; the prompt box's Settings shows four choices, with
-the rest under More options; Brain has three tabs. Every feature is still there, one fold or one
-Ctrl+K away.
+**Ctrl+O** opens All projects, **Ctrl+,** opens Settings, and **Ctrl+K** opens the command menu.
+**Escape** closes the top menu, dialog, or sheet.

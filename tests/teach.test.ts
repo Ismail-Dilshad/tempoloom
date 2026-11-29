@@ -6,7 +6,7 @@ import path from 'node:path';
 import {ffmpeg,run} from '../src/renderer/ffmpeg-encoder.js';
 
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'tl-teach-'));
-const env={VIDEO_WORKSPACE:path.join(tmp,'ws'),TEMPOLOOM_BRAIN_DIR:path.join(tmp,'brain'),TEMPOLOOM_BRAIN_DB:path.join(tmp,'brain.db'),TEMPOLOOM_KNOWLEDGE_DIR:path.join(tmp,'know')},before={...process.env};
+const env={VIDEO_WORKSPACE:path.join(tmp,'ws'),TEMPOLOOM_BRAIN_DIR:path.join(tmp,'brain'),TEMPOLOOM_BRAIN_DB:path.join(tmp,'brain.db'),TEMPOLOOM_KNOWLEDGE_DIR:path.join(tmp,'know'),TEMPOLOOM_SETTINGS_DIR:path.join(tmp,'settings')},before={...process.env};
 /** A test video: six shots of `shot` seconds, with a click every `beat` seconds. */
 async function clip(name:string,shot:number,beat:number){
  const out=path.join(tmp,name+'.mp4'),c=(col:string)=>['-f','lavfi','-i',`color=c=${col}:s=180x320:d=${shot}:r=25`];
@@ -124,36 +124,49 @@ describe('teach',()=>{
   exportCommitted();expect(fs.readFileSync(f,'utf8')).toContain('tec-from-elsewhere'); // and a later save keeps it
  });
 
- it('serves the page on this computer only, with the key',async()=>{
-  const {serve}=await import('../src/teach/server.js');const s=await serve({port:0});
+ it('learns only the requested topics in the background and recalls them',async()=>{
+  const {serve}=await import('../src/teach/server.js'),s=await serve({port:0});
   try{
    const base=`http://127.0.0.1:${s.port}`,h={'x-teach-key':s.key};
-   expect((await fetch(base+'/api/state')).status).toBe(403);
-   expect((await fetch(base+'/api/state',{headers:{...h,origin:'https://example.com'}})).status).toBe(403);
-   expect((await fetch(base+'/?k='+s.key)).headers.get('content-type')).toContain('text/html');
-   expect((await fetch(base+'/font.ttf')).status).toBe(200);
-   expect((await fetch(base+'/media/..%2F..%2Fpackage.json/preview.mp4',{headers:h})).status).toBe(404);
-   expect((await fetch(base+'/api/upload?name=x.mp4',{method:'POST',headers:h,body:'not a video'})).status).toBe(400);
-   const up=await fetch(base+'/api/upload?name=clip.mp4',{method:'POST',headers:h,body:fs.readFileSync(files.b!)});
-   expect(up.status).toBe(200);const d=await up.json() as {id:string;status:string};expect(d.status).toBe('draft');
-   const original=fs.readFileSync(T.sourceFile(d.id)!);
-   expect((await fetch(base+`/api/videos/${d.id}/crop`,{method:'POST',headers:{...h,'content-type':'application/json'},body:JSON.stringify({x:.8,y:0,w:.5,h:1})})).status).toBe(400);
-   const cropResponse=await fetch(base+`/api/videos/${d.id}/crop`,{method:'POST',headers:{...h,'content-type':'application/json'},body:JSON.stringify({x:0,y:0,w:1,h:.5625})});
-   expect(cropResponse.status).toBe(200);
-   const applied=await cropResponse.json() as {name:string;media:{width:number;height:number}};
-   expect(applied.media).toMatchObject({width:180,height:180});
-   expect(fs.readFileSync(T.sourceFile(d.id)!)).toEqual(original);
-   expect((await fetch(base+`/media/${d.id}/${applied.name}`,{headers:{...h,range:'bytes=0-99'}})).status).toBe(206);
-   const pv=await fetch(base+`/media/${d.id}/preview.mp4`,{headers:{...h,range:'bytes=0-99'}});expect(pv.status).toBe(206);expect((await pv.arrayBuffer()).byteLength).toBe(100);
-   expect((await fetch(base+`/api/videos/${d.id}/teach`,{method:'POST',headers:{...h,'content-type':'application/json'},body:JSON.stringify({title:'x',verdict:'good',topics:[]})})).status).toBe(400);
-   expect((await fetch(base+`/api/videos/${d.id}/teach`,{method:'POST',headers:{...h,'content-type':'application/json'},body:JSON.stringify({title:'From the page',verdict:'good',topics:['pacing'],prompt:'cuts',crop:{x:0,y:0,w:1,h:.5625}})})).status).toBe(200);
+   const headers={...h,'x-learning-prompt':Buffer.from('Learn the motion and music, ignore colors.').toString('base64')};
+   const route=base+'/api/learn?name=learning-example.mp4';
+   expect((await fetch(route,{method:'POST',body:'blocked'})).status).toBe(403);
+   expect((await fetch(route,{method:'POST',headers:{...headers,origin:'https://example.com'},body:'blocked'})).status).toBe(403);
+   expect((await fetch(route,{method:'POST',headers,body:'not a video'})).status).toBe(400);
+   const response=await fetch(route,{method:'POST',headers,body:fs.readFileSync(files.b!)});
+   expect(response.status).toBe(202);
+   const {id}=await response.json() as {id:string};
    await s.idle();
-   expect(T.video(d.id).measured!.media).toMatchObject({width:180,height:180});
-   const st=await (await fetch(base+'/api/state',{headers:h})).json() as {videos:{id:string;status:string;hasThumb:boolean}[];totals:{waiting:number}};
-   expect(st.videos.find(v=>v.id===d.id)).toMatchObject({status:'waiting',hasThumb:true});expect(st.totals.waiting).toBe(1);
-   expect((await fetch(base+`/media/${d.id}/thumb.jpg`,{headers:h})).status).toBe(200);
-   expect((await fetch(base+`/api/videos/${d.id}/finish`,{method:'POST',headers:h})).status).toBe(200);
-   expect(fs.existsSync(T.studyDir(d.id))).toBe(false);
+   const status=await (await fetch(base+'/api/learn/'+id,{headers:h})).json();
+   expect(status).toEqual({status:'learned',error:null,missing:[]});
+   const learned=T.video(id);
+   expect(learned.topics).toEqual(['motion','audio']);
+   expect(Object.keys(learned.referenceMeasurements??{})).toEqual(['motion','sound']);
+   expect(learned.lessons).toHaveLength(2);
+   expect(fs.readFileSync(T.originalFile(id)!)).toEqual(fs.readFileSync(files.b!));
+   const {recall}=await import('../src/engine/brain/brain.js');
+   expect(recall('motion and music from learning example').items.map(l=>l.id)).toEqual(expect.arrayContaining(learned.lessons));
+   expect((await fetch(base+'/api/state',{headers:h})).status).toBe(404);
+   const settings=env.TEMPOLOOM_SETTINGS_DIR;
+   fs.mkdirSync(settings,{recursive:true});
+   fs.writeFileSync(path.join(settings,'settings.json'),JSON.stringify({
+    model:{provider:'local-test',model:'test'},local:[{id:'local-test',name:'Test',baseURL:'http://127.0.0.1:1'}],share:'local',
+   }));
+   const {createSharedProject}=await import('../src/editor/shared-projects.js');
+   const {runEditorAi}=await import('../src/editor/editor-ai.js');
+   const project=createSharedProject({name:'A new project'});
+   let context:{referenceLessons:{title:string}[]}|undefined;
+   const result=await runEditorAi({projectId:project.id,base:0,prompt:'Use what you learned about motion and music from learning example.'},{
+    fetch:async(_url,init)=>{
+     const {messages}=JSON.parse(String(init?.body)) as {messages:{role:string;content:string}[]};
+     const first=messages.find(m=>m.role==='user')!;
+     context=JSON.parse(first.content) as typeof context;
+     const motion={tool_calls:[{id:'motion',function:{name:'plan_motion',arguments:JSON.stringify({title:'Welcome',script:'Welcome to the show.',motion:'subtle'})}}]};
+     return Response.json({choices:[{message:messages.some(m=>m.role==='tool')?{content:'Made a subtle title'}:motion}]});
+    },
+   });
+   expect(result.revision).toBe(1);
+   expect(context?.referenceLessons.map(l=>l.title)).toEqual(expect.arrayContaining(['Motion energy and rest','Sound levels and music tempo']));
   }finally{await s.close();}
  },120000);
 });

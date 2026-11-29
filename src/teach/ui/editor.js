@@ -2,7 +2,9 @@
 // Editor, the engine: projects, tracks and clips, playback, drawing each frame, and export. The panels,
 // the timeline and the projects screen are in editor-ui.js. Files are kept in this browser; nothing is
 // uploaded, except to this computer's own server to make an MP4 or to read the speech for captions.
-const ED_RATIOS={'16:9':[1280,720],'9:16':[720,1280],'1:1':[1080,1080],'4:5':[1080,1350]};
+const ED_RATIOS={'16:9':[1280,720],'4:3':[1280,960],'2.35:1':[1504,640],'2:1':[1440,720],'1.85:1':[1480,800],
+ '9:16':[720,1280],'3:4':[1080,1440],'5.8-inch':[1126,2436],'1:1':[1080,1080],'4:5':[1080,1350]};
+const edCanvasSize=value=>Array.isArray(value)&&value.length===2&&value.every(n=>Number.isInteger(n)&&n>=16&&n<=4096);
 const ED_KINDS={video:{label:'Video',icon:'film'},sticker:{label:'Sticker',icon:'star'},text:{label:'Text',icon:'text'},audio:{label:'Audio',icon:'music'}};
 const ED_VISUAL=new Set(['video','sticker','text']);
 const ED_TEXTS=[['Title',72,800,false],['Subtitle',44,600,false],['Body text',32,500,false],['Caption',34,700,true]];
@@ -110,7 +112,16 @@ const Ed={
   const old=this.list().find(x=>x.id===id),e=this.entry(R,this.cover()??old?.thumb??null,old?.coverImage);this.plist=[e,...this.list().filter(x=>x.id!==id)];
   return this.persist([['projects',id,s],['history',id,{past:H.past.slice(-50),future:H.future.slice(-50)}],['meta','list',this.plist],['meta','media',this.media]])
    .then(ok=>{if(ok&&this.p?.id===id&&!this.st)this.saved(true);return ok;});},
- saved(done){const el=this.dom.saved;if(el)el.textContent=done?'Saved':'Saving…';},
+ saved(done,savedAt=Date.now()){
+  const el=this.dom.saved;if(!el)return;
+  const label=el.querySelector('[data-save-label]'),time=el.querySelector('time');
+  label.textContent=done?'Auto saved':'Saving…';
+  el.toggleAttribute('data-saving',!done);
+  const date=new Date(savedAt);
+  time.hidden=!done||!Number.isFinite(date.getTime());
+  time.textContent=time.hidden?'':date.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+  el.title=time.hidden?label.textContent:label.textContent+': '+time.textContent;
+ },
  /** Writes in order, one transaction per call; a write never rejects (it says what went wrong once and returns false). */
  persist(ops){return this.wq=(this.wq||Promise.resolve(true)).then(()=>this.write(ops)).then(()=>true,e=>{
   if(!this.warned||Date.now()-this.warned>8000){this.warned=Date.now();toast(e?.name==='QuotaExceededError'?'This browser is out of room for the editor. Remove some media or old projects.':'Could not save the editor: '+(e?.message||e),true);}
@@ -159,7 +170,7 @@ const Ed={
  })());},
  /** Older projects: three fixed tracks, no markers. They open as they were. */
  migrate(p){
-  if(!ED_RATIOS[p.ratio])p.ratio='16:9';
+  if(!Object.hasOwn(ED_RATIOS,p.ratio)&&!(['original','custom'].includes(p.ratio)&&edCanvasSize(p.canvasSize)))p.ratio='16:9';
   if(!Array.isArray(p.tracks)||!p.tracks.length)p.tracks=ED_TRACKS0();
   if(!p.tracks.some(t=>t.main&&t.kind==='video'))(p.tracks.find(t=>t.kind==='video')||p.tracks[p.tracks.push({id:'video',kind:'video'})-1]).main=true;
   const ids=new Set(this.media.map(m=>m.id));
@@ -176,6 +187,7 @@ const Ed={
   if(this.p?.id===id)return true;
   if(this.p)this.flush();
   const p=this.readProject(id);if(!p)return false;
+  this.stopScreenRecording();
   if(this.p)this.pause();for(const el of Object.values(this.els))el.pause?.();this.els={};this.playing=false;
   this.stack=[];this.p=this.migrate(p);this.time=0;this.sel=null;this.sels.clear();this.junction=null;this.past=[];this.future=[];
   // Undo keeps working after a reload: the last steps are saved with the project.
@@ -239,6 +251,7 @@ const Ed={
    }catch{toast('Could not read '+f.name,true);}
    this.drawLib();this.save();
   }
+  if(!this.sel&&!this.junction)this.drawProps();
   return made;
  },
  async removeMedia(id){
@@ -514,7 +527,7 @@ const Ed={
   if(this.p.tracks.some(x=>x.solo)&&!tr?.solo)return 0;
   return edClamp(this.val(c,'volume',t)*this.fade(c,t)*edDb(c.gainDb||0)*(tr?.vol??1)*(c.duck?this.duckAt(t,c):1)*(this._vm??1),0,8);},
  // ---------- drawing the frame ----------
- base(){return ED_RATIOS[this.p.ratio];},
+ base(){return ['original','custom'].includes(this.p.ratio)&&edCanvasSize(this.p.canvasSize)?this.p.canvasSize:ED_RATIOS[this.p.ratio]||ED_RATIOS['16:9'];},
  size(){const b=this.base(),k=this.exporting?.scale||1;return [Math.round(b[0]*k/2)*2,Math.round(b[1]*k/2)*2];},
  k(){return this.size()[0]/this.base()[0];},
  src(c){if(c.adjustment||c.nest){const [W,H]=this.size();return {sx:0,sy:0,sw:W,sh:H};}const m=this.mediaOf(c),w=m?.w||1,h=m?.h||1,cr=c.crop||{},l=cr.l||0,t=cr.t||0,r=cr.r||0,b=cr.b||0;return {sx:l*w,sy:t*h,sw:Math.max(1,w*(1-l-r)),sh:Math.max(1,h*(1-t-b))};},
@@ -647,17 +660,65 @@ const Ed={
     if(t>=c.start&&t<c.start+c.dur)this.drawClip(g,c,t);});
   }
  },
- // ---------- voice-over: the microphone, recorded onto an audio track from the playhead ----------
- async recordVoice(){
-  if(this.recording){this.recording.rec.stop();return;}
-  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}catch{return toast('The microphone is not available. Allow it for this page and try again.',true);}
-  const rec=new MediaRecorder(stream),parts=[],at=this.time;rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
-  this.recording={rec,at,started:performance.now()};this.drawLib();
-  const tick=setInterval(()=>{if(!this.recording)return clearInterval(tick);const el=this.dom.lib?.querySelector('[data-rec-time]');if(el)el.textContent=edFmt((performance.now()-this.recording.started)/1000).slice(0,5);},250);
-  rec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());clearInterval(tick);this.recording=null;
-   const n=this.media.filter(m=>/^Voice-over/.test(m.name)).length+1,f=new File(parts,`Voice-over ${n}.webm`,{type:'audio/webm'});
-   this.tab='audio';const [m]=await this.importFiles([f]);if(m){const c=this.add(m.id,at);if(c)toast('Voice-over added');}};
-  rec.start(250);
+ // ---------- screen recording ----------
+ drawRecording(){
+  const phase=this.recording?.phase,active=phase==='recording';
+  const label=active?'Stop screen recording':phase==='requesting'?'Choose what to share':phase==='saving'?'Saving screen recording':'Record screen';
+  const elapsed=active?edFmt((performance.now()-this.recording.started)/1000).slice(0,-3):'';
+  this.dom.root?.querySelectorAll('[data-screen-record]').forEach(button=>{
+   button.disabled=phase==='requesting'||phase==='saving';
+   button.setAttribute('aria-label',label);
+   button.setAttribute('aria-pressed',String(active));
+   const timer=button.querySelector('[data-rec-time]');
+   if(timer){button.querySelector('span').textContent=active?'Stop':phase==='saving'?'Saving…':'Record';timer.textContent=elapsed;timer.hidden=!active;}
+   else button.dataset.tooltip=label;
+  });
+ },
+ stopScreenRecording(){
+  const capture=this.recording;if(!capture)return;
+  if(capture.phase==='requesting')this.recording=null;
+  else if(capture.phase==='recording'){
+   capture.phase='saving';
+   if(capture.rec.state!=='inactive')capture.rec.stop();
+  }
+  this.drawRecording();
+ },
+ async recordScreen(){
+  if(this.recording){if(this.recording.phase==='recording')this.stopScreenRecording();return;}
+  if(!this.p||!navigator.mediaDevices?.getDisplayMedia||typeof MediaRecorder==='undefined')return toast('Screen recording is unavailable in this browser.',true);
+  const capture={phase:'requesting',project:this.p,at:this.time},parts=[];
+  this.recording=capture;this.drawRecording();
+  let stream,rec,tick;
+  try{
+   stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
+   if(this.recording!==capture){stream.getTracks().forEach(track=>track.stop());return;}
+   rec=new MediaRecorder(stream);
+   rec.ondataavailable=event=>{if(event.data.size)parts.push(event.data);};
+   rec.onerror=()=>toast('Screen recording ended unexpectedly.',true);
+   rec.onstop=async()=>{
+    clearInterval(tick);
+    stream.getTracks().forEach(track=>track.stop());
+    capture.phase='saving';this.drawRecording();
+    try{
+     if(!parts.length)return toast('No screen recording was captured.',true);
+     const type=rec.mimeType||parts[0].type||'video/webm',ext=type.startsWith('video/mp4')?'mp4':'webm';
+     const time=new Date().toISOString().replace(/[:.]/g,'-');
+     const [media]=await this.importFiles([new File(parts,`Screen recording ${time}.${ext}`,{type})]);
+     if(media?.dur>0&&this.p===capture.project&&this.dom.root?.isConnected)this.add(media.id,capture.at);
+     if(media?.dur>0)toast('Screen recording added to Media.');
+    }catch{toast('Could not save the screen recording.',true);}
+    finally{this.recording=null;this.drawRecording();}
+   };
+   stream.getVideoTracks()[0].addEventListener('ended',()=>this.stopScreenRecording(),{once:true});
+   rec.start(250);
+   Object.assign(capture,{rec,phase:'recording',started:performance.now()});
+   this.drawRecording();tick=setInterval(()=>this.drawRecording(),250);
+  }catch(error){
+   stream?.getTracks().forEach(track=>track.stop());
+   if(this.recording!==capture)return;
+   this.recording=null;this.drawRecording();
+   if(error?.name!=='NotAllowedError')toast('Could not start screen recording.',true);
+  }
  },
  toggleMarker(){
   const fps=this.fps(),frame=Math.round(this.time*fps),markers=this.p.markers;

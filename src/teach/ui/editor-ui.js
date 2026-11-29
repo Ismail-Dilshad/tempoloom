@@ -11,8 +11,9 @@ App.register('editor',{
  title:arg=>arg?(Ed.p?.name||'Editor'):'Editor',
  hold:()=>true,
  render(el,arg){
+  if(el.querySelector('#panel'))Panel.close(true);
   el.innerHTML=`<div class="no-head editor-wait"><span class="spin"></span></div>`;
-  // The editor is also drawn under a sheet (Brain, Settings…), so it checks only that its place is still on screen.
+  // The editor is also drawn under a sheet (Settings…), so it checks only that its place is still on screen.
   Ed.load().then(()=>{if(!el.isConnected)return;
    const front=App.route==='editor';
    // There is no projects page: with no project (or a gone one) the editor opens your last project, your most
@@ -29,48 +30,47 @@ App.register('editor',{
  }});
 const edAgo=iso=>typeof ago==='function'?ago(iso):'';
 
-/** The app's only bar: the main menu and the project on the left, what your agent is doing in the middle,
-    notifications, Brain, Ask AI and Export on the right (workspace.js draws the shared parts). */
+/** The editor bar keeps project controls, the selected video and the main actions in separate columns. */
 function edWorkspaceHeader(){
  return `<header class="ed-top ws-bar"><div class="ed-top-group">
+   <span class="ed-top-brand"><img class="ed-top-logo" src="/mark.svg?v=10" alt="" width="20" height="20"><span>Tempoloom</span></span>
    ${Workspace.menuButton()}
-   <span class="ws-project"><input class="ed-name" value="${esc(Ed.p.name)}" aria-label="Project name" maxlength="80" dir="auto">${Workspace.switcherButton()}</span>
-   <span class="ed-saved" role="status">Saved</span><span class="ed-saved" data-shared-sync role="status" hidden></span></div>
-   ${Workspace.statusPill()}
+   <span class="ed-saved" role="status"><span class="ed-save-icon" aria-hidden="true">${I.check}</span><span data-save-label>Auto saved</span><time hidden></time></span></div>
+   <div class="ed-top-context"><span class="ed-selected-video" data-selected-video dir="auto" hidden></span></div>
    <div class="ed-top-group ed-top-actions">
-   ${Workspace.bellButton()}
-   <button type="button" class="btn small ghost" data-editor-brain aria-haspopup="dialog" aria-controls="panel">${I.brain} Brain</button>
-   <button type="button" class="btn small ed-ai-btn" data-editor-ai aria-haspopup="dialog" aria-controls="panel">${I.spark} Ask AI</button>
-   <button type="button" class="btn small primary" data-export>${I.upload} Export</button></div></header>`;
+   <button type="button" class="btn small ed-ai-btn" data-editor-ai aria-label="Ask AI" aria-expanded="false" aria-controls="panel">${I.spark}<span>Ask AI</span></button>
+   <button type="button" class="btn small primary" data-export aria-label="Export">${I.upload}<span>Export</span></button></div></header>`;
 }
 
 function edBuild(el){
  el.innerHTML=`<div class="no-head editor">
   ${edWorkspaceHeader()}
-  <div class="ed-workspace">
-   ${edMediaPanel()}
-   ${edPlayerPanel()}
-   ${edDetailsPanel()}
-   ${edTimelinePanel()}
-   <i class="ed-rz v" data-rz="c1" aria-hidden="true"></i>
-   <i class="ed-rz v" data-rz="c2" aria-hidden="true"></i>
-   <i class="ed-rz h" data-rz="tl" aria-hidden="true"></i>
+  <div class="ed-editor-body">
+   <div class="ed-workspace">
+    ${edMediaPanel()}
+    ${edPlayerPanel()}
+    ${edDetailsPanel()}
+    ${edTimelinePanel()}
+    <i class="ed-rz v" data-rz="c1" aria-hidden="true"></i>
+    <i class="ed-rz v" data-rz="c2" aria-hidden="true"></i>
+    <i class="ed-rz h" data-rz="tl" aria-hidden="true"></i>
+   </div>
   </div>
+  <div hidden><span data-shared-sync role="status" hidden></span></div>
   <input type="file" accept="video/*,image/*,audio/*" multiple hidden>
  </div>`;
  const R=el.querySelector('.editor'),q=s=>R.querySelector(s);
- Object.assign(Ed.dom,{saved:q('.ed-saved'),root:R,lib:q('.ed-lib'),props:q('.ed-props'),canvas:q('.ed-preview-canvas'),stage:q('.ed-stage'),frame:q('.ed-frame'),time:q('.ed-time'),play:q('[data-play]'),loop:q('[data-loop]'),
-  tracks:q('.ed-lanes'),heads:q('.ed-heads'),cover:q('.ed-cover'),ruler:q('.ed-ruler'),inner:q('.ed-inner'),scroll:q('.ed-scroll'),head:q('.ed-playhead'),marquee:q('.ed-marquee'),file:q(':scope > input[type=file]'),exportOverlay:q('.ed-export'),meter:q('.ed-meter'),selectionColor:getComputedStyle(R).getPropertyValue('--accent').trim()});
+ Object.assign(Ed.dom,{saved:q('.ed-saved'),sharedSync:q('[data-shared-sync]'),root:R,lib:q('.ed-lib'),props:q('.ed-props'),canvas:q('.ed-preview-canvas'),stage:q('.ed-stage'),frame:q('.ed-frame'),time:q('.ed-time'),play:q('[data-play]'),loop:q('[data-loop]'),
+  tracks:q('.ed-lanes'),heads:q('.ed-heads'),cover:q('.ed-cover'),ruler:q('.ed-ruler'),inner:q('.ed-inner'),scroll:q('.ed-scroll'),head:q('.ed-playhead'),marquee:q('.ed-marquee'),file:q(':scope > input[type=file]'),exportOverlay:q('.ed-export'),meter:q('.ed-meter'),rate:q('.ed-rate'),selectionColor:getComputedStyle(R).getPropertyValue('--accent').trim()});
  Ed.dom.file.onchange=()=>{Ed.importFiles(Ed.dom.file.files);Ed.dom.file.value='';};
- const name=q('.ed-name');name.oninput=()=>{Ed.p.name=name.value||'Untitled project';Ed.save();document.title=`${Ed.p.name} · Tempoloom`;};
+ Ed.saved(!Ed.st,Ed.root()?.updated);
  q('[data-export]').onclick=()=>edExportDialog();
- q('[data-editor-ai]').onclick=()=>edAiDrawer(false,'ai');
- q('[data-editor-brain]').onclick=()=>edAiDrawer(false,'brain');
+ q('[data-editor-ai]').onclick=()=>edAiDrawer();
  Workspace.wireBar(R);
  edAutoShare(Ed.p.id);// every project is shared with the AI and agents, nothing to switch on
  // After a reload the project comes back as you left it: the view, the AI drawer and a request still running.
  edRestoreView(Ed.p.id);edKeepView(R,Ed.p.id);edAiResume(Ed.p.id);
- edWatchShared(R,Ed.p.id,q('[data-shared-sync]'));
+ edWatchShared(R,Ed.p.id,Ed.dom.sharedSync);
  edBindPlayer(q('.ed-view'));
  edBindTimeline(q('.ed-tl'));
  const workspace=q('.ed-workspace'),placePanels=edLayout(workspace);
@@ -107,20 +107,25 @@ function edBuild(el){
   if(mid)return Ed.add(mid);
   if(files.length)Ed.importFiles(files);
  };
- Ed.drawLib();Ed.drawProps();Ed.drawTimeline();Ed.fit();Ed.sync();Ed.draw();Ed.drawTime();
+ Ed.drawLib();Ed.drawProps();Ed.drawTimeline();Ed.fit();Ed.sync();Ed.draw();Ed.drawTime();Ed.drawMeter();
+ const library=Ed.dom.lib;
+ let libraryWidth;
  const observer=new ResizeObserver(entries=>{
   if(!R.isConnected){observer.disconnect();return;}
+  const librarySize=entries.find(({target})=>target===library)?.contentRect.width;
+  if(librarySize!==undefined&&librarySize!==libraryWidth){libraryWidth=librarySize;edFitLibraryTabs(library,true);}
   if(entries.some(({target})=>target===workspace))placePanels();
   if(entries.some(({target})=>target===Ed.dom.stage))Ed.fit();
   if(!Ed.playing&&entries.some(({target})=>target===Ed.dom.scroll))Ed.drawTimeline();
  });
  observer.observe(workspace);
+ observer.observe(library);
  observer.observe(Ed.dom.stage);
  observer.observe(Ed.dom.scroll);
 }
 window.addEventListener('beforeunload',()=>{try{Ed.flush();}catch{}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&Ed.st)try{Ed.flush();}catch{}});
-window.addEventListener('hashchange',()=>{if(Ed.p&&!(App.route==='editor'&&App.arg===Ed.p.id)){Ed.pause();Ed.flush();if(Ed.recording)Ed.recording.rec.stop();}});
+window.addEventListener('hashchange',()=>{if(Ed.p&&!(App.route==='editor'&&App.arg===Ed.p.id)){Ed.pause();Ed.flush();Ed.stopScreenRecording();}});
 
 // The two side panels and the timeline can be adjusted independently.
 function edLayout(workspace){
@@ -146,16 +151,18 @@ function edLayout(workspace){
    handle.setPointerCapture(e.pointerId);
    handle.classList.add('on');
    const start=vertical?e.clientY:e.clientX,size=vertical?panel.offsetHeight:panel.offsetWidth;
+   const scale=vertical?1:Number(getComputedStyle(workspace).getPropertyValue('--ed-side-scale'))||1;
    handle.onpointermove=event=>{
     const position=vertical?event.clientY:event.clientX;
-    workspace.style.setProperty('--ed-'+key,(size+(position-start)*(key==='c1'?1:-1))+'px');
+    const nextSize=size+(position-start)*(key==='c1'?1:-1);
+    workspace.style.setProperty('--ed-'+key,nextSize/scale+'px');
     place();
     Ed.fit();
    };
-   handle.onpointerup=handle.onpointercancel=()=>{
-    handle.onpointermove=handle.onpointerup=handle.onpointercancel=null;
+   handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=()=>{
+    handle.onpointermove=handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=null;
     handle.classList.remove('on');
-    sizes[key]=vertical?panel.offsetHeight:panel.offsetWidth;
+    sizes[key]=(vertical?panel.offsetHeight:panel.offsetWidth)/scale;
     workspace.style.setProperty('--ed-'+key,sizes[key]+'px');
     remember();
     Ed.drawTimeline();

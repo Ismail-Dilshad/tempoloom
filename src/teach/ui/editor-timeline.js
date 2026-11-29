@@ -1,11 +1,12 @@
 'use strict';
 // Track lanes, ruler, and timeline editing controls.
-const ED_H={video:52,main:60,text:40,sticker:40,audio:48};
+const ED_H={video:52,main:74,text:40,sticker:40,audio:48};
+const ED_TIMELINE_THUMB_WIDTH=50;
 const ED_RULER_STEPS=[1,2,5,10,15,30,60,120,300,600,900,1800,3600];
 function edTimelinePanel(){
  return `<section class="ed-panel ed-tl" aria-label="Timeline">
   <header class="ed-tools">
-   <h2>Timeline</h2>
+   <button type="button" class="iconbtn sm" data-timeline-import aria-label="Import media to Library" data-tooltip="Import media to Library">${I.add}</button>
    <div class="ed-timeline-tools" role="group" aria-label="History">
     <button type="button" class="iconbtn sm" data-undo aria-label="Undo" data-tooltip="Undo (Ctrl+Z)">${I.undo}</button>
     <button type="button" class="iconbtn sm" data-redo aria-label="Redo" data-tooltip="Redo (Ctrl+Shift+Z)">${I.redo}</button>
@@ -25,21 +26,21 @@ function edTimelinePanel(){
     <button type="button" class="iconbtn sm" data-detach-tl aria-label="Detach audio" data-tooltip="Detach audio to its own track" disabled>${I.detach}</button>
     <button type="button" class="iconbtn sm" data-mixer aria-label="Mixer" data-tooltip="Mixer: volume, pan, solo per track">${I.sliders}</button>
     <button type="button" class="iconbtn sm" data-marker aria-label="Marker" data-tooltip="Marker at the playhead (M)">${I.flag}</button>
-    <button type="button" class="iconbtn sm" data-voice-tl aria-label="Record voice-over" data-tooltip="Record voice-over">${I.mic}</button>
    </div>
+   <button type="button" class="iconbtn sm ed-timeline-record" data-screen-record aria-label="Record screen" data-tooltip="Record screen">${I.monitor}</button>
    <div class="ed-timeline-tools ed-timeline-snap" role="group" aria-label="Snapping">
     <button type="button" class="iconbtn sm" data-magnet aria-pressed="${!!Ed.p.magnet}" aria-label="Main track magnet" data-tooltip="Main track magnet: no gaps on the main track">${I.link}</button>
     <button type="button" class="iconbtn sm" data-snap aria-pressed="${Ed.snap}" aria-label="Snap" data-tooltip="Snap to edges and markers">${I.magnet}</button>
    </div>
    <div class="ed-timeline-tools" role="group" aria-label="Timeline zoom">
-    <button type="button" class="iconbtn sm" data-zoom="-1" aria-label="Zoom out">${I.zoomOut}</button>
-    <input type="range" class="ed-zoom" min="10" max="300" step="any" value="${Ed.zoom}" aria-label="Zoom">
-    <button type="button" class="iconbtn sm" data-zoom="1" aria-label="Zoom in">${I.zoomIn}</button>
     <button type="button" class="iconbtn sm" data-zoom-fit aria-label="Fit timeline" data-tooltip="Fit timeline">${I.expand}</button>
     <button type="button" class="iconbtn sm" data-zoom-selection aria-label="Zoom to selection" data-tooltip="Zoom to selection">${I.safe}</button>
     <button type="button" class="iconbtn sm" data-fit-tracks aria-pressed="false" aria-label="Fit tracks" data-tooltip="Fit tracks vertically">${I.layers}</button>
     <button type="button" class="iconbtn sm" data-timeline-find aria-haspopup="dialog" aria-label="Find in timeline" data-tooltip="Find in timeline (Ctrl+F)">${I.search}</button>
     <button type="button" class="iconbtn sm" data-range-tools aria-haspopup="menu" aria-label="Range and review tools" data-tooltip="Range and review tools">${I.sliders}</button>
+    <button type="button" class="iconbtn sm" data-zoom="-1" aria-label="Zoom out">${I.zoomOut}</button>
+    <input type="range" class="ed-zoom" min="10" max="300" step="any" value="${Ed.zoom}" aria-label="Zoom">
+    <button type="button" class="iconbtn sm" data-zoom="1" aria-label="Zoom in">${I.zoomIn}</button>
    </div>
   </header>
   <section class="ed-review-panel" aria-label="Timeline review" hidden></section>
@@ -66,6 +67,7 @@ function edTimelinePanel(){
 
 function edBindTimeline(panel){
  const q=selector=>panel.querySelector(selector);
+ q('[data-timeline-import]').onclick=()=>Ed.dom.file.click();
  q('[data-undo]').onclick=()=>Ed.undo();q('[data-redo]').onclick=()=>Ed.redo();q('[data-split]').onclick=()=>Ed.split();q('[data-dup]').onclick=()=>Ed.duplicate();q('[data-del]').onclick=()=>Ed.remove();
  q('[data-ripple-delete]').onclick=()=>Ed.rippleRemove();
  q('[data-detach-tl]').onclick=()=>{const clip=Ed.clip(Ed.sel);if(clip)Ed.detach(clip);};
@@ -81,7 +83,7 @@ function edBindTimeline(panel){
    toggleMute:()=>edit(()=>{if(clip.muted)delete clip.muted;else clip.muted=true;})});
  };
  panel.querySelectorAll('[data-trim]').forEach(b=>b.onclick=()=>Ed.trimTo(b.dataset.trim));q('[data-freeze]').onclick=()=>Ed.freeze();
- q('[data-marker]').onclick=()=>Ed.toggleMarker();q('[data-mixer]').onclick=()=>edMixer();q('[data-voice-tl]').onclick=()=>{Ed.tab='audio';Ed.recordVoice();};
+ q('[data-marker]').onclick=()=>Ed.toggleMarker();q('[data-mixer]').onclick=()=>edMixer();q('[data-screen-record]').onclick=()=>Ed.recordScreen();
  q('[data-snap]').onclick=e=>{Ed.snap=!Ed.snap;e.currentTarget.setAttribute('aria-pressed',String(Ed.snap));};
  q('[data-magnet]').onclick=()=>{Ed.snapshot();Ed.p.magnet=!Ed.p.magnet;Ed.after(false);toast(Ed.p.magnet?'Main track magnet on: no gaps':'Main track magnet off');};
  q('[data-combine]').onclick=e=>{
@@ -308,7 +310,7 @@ Object.assign(Ed,{
  },
  laneH(t){return this.dom.scroll?.edTrackHeights?.get(t.id)??(t.h||(t.main?ED_H.main:!this.p.clips.length?32:ED_H[t.kind]||44));},
  drawTimeline(){
-  const el=this.dom.tracks;if(!el)return;const z=this.zoom,len=Math.max(this.end()+10,(this.dom.scroll?.clientWidth||900)/z);
+  const el=this.dom.tracks;if(!el)return;const z=this.zoom,len=Math.max(this.end()+10,((this.dom.scroll?.clientWidth||900)+32)/z);
   this.dom.inner.style.width=len*z+'px';
   const slider=this.dom.root.querySelector('.ed-zoom');
   slider.min=Math.min(10,z,this.timelineFitZoom());
@@ -319,7 +321,10 @@ Object.assign(Ed,{
   const fps=this.fps(),frames=this.timelineShowsFrames();
   this.dom.ruler.toggleAttribute('data-frames',frames);
   this.dom.ruler.style.setProperty('--ed-tick',(frames?z/fps:step*z/5)+'px');
-   this.dom.ruler.innerHTML=Array.from({length:Math.floor(len/step)+1},(_,i)=>`<span style="left:${i*step*z}px">${edTimecode(i*step,fps).slice(0,frames?11:8)}</span>`).join('')+
+   this.dom.ruler.innerHTML=Array.from({length:Math.floor(len/step)+1},(_,i)=>{
+    const seconds=i*step,time=edTimecode(seconds,fps);
+    return `<span style="left:${seconds*z}px">${frames?time:time.slice(seconds<3600?3:0,8)}</span>`;
+   }).join('')+
    (this.p.rangeNotes||[]).map((note,index)=>`<button type="button" class="ed-range-note" data-note="${index}" style="left:${note.s*z}px;width:${Math.max(4,(note.e-note.s)*z)}px" title="${esc(note.text)}" aria-label="${esc('Range note: '+note.text)}"></button>`).join('')+
    this.p.markers.map((m,i)=>`<i class="ed-marker${m.name?' named':''}" data-mk="${i}" style="left:${edMt(m)*z}px;${m.color?`--mc:${edLabel(m.color)}`:''}" title="${esc(m.name||'Marker')} · ${edFmt(edMt(m))}${m.note?'\n'+esc(m.note):''} (double-click to edit)">${m.name?`<span>${esc(m.name)}</span>`:''}</i>`).join('')+
    (()=>{const r=this.p.range;if(!r||(r.in==null&&r.out==null))return '';const a=r.in??0,b=r.out??Math.max(this.end(),a);
@@ -328,6 +333,8 @@ Object.assign(Ed,{
   for(const clip of this.p.clips){if(!clipsByTrack.has(clip.track))clipsByTrack.set(clip.track,[]);clipsByTrack.get(clip.track).push(clip);}
   const tr=this.p.tracks.filter(track=>track.main||clipsByTrack.has(track.id)||track.name||track.color||track.syncLock||track.locked||track.muted||track.hidden);
   const sc=this.dom.scroll;
+  const empty=!this.p.clips.length&&tr.length===1&&!tr[0].name&&!tr[0].color&&!tr[0].locked&&!tr[0].muted&&!tr[0].hidden&&!tr[0].syncLock;
+  sc.closest('.ed-tl-body').toggleAttribute('data-empty',empty);
   const lanesStyle=getComputedStyle(el),lead=parseFloat(lanesStyle.getPropertyValue('--ed-track-lead'))||0;
   const gap=parseFloat(lanesStyle.rowGap)||0;
   const bottomDrop=el.querySelector('[data-new=bottom]')?.offsetHeight??10;
@@ -347,6 +354,9 @@ Object.assign(Ed,{
   this.dom.root.querySelector('[data-fit-tracks]').setAttribute('aria-pressed',String(!!sc.edFitTracks));
   this.dom.root.querySelector('[data-zoom-selection]').disabled=!this.sels.size;
   const selected=this.picked();
+  this.dom.root.querySelectorAll('[data-split], [data-trim], [data-freeze]').forEach(button=>{button.disabled=!this.p.clips.length;});
+  this.dom.root.querySelector('.ed-tools [data-dup]').disabled=!selected.length;
+  this.dom.root.querySelector('.ed-tools [data-del]').disabled=!selected.some(clip=>!this.trackOf(clip)?.locked)&&!this.clip(this.junction)?.trans;
   const primary=this.clip(this.sel),primaryMedia=primary&&this.mediaOf(primary),canEdit=primary&&!this.trackOf(primary)?.locked;
   const clipAudio=this.dom.root.querySelector('[data-clip-audio]');
   clipAudio.disabled=!(canEdit&&(primary.nest||((primaryMedia?.type==='video'||primaryMedia?.type==='audio')&&(!primary.detached||primary.asAudio))));
@@ -358,18 +368,20 @@ Object.assign(Ed,{
    const joins=t.kind==='video'||t.kind==='audio'?cl.slice(1).filter((c,i)=>Math.abs(cl[i].start+cl[i].dur-c.start)<.05).map(c=>`<button type="button" class="ed-join${c.trans?' on':''}${this.junction===c.id?' sel':''}" data-join="${c.id}" style="left:${c.start*z}px" aria-label="Transition" title="${c.trans?[...ED_TRANS,...ED_ATRANS].find(x=>x[0]===c.trans.type)?.[1]||'Transition':t.kind==='audio'?'Add a crossfade':'Add a transition'}">${c.trans?I.trans:''}</button>`).join(''):'';
    return `<div class="ed-lane${t.main?' main':''}${t.locked?' locked':''}${t.hidden?' hidden':''}" data-track="${t.id}" data-kind="${t.kind}" style="height:${this.laneH(t)}px">${cl.map(c=>this.clipHtml(c)).join('')}${joins}${t.main&&!this.p.clips.length?`<span class="ed-lane-hint">${I.film} Drag media here and start creating</span>`:''}</div>`;}).join('')}<div class="ed-lane-new" data-new="bottom"></div>`;
   this.dom.heads.innerHTML=`<div class="ed-head-gap"></div>${tr.map(t=>{const vis=t.kind!=='audio',snd=t.kind==='video'||t.kind==='audio';
-   return `<div class="ed-head${t.main?' main':''}" style="height:${this.laneH(t)}px" data-track="${t.id}"><i class="ed-head-rz" data-hrz title="Drag to resize"></i>${t.color?`<i class="ed-head-color" style="background:${edLabel(t.color)}"></i>`:''}<span class="ed-head-name" title="Double-click to rename">${I[ED_KINDS[t.kind].icon]}<span class="ed-track-label" dir="auto">${t.name?esc(t.name):t.main?'Main':ED_KINDS[t.kind].label}</span></span>
+   return `<div class="ed-head${t.main?' main':''}" style="height:${this.laneH(t)}px" data-track="${t.id}" ${t.name?'':'data-unnamed'}><i class="ed-head-rz" data-hrz title="Drag to resize"></i>${t.color?`<i class="ed-head-color" style="background:${edLabel(t.color)}"></i>`:''}<span class="ed-head-name" title="Double-click to rename">${I[ED_KINDS[t.kind].icon]}<span class="ed-track-label" dir="auto">${t.name?esc(t.name):t.main?'Main':ED_KINDS[t.kind].label}</span></span>
     <span class="ed-head-tools"><button type="button" data-tk="locked" aria-pressed="${!!t.locked}" aria-label="${t.locked?'Unlock':'Lock'} track">${t.locked?I.lock:I.unlock}</button>
     ${vis?`<button type="button" data-tk="hidden" aria-pressed="${!!t.hidden}" aria-label="${t.hidden?'Show':'Hide'} track">${t.hidden?I.eyeOff:I.eye}</button>`:''}
     ${snd?`<button type="button" data-tk="muted" aria-pressed="${!!t.muted}" aria-label="${t.muted?'Unmute':'Mute'} track">${t.muted?I.mute:I.sound}</button>`:''}
     <button type="button" data-tk="syncLock" aria-pressed="${!!t.syncLock}" aria-label="Sync Lock for ${esc(t.name||ED_KINDS[t.kind]?.label||'track')}" title="Sync Lock: move this track with ripple edits" ${t.locked?'disabled':''}>${I.link}</button>
-    ${t.main?'':`<button type="button" data-tk="remove" aria-label="Delete track">${I.x}</button>`}</span></div>`;}).join('')}<div class="ed-head-gap"></div>`;
+    ${t.main?`<button type="button" data-track-menu aria-haspopup="menu" aria-label="Track options">${I.more}</button>`:`<button type="button" data-tk="remove" aria-label="Delete track">${I.x}</button>`}</span></div>`;}).join('')}<div class="ed-head-gap"></div>`;
   const mainHead=this.dom.heads.querySelector('.ed-head.main'),cover=this.dom.cover;
-  cover.hidden=!mainHead;
+  cover.hidden=!mainHead||empty;
   if(mainHead){cover.style.top=mainHead.offsetTop+'px';cover.style.height=mainHead.offsetHeight+'px';}
   this.dom.heads.querySelectorAll('.ed-head').forEach(h=>{const id=h.dataset.track,t=this.p.tracks.find(x=>x.id===id);if(!t)return;
    h.querySelector('.ed-head-name').ondblclick=()=>{const n=prompt('Track name',t.name||'');if(n===null)return;this.snapshot();this.setTrackProp(id,{name:n.trim().slice(0,30)||undefined});this.drawTimeline();};
-   h.oncontextmenu=e=>{e.preventDefault();edMenu(e.clientX,e.clientY,[['Rename…','text',()=>h.querySelector('.ed-head-name').ondblclick()],...ED_LABELS.map(([v,l])=>[`<i class="ed-swatch" style="background:${edLabel(v)}"></i>${l}`,'',()=>{this.snapshot();this.setTrackProp(id,{color:v});this.drawTimeline();}]),['No colour','x',()=>{this.snapshot();this.setTrackProp(id,{color:undefined});this.drawTimeline();},!t.color],'-',['Mixer…','sound',()=>edMixer()]]);};
+   const openTrackMenu=(x,y)=>edMenu(x,y,[['Rename…','text',()=>h.querySelector('.ed-head-name').ondblclick()],...ED_LABELS.map(([v,l])=>[`<i class="ed-swatch" style="background:${edLabel(v)}"></i>${l}`,'',()=>{this.snapshot();this.setTrackProp(id,{color:v});this.drawTimeline();}]),['No colour','x',()=>{this.snapshot();this.setTrackProp(id,{color:undefined});this.drawTimeline();},!t.color],'-',['Mixer…','sound',()=>edMixer()]]);
+   h.oncontextmenu=e=>{e.preventDefault();openTrackMenu(e.clientX,e.clientY);};
+   const menu=h.querySelector('[data-track-menu]');if(menu)menu.onclick=()=>{const bounds=menu.getBoundingClientRect();openTrackMenu(bounds.left,bounds.bottom);};
    const rz=h.querySelector('[data-hrz]');rz.onpointerdown=e=>{e.preventDefault();e.stopPropagation();
     if(sc.edFitTracks){sc.edFitTracks=false;this.drawTimeline();}
     const y0=e.clientY,h0=this.laneH(t);this.snapshot();
@@ -389,7 +401,7 @@ Object.assign(Ed,{
  clipHtml(c){
   const m=this.mediaOf(c),w=c.dur*this.zoom,sel=this.sels.has(c.id),kind=this.kindOf(c);
   const linked=c.group?`<b class="ed-linked" title="Grouped">${I.link}</b>`:'';
-  const label=(name,icon='')=>`<span class="ed-clip-label" title="${esc(name)}${c.muted?' (audio muted)':''}${c.positionLocked?' (position locked)':''}">${linked}${c.positionLocked?I.lock:''}${c.muted?I.mute:icon}<span class="ed-clip-name" dir="auto">${esc(name)}</span></span>`;
+  const label=(name,icon='',duration='')=>`<span class="ed-clip-label" title="${esc(name)}${c.muted?' (audio muted)':''}${c.positionLocked?' (position locked)':''}">${linked}${c.positionLocked?I.lock:''}${c.muted?I.mute:icon}<span class="ed-clip-name" dir="auto">${esc(name)}</span>${duration?`<span class="ed-clip-duration">${duration}</span>`:''}</span>`;
   const speed=c.speed&&c.speed!==1?` · ${c.speed}x`:'';
   let inner='';
   if(c.adjustment)inner=label(this.timelineClipName(c),I.layers);
@@ -404,11 +416,11 @@ Object.assign(Ed,{
   else if(m){
    const peaks=m.type==='video'&&!c.detached?m.peaks:null;
    if(m.type==='video'&&!c.detached&&peaks==null)this.loadVideoPeaks(m);
-   const bars=peaks?.some(Boolean)?Array.from({length:Math.max(1,Math.min(160,Math.ceil(w/3)))},(_,i)=>i):[];
+   const bars=peaks?.some(Boolean)?Array.from({length:Math.max(1,Math.min(512,Math.ceil(w/2)))},(_,i)=>i):[];
    const wave=bars.map(i=>{const t=c.start+c.dur*(i+.5)/bars.length,source=this.srcAt(c,t),peak=peaks[Math.min(peaks.length-1,Math.floor(source/(m.dur||1)*peaks.length))]||0;
-    return peak?`<rect x="${i}" y="${50-peak*50}" width=".7" height="${peak*100}"/>`:'';}).join('');
-   const th=m.thumbs||[],n=Math.max(1,Math.ceil(w/56));inner=`<div class="ed-strip">${Array.from({length:n},(_,i)=>{const src=th.length?th[Math.min(th.length-1,Math.floor(((c.in||0)+(i+.5)/n*c.dur*(c.speed||1))/(m.dur||c.dur)*th.length))]:'';return src?`<img src="${src}" alt="" style="filter:${edCssFilter(c.adj||{})}">`:'<i></i>';}).join('')}</div>${wave?`<svg class="ed-video-wave" viewBox="0 0 ${bars.length} 100" preserveAspectRatio="none" aria-hidden="true">${wave}</svg>`:''}
-   ${label(m.name+speed,c.detached?I.mute:'')}`;}
+    return peak?`M${i} ${50-peak*50}h.7v${peak*100}h-.7Z`:'';}).join('');
+   const th=m.thumbs||[],n=Math.max(1,Math.ceil(w/ED_TIMELINE_THUMB_WIDTH));inner=`<div class="ed-strip">${Array.from({length:n},(_,i)=>{const src=th.length?th[Math.min(th.length-1,Math.floor(((c.in||0)+(i+.5)/n*c.dur*(c.speed||1))/(m.dur||c.dur)*th.length))]:'';return src?`<img src="${src}" alt="" style="filter:${edCssFilter(c.adj||{})}">`:'<i></i>';}).join('')}</div>${wave?`<svg class="ed-video-wave" viewBox="0 0 ${bars.length} 100" preserveAspectRatio="none" aria-hidden="true"><path d="${wave}"/></svg>`:''}
+   ${label(m.name+speed,c.detached?I.mute:'',w>=100?edTimecode(c.dur,this.fps()):'')}`;}
   const kts=sel&&c.kf?[...new Set(Object.values(c.kf).flat().filter(x=>x.t>=0&&x.t<=c.dur).map(x=>Math.round(x.t*100)/100))]:[];
   const fi=(c.fadeIn||0)*this.zoom,fo=(c.fadeOut||0)*this.zoom,fades=c.media&&w>40?`${fi?`<i class="ed-fz l" style="width:${fi}px"></i>`:''}${fo?`<i class="ed-fz r" style="width:${fo}px"></i>`:''}<i class="ed-fh" data-fh="in" style="left:${Math.max(10,fi)}px" title="Fade in ${(c.fadeIn||0).toFixed(1)} s: drag"></i><i class="ed-fh" data-fh="out" style="left:${Math.min(w-10,w-fo)}px" title="Fade out ${(c.fadeOut||0).toFixed(1)} s: drag"></i>`:'';
   return `<div class="ed-clip ${kind}${c.nest?' nest':''}${sel?' sel':''}${c.label?' labelled':''}" data-cid="${c.id}" style="left:${c.start*this.zoom}px;width:${w}px;${c.label?`--lc:${edLabel(c.label)}`:''}">${inner}${fades}${kts.map(t=>`<i class="ed-kf" style="left:${t*this.zoom}px"></i>`).join('')}<i class="ed-h l" data-h="l"></i><i class="ed-h r" data-h="r"></i></div>`;

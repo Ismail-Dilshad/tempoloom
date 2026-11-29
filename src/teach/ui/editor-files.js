@@ -44,8 +44,6 @@ Object.assign(Ed,{
   this.p={...project,id};
   this.time=Math.min(this.time,this.end());
   this.after(true,false);this.fit();this.drawLib();
-  const name=this.dom.root?.querySelector('.ed-name');
-  if(name)name.value=this.p.name;
   document.title=this.p.name+' · Tempoloom';
   const snapshot=edSharedSnapshot(this.p);
   await this.flush();
@@ -173,7 +171,7 @@ function edWatchShared(root,localId,status){
   const link=edSharedLink(localId);
   try{
    if(!link){show('');return;}
-   if(conflict){show('Changed elsewhere while you edited ',`<button type="button" class="btn small" data-sync-choice="mine">Keep mine</button> <button type="button" class="btn small" data-sync-choice="theirs">Take the new version</button>`);return;}
+   if(conflict){show('Changed elsewhere while you edited ',`<button type="button" class="pop-item" role="menuitem" data-sync-choice="mine">Keep mine</button> <button type="button" class="pop-item" role="menuitem" data-sync-choice="theirs">Take the new version</button>`);return;}
    if(!ready())return;
    const before=edSharedSnapshot(Ed.p);
    if(before!==compiledSnapshot){compiledSnapshot=before;compiledHash=await edSharedHash(before);}

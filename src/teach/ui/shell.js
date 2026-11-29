@@ -1,6 +1,6 @@
 'use strict';
 // The shell's shared parts: icons, the right panel, menus, the picker and command overlays, the
-// bell (in the sidebar footer) and the keyboard. Screens use these instead of drawing their own.
+// and the keyboard. Screens use these instead of drawing their own.
 Object.assign(I,{
  spark:ICON('<path d="M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path d="M19 15l.800 2.200L22 18l-2.200.800L19 21l-.800-2.200L16 18l2.200-.800z"/>'),
  palette:ICON('<path d="M12 3a9 9 0 1 0 0 18c1 0 1.700-.800 1.700-1.700 0-.500-.200-.900-.500-1.200-.300-.300-.500-.700-.500-1.200 0-.900.800-1.700 1.700-1.700H16a5 5 0 0 0 5-5c0-4-4-7.200-9-7.200z"/><circle cx="7.500" cy="11.500" r="1"/><circle cx="10.500" cy="7.500" r="1"/><circle cx="15.500" cy="7.500" r="1"/>'),
@@ -10,7 +10,6 @@ Object.assign(I,{
  brain:ICON('<path d="M9.500 4A2.500 2.500 0 0 0 7 6.500v.200A3 3 0 0 0 4.500 12 3 3 0 0 0 7 17.300V18a2.500 2.500 0 0 0 5 0V5.500A1.500 1.500 0 0 0 10.500 4z"/><path d="M14.500 4A2.500 2.500 0 0 1 17 6.500v.200A3 3 0 0 1 19.500 12 3 3 0 0 1 17 17.300V18a2.500 2.500 0 0 1-5 0"/>'),
  trash:ICON('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
  collapse:ICON('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/>'),
- bell:ICON('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>'),
  help:ICON('<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .800-1 1.500V14M12 17h.01"/>'),
  more:ICON('<circle cx="12" cy="5" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="12" cy="19" r="1.200"/>'),
  filter:ICON('<path d="M4 6h16M7 12h10M10 18h4"/>'),
@@ -46,32 +45,40 @@ I.gear=I.gear||ICON('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2
 // ---------- the right panel: one at a time ----------
 const Panel={
  id:null,onclose:null,stack:[],
- /** Opens a panel: {id, title, sub, body (html), foot (html), back (a function that reopens the previous one), onclose}. */
+ /** Opens a panel. Pass host to place it inside the current view. */
  open(o){
-  const el=$('#panel'),wasOpen=!!this.id;
+  const el=$('#panel'),app=$('#app'),wasOpen=!!this.id,host=o.host||app;
   this.exit?.cancel();
   this.exit=null;
   el.inert=false;
   if(!wasOpen)this.opener=document.activeElement;
   if(this.id&&this.id!==o.id&&this.onclose)this.onclose();
   Dock.restore();
+  if(el.parentElement!==host)host.append(el);
+  el.toggleAttribute('data-embedded',!!o.host);
   this.id=o.id;this.onclose=o.onclose||null;
   el.innerHTML=`<header class="panel-head">${o.back?`<button class="iconbtn sm" aria-label="Back" onclick="Panel.back()">${I.back}</button>`:''}<h2 id="panel-title" dir="auto">${esc(o.title)}</h2>${o.headActions||''}<button class="iconbtn sm" aria-label="Close the panel" onclick="Panel.close()">${I.x}</button></header>
    ${o.sub?`<p class="panel-sub">${esc(o.sub)}</p>`:''}${o.tabs||''}<div class="panel-body" id="panel-body">${o.body||''}</div>${o.dock?`<div class="panel-dock">${o.dock}</div>`:''}${o.foot?`<footer class="panel-foot">${o.foot}</footer>`:''}`;
   this.backFn=o.back||null;
   // Edit prompt, Instructions and Settings are one kind of drawer: on a wide screen it sits beside
   // the page (no shade over it); on a narrower one it slides over the page.
-  const docked=['prompt-editor','rules','brief-settings','learn-setup','add-rule','taste-profile','ai-drawer'].includes(o.id)||o.id.startsWith('tool-');
+  const docked=!o.host&&(['prompt-editor','rules','brief-settings'].includes(o.id)||o.id.startsWith('tool-'));
   el.toggleAttribute('data-docked',docked);
   // Instructions and Settings leave the page's prompt box in place: it makes room as the drawer comes in.
-  $('#app').toggleAttribute('data-drawer-open',docked);
-  if(!$('.drawer-shade')){
-   const shade=document.createElement('div');
-   shade.className='drawer-shade';
-   shade.onclick=()=>Panel.close();
-   el.before(shade);
+  app.toggleAttribute('data-drawer-open',docked);
+  let shade=$('.drawer-shade');
+  if(o.host){
+   shade?.remove();
+   el.getAnimations().forEach(animation=>animation.cancel());
+  }else{
+   if(!shade){
+    shade=document.createElement('div');
+    shade.className='drawer-shade';
+    shade.onclick=()=>Panel.close();
+    el.before(shade);
+   }
+   shade.classList.toggle('docked-shade',docked);
   }
-  $('.drawer-shade').classList.toggle('docked-shade',docked);
 
   if(o.dockNode){
    $('.prompt-drawer-host',el).append(o.dockNode);
@@ -79,7 +86,7 @@ const Panel={
    if(ex){ex.setAttribute('aria-expanded','true');ex.setAttribute('aria-label','Shrink prompt');ex.innerHTML=I.shrink||I.expand;}
   }
   el.hidden=false;
-  if(!wasOpen)this.motion(el,false);
+  if(!wasOpen&&!o.host)this.motion(el,false);
   if(o.focus!==false)requestAnimationFrame(()=>(el.querySelector('[autofocus],textarea,input,button.primary')||el.querySelector('.panel-head button'))?.focus?.({preventScroll:true}));
   document.dispatchEvent(new CustomEvent('panel',{detail:this.id}));
   return el;
@@ -99,15 +106,16 @@ const Panel={
   return el.animate(closing?frames.reverse():frames,timing);
  },
  close(silent){
-  const el=$('#panel');
+  const el=$('#panel'),app=$('#app');
   if(el.hidden||(!this.id&&!silent))return;
-  const f=this.onclose,was=this.id,opener=this.opener;
+  const f=this.onclose,was=this.id,opener=this.opener,embedded=el.hasAttribute('data-embedded');
   this.onclose=null;this.id=null;this.opener=null;
   el.inert=true;
-  $('#app').removeAttribute('data-drawer-open');// the prompt box glides back as the drawer leaves
+  app.removeAttribute('data-drawer-open');// the prompt box glides back as the drawer leaves
   const finish=()=>{
    Dock.restore(!silent&&was==='prompt-editor');
    el.hidden=true;el.innerHTML='';
+   if(embedded){el.removeAttribute('data-embedded');app.append(el);}
    $('.drawer-shade')?.remove();
    el.getAnimations().forEach(animation=>animation.cancel());
    this.exit=null;
@@ -115,7 +123,7 @@ const Panel={
   };
   if(silent)finish();
   else{
-   const exit=this.exit=this.motion(el,true);
+   const exit=this.exit=embedded?null:this.motion(el,true);
    // A background tab does not run animations: finish anyway a moment after the exit should end.
    if(exit)Promise.race([exit.finished,new Promise(r=>setTimeout(r,450))]).then(()=>{if(this.exit===exit)finish();},()=>{});
    else finish();
@@ -133,7 +141,7 @@ const Pop={
  open(anchor,html,o={}){
   if(this.anchor===anchor){this.close(true);return null;}
   this.close();
-  const el=document.createElement('div');el.className='pop dropdown-surface';el.setAttribute('role',o.role||'menu');if(o.label)el.setAttribute('aria-label',o.label);
+  const el=document.createElement('div');el.className='pop dropdown-surface';if(o.className)el.classList.add(o.className);el.setAttribute('role',o.role||'menu');if(o.label)el.setAttribute('aria-label',o.label);
   el.innerHTML=html;$('#pop-slot').append(el);this.el=el;this.anchor=anchor;anchor.setAttribute('aria-expanded','true');
   const r=anchor.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight,below=innerHeight-r.bottom-8,up=o.up||below<h&&r.top>below;
   const left=o.align==='end'?r.right-w:r.left;
@@ -206,10 +214,9 @@ const Cmd={
   const go=(label,href,icon,group,about)=>({label,icon,group,about,run:()=>{location.hash=href;}});
   const out=[];
   out.push({label:'Make a new video',icon:'spark',group:'Actions',run:()=>Dock.focus()});
-  out.push({label:'Feed the brain',icon:'add',group:'Actions',run:()=>{location.hash='#/brain';setTimeout(()=>Dock.focus(),150);}});
+  out.push({label:'Feed the brain',icon:'add',group:'Actions',run:()=>FeedVideo.open()});
   for(const p of PLACES)if(p!=='-')out.push(go(p.label,'#/'+p.id,p.icon,'Go to'));
   for(const [place,tabs] of Object.entries(TABS))for(const [path,l] of tabs)if(path.includes('/'))out.push(go(l,'#/'+path,PLACES.find(p=>p.id===place)?.icon||'gear','Go to',PLACES.find(p=>p.id===place)?.label||'Settings'));
-  out.push(go('Trash','#/trash','trash','Go to'));
   out.push({label:$('#app').dataset.rail==='collapsed'?'Expand the rail':'Collapse the rail',icon:'collapse',group:'Navigation',run:()=>App.collapse()});
   return out;
  },
@@ -280,32 +287,9 @@ function startTabFills(){
  sync();
 }
 
-// ---------- the shell: the bell, help, keyboard ----------
+// ---------- the shell: help and keyboard ----------
 const Shell={
  busy(){return !!(Pop.el||Overlay.el||$('#panel').contains(document.activeElement)&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));},
- icons(h){
-  const waiting=h.you.length;
-  // The bell sits in the sidebar's footer: a count beside it, or a dot on it when the sidebar is narrow.
-  const bell=$('#rail-bell');
-  if(!bell)return;
-  const n=bell.querySelector('.n'),dot=bell.querySelector('.dot');
-  const label=waiting?`Notifications: ${waiting} waiting for you`:'Notifications';
-  bell.setAttribute('aria-label',label);
-  if($('#app').dataset.rail==='collapsed'&&!matchMedia('(max-width:767px)').matches)bell.dataset.tooltip=label;else delete bell.dataset.tooltip;
-  n.hidden=dot.hidden=!waiting;
-  if(n.textContent!==String(waiting))n.textContent=dot.textContent=String(waiting);
- },
- bell(btn){
-  const you=App.home?.you||[];
-  Pop.open(btn,`<div class="notif">
-   <div class="notif-head"><b>Notifications</b>${you.length?`<span>${you.length}</span>`:''}</div>
-   ${you.length?`<div class="notif-list">${you.map(j=>`<a class="notif-item" href="#/projects/${encodeURIComponent(j.job)}" data-close>
-     <span class="notif-icon" aria-hidden="true">${I.film}</span>
-     <span class="notif-text"><b dir="auto">${esc(j.title)}</b><small>Waiting for your approval</small></span>
-     <span class="notif-go" aria-hidden="true">${I.chevron}</span></a>`).join('')}</div>`
-    :`<div class="notif-empty"><span class="notif-icon" aria-hidden="true">${I.bell}</span><b>You're all caught up</b></div>`}
-  </div>`,{align:'end',label:'Notifications'});
- },
  whatsNew(){
   const h=App.home||{};
   const v=h.version||'10.5.0';
@@ -346,7 +330,7 @@ const Shell={
    const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
    // Ctrl+K: on Create it goes to the search at the top (again from the search: the command menu).
    if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();
-    if(e.target.id!=='create-search'&&typeof CreateFind!=='undefined'&&(App.route==='create'?CreateFind:onFeed()?LearnFind:null)?.focus())return;
+    if(e.target.id!=='create-search'&&typeof CreateFind!=='undefined'&&(App.route==='create'?CreateFind:null)?.focus())return;
     Cmd.open();return;}
    if(e.key==='Escape'){
     if(Controls.open||$('#modal').innerHTML)return;
@@ -381,7 +365,7 @@ const Shell={
     }
    }
    if(e.key==='g'){g=Date.now();return;}
-   if(Date.now()-g<900){const to={c:'editor',e:'editor',p:'editor',b:'brain',f:'brain'}[e.key];if(to){e.preventDefault();location.hash='#/'+to;}g=0;}
+   if(Date.now()-g<900){const to={c:'editor',e:'editor',p:'editor'}[e.key];if(to){e.preventDefault();location.hash='#/'+to;}g=0;}
   });
  },
 };
@@ -437,8 +421,7 @@ const Dock={
  },
  mount(route,arg){
   // The Editor's project list has no prompt box: prompting happens inside a project (the editor's AI tab).
-  // Brain has no prompt box: Feed the brain opens a window.
-  const want=route==='studio/videos'&&arg?'change':null;
+    const want=route==='studio/videos'&&arg?'change':null;
   const slot=$('#dock-slot');
   if(!want){slot.innerHTML='';this.el=null;this.mode=null;positionToasts();return;}
   const keep=this.mode===want&&this.el&&this.el.isConnected&&this.arg===arg;
@@ -449,7 +432,6 @@ const Dock={
   positionToasts();
  },
  focus(){if(App.route==='editor'&&App.arg&&typeof edAiFocus==='function')return edAiFocus();
-  if(onFeed())return FeedModal.open();// on Brain: the Feed the brain window
   if(!(App.route==='studio/videos'&&App.arg)){Ed.load().then(()=>App.go('editor',Ed.create()));return;}this.el?.querySelector('textarea')?.focus();},
 };
 /** Grows a textarea with its text, up to the stylesheet's limit. */

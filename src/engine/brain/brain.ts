@@ -108,7 +108,7 @@ const STOP=new Set(['the','and','for','with','that','this','are','was','you','yo
 export function recall(brief:string,{domain,limit=15,includeTrial=true}:{domain?:Domain;limit?:number;includeTrial?:boolean}={}){
  const d=db();
  const always=(d.prepare("select * from knowledge where kind in ('rule','preference','avoid') and status in ('proven','approved')").all() as Record<string,unknown>[]).map(toKnowledge)
-  .filter(k=>!domain||k.domain===domain||k.domain==='both');
+  .filter(k=>!k.tags.includes('reference-lesson')&&(!domain||k.domain===domain||k.domain==='both'));
  const q=ftsQuery(brief);
  const matched=q?(d.prepare(`select k.*,bm25(knowledge_fts,0,3,1,2) score from knowledge_fts f join knowledge k on k.id=f.id where knowledge_fts match ? and k.status not in ('rejected','retired') order by score limit 120`).all(q) as (Record<string,unknown>&{score:number})[]):[];
  const briefWords=new Set(brief.toLowerCase().normalize('NFKC').split(/[^\p{L}\p{N}:]+/u).filter(Boolean).flatMap(w=>[w,w.replace(/s$/,'')]));

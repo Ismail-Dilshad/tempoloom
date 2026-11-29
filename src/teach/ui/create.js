@@ -13,7 +13,7 @@ const FILE_KINDS=[
  {id:'logo',label:'Logo',icon:'logo',accept:'.png,.svg,.jpg,.jpeg,.webp',multiple:false,modes:['motion','edit']},
  {id:'asset',label:'Other files',icon:'folder',accept:'.png,.svg,.jpg,.jpeg,.webp,.mp4,.mov,.webm,.mp3,.wav,.m4a,.pdf,.txt,.md',multiple:true,modes:['motion','edit']}];
 
-// ---------- project cards, shared with Projects and Trash ----------
+// ---------- project cards, used in the project list ----------
 const jobThumb=j=>{
  for(let i=j.tasks?.length-1;i>=0;i--){const t=j.tasks[i];if(t.gate||!t.show)continue;const img=t.show.find(s=>s.type==='image');if(img)return `<img loading="lazy" alt="" src="${withKey(`/studio-file/job/${j.job}/${t.index}/show-${img.k}`)}">`;
   const vid=t.show.find(s=>s.type==='video');if(vid)return `<video muted preload="metadata" playsinline src="${withKey(`/studio-file/job/${j.job}/${t.index}/show-${vid.k}`)}#t=0.5" aria-hidden="true"></video>`;}
@@ -33,11 +33,8 @@ function projectCard(j,o={}){
 }
 window.projectMenu=(btn,job)=>{
  const j=Studio.S?.jobs.find(x=>x.job===job);if(!j)return;
- Pop.open(btn,j.archived?`<button class="pop-item" data-close onclick="archiveJob('${esc(job)}',false)">${I.restore}<span>Restore</span></button>
-   <button class="pop-item danger" data-close onclick="deleteStudioJob('${esc(job)}')">${I.trash}<span>Delete forever</span></button>`
-  :`<a class="pop-item" href="#/projects/${encodeURIComponent(job)}">${I.film}<span>Open</span></a>
-   <button class="pop-item" data-close onclick="tellStudio('${esc(job)}')">${I.rules}<span>Tell the studio something</span></button>
-   <hr><button class="pop-item danger" data-close onclick="archiveJob('${esc(job)}',true)">${I.trash}<span>Move to trash</span></button>`,{align:'end',label:'Project'});
+ Pop.open(btn,`<a class="pop-item" href="#/projects/${encodeURIComponent(job)}">${I.film}<span>Open</span></a>
+   <button class="pop-item" data-close onclick="tellStudio('${esc(job)}')">${I.rules}<span>Tell the studio something</span></button>`,{align:'end',label:'Project'});
 };
 
 // ---------- the Create screen ----------
@@ -51,10 +48,10 @@ App.register('create',{
   const S=this.data||{},edits=typeof Ed!=='undefined'&&Ed.ready?Ed.list():[];
   const fromAgents=Ed.ready?edUnlinkedShared(S.shared):[];
   const cards=[...edits.map(edProjectCard),...fromAgents.map(edSharedCard)];
-  el.innerHTML=`<header class="trash-bar editor-head no-head"><h1>Projects${cards.length?` <span>${cards.length}</span>`:''}</h1>
+  el.innerHTML=`<header class="project-list-bar editor-head no-head"><h1>Projects${cards.length?` <span>${cards.length}</span>`:''}</h1>
    ${cards.length?`<button type="button" class="btn small primary" data-new>${I.add} New project</button>`:''}</header>
    ${cards.length?`<section class="no-head create-section" aria-label="Your projects"><div class="card-grid upload-grid create-uploads">${cards.join('')}</div></section>`
-   :`<div class="no-head trash-empty editor-empty"><span class="trash-empty-icon" aria-hidden="true">${I.cut}</span><h2>No projects yet</h2>
+   :`<div class="no-head history-empty editor-empty"><span class="history-empty-icon" aria-hidden="true">${I.cut}</span><h2>No projects yet</h2>
    <p class="muted">Start a project, then add footage or ask the AI to make something.</p>
    <button type="button" class="btn primary" data-new>${I.add} New project</button></div>`}`;
   edWireProjectActions(el,()=>App.show(false));edWireProjectCards(el,()=>App.show(false));
@@ -115,10 +112,6 @@ const CreateFind={
  },
  focus(){const i=$('#create-search');if(!i)return false;i.focus();i.select();return true;}
 };
-// Learn uses the same search and filter over what the studio learned from (teach.js draws it).
-const LearnFind={__proto__:CreateFind,q:'',searchLabel:'Search what the studio learned from',
- get KINDS(){return [['all','All'],['good','Good examples'],['bad','Bad examples'],...(Teach.S?.groups||[]).map(g=>[g.id,g.label]),['waiting','Not studied yet']];},
- get kind(){return store.get('learn-filter','all');},set kind(v){store.set('learn-filter',v);}};
 /** Lets the search find a card by words that are not on it (a project's kind and state). */
 const findable=(html,text)=>html.replace(/^<(\w+) /,`<$1 data-find="${esc(text)}" `);
 
@@ -275,18 +268,18 @@ window.madePictureMenu=(btn,job)=>{
  const menu=Pop.open(btn,`<a class="pop-item" role="menuitem" href="#/projects/${encodeURIComponent(job)}">${I.film}<span>Open project</span></a>`,{align:'end',label:'Picture options'});
  menu?.querySelector('a')?.addEventListener('click',()=>Pop.close(true));
 };
-function uploadPreview(file,request,trashed=false){
+function uploadPreview(file,request){
  const kind=FILE_KINDS.find(k=>k.id===file.kind);
  const image=/\.(png|jpe?g|webp|svg)$/i.test(file.name),video=/\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(file.name);
- const url=withKey(`/studio-file/upload/${encodeURIComponent(request)}/${trashed?'trash':file.kind}/${encodeURIComponent(trashed?file.trashId:file.name)}`);
+ const url=withKey(`/studio-file/upload/${encodeURIComponent(request)}/${file.kind}/${encodeURIComponent(file.name)}`);
  return `${I[image?'image':video?'film':kind?.icon||'folder']}${image||video?`<img class="upload-preview" loading="lazy" alt="" src="${esc(url)}">`:''}`;
 }
-function uploadCard(file,request,trashed=false){
- return `<article class="upload-card" data-request="${esc(request)}" data-kind="${esc(file.kind)}" data-name="${esc(file.name)}" data-trash-id="${esc(file.trashId||'')}">
-  ${uploadPreview(file,request,trashed)}
-  ${trashed?'':`<button type="button" class="upload-select" aria-pressed="${!file.detached}" aria-label="${file.detached?'Add':'Remove'} ${esc(file.name)} ${file.detached?'to':'from'} prompt"><span aria-hidden="true">${file.detached?I.add:I.check}</span></button>`}
+function uploadCard(file,request){
+ return `<article class="upload-card" data-request="${esc(request)}" data-kind="${esc(file.kind)}" data-name="${esc(file.name)}">
+  ${uploadPreview(file,request)}
+  <button type="button" class="upload-select" aria-pressed="${!file.detached}" aria-label="${file.detached?'Add':'Remove'} ${esc(file.name)} ${file.detached?'to':'from'} prompt"><span aria-hidden="true">${file.detached?I.add:I.check}</span></button>
   <span class="upload-name" dir="auto">${esc(file.name)}</span>
-  <button type="button" class="iconbtn sm upload-action" ${trashed?'data-upload-restore':'data-upload-menu aria-haspopup="menu" aria-expanded="false"'} aria-label="${trashed?'Restore':'More options for'} ${esc(file.name)}">${trashed?I.restore:I.more}</button></article>`;
+  <button type="button" class="iconbtn sm upload-action" data-upload-menu aria-haspopup="menu" aria-expanded="false" aria-label="More options for ${esc(file.name)}">${I.more}</button></article>`;
 }
 function wireUploadPreviews(root){
  root.querySelectorAll('.upload-preview').forEach(img=>{
@@ -332,8 +325,6 @@ function wireUploadCards(root){
     };
    }
   }
-  const restore=$('[data-upload-restore]',card);
-  if(restore)restore.onclick=()=>restoreUpload(restore,card.dataset);
  });
 }
 // ---------- drag a card onto the prompt to add it ----------
@@ -384,9 +375,9 @@ function findUploadTile(file){
 function uploadMenu(button,file){
  if(Pop.anchor===button){Pop.close(true);return;}
  const menu=Pop.open(button,`<button type="button" class="pop-item" role="menuitem" data-rename>${I.rules}<span>Rename</span></button>
- <button type="button" class="pop-item danger" role="menuitem" data-trash>${I.trash}<span>Move to Trash</span></button>`,{align:'end',label:'File options'});
+ <button type="button" class="pop-item danger" role="menuitem" data-detach>${I.x}<span>Remove from prompt</span></button>`,{align:'end',label:'File options'});
  $('[data-rename]',menu).onclick=()=>{Pop.close(true);renameUpload(button,file);};
- $('[data-trash]',menu).onclick=()=>{Pop.close(true);changeUpload(file,'trash').catch(e=>toast(e.message,true));};
+ $('[data-detach]',menu).onclick=()=>{Pop.close(true);changeUpload(file,'attach',{attached:false}).catch(e=>toast(e.message,true));};
 }
 function renameUpload(button,file){
  const ext=file.name.slice(file.name.lastIndexOf('.'));
@@ -399,11 +390,10 @@ function renameUpload(button,file){
 async function changeUpload(file,action,details={}){
  const draft=Studio.N;
  if(Studio.busy||Studio.sending||draft.id!==file.request)throw new Error('Wait for the current file operation to finish.');
- Studio.busy={kind:file.kind,text:{trash:'Moving to Trash',rename:'Renaming file',attach:'Updating prompt'}[action]};
+ Studio.busy={kind:file.kind,text:{rename:'Renaming file',attach:'Updating prompt'}[action]};
  try{
   const r=await api(`/api/studio/requests/${draft.id}/files`,{method:'PATCH',body:JSON.stringify({action,kind:file.kind,name:file.name,...details})});
   if(draft===Studio.N){draft.files=r.files;Studio.save();}
-  if(action==='trash')toast('Moved to Trash');
  }finally{Studio.busy=null;}
  if(action==='attach')await settle();
  if(App.route==='create')App.show(false);
@@ -437,8 +427,7 @@ async function setPromptFiles(changes){
 function wireMarquee(view){
  if(view.marqueeWired)return;view.marqueeWired=true;
  view.addEventListener('pointerdown',e=>{
-  const learn=onFeed();
-  if(e.button!==0||!(App.route==='create'||learn)||Studio.busy||Studio.sending)return;
+  if(e.button!==0||App.route!=='create'||Studio.busy||Studio.sending)return;
   const grid=view.querySelector('[data-uploads]');if(!grid)return;// only your uploads can be selected
   if(e.target.closest('.upload-card,button,a,input,textarea,select,label,.dock,.pop,[contenteditable]'))return;
   const cards=[...grid.querySelectorAll('.upload-card')].filter(c=>c.querySelector('.upload-select'));if(!cards.length)return;
@@ -461,7 +450,6 @@ function wireMarquee(view){
    box.remove();document.body.classList.remove('marquee-on');
    const changed=cards.filter(c=>want(c)!==was.get(c));
    for(const c of cards){c.removeAttribute('data-marquee');if(changed.includes(c))showSelected(c,want(c));}
-   if(learn){Learn.pick(changed.map(c=>c.dataset.taught),null,changed.map(c=>want(c)));return;}
    // Uploads change together; something the studio made is added (or taken out) one by one.
    const looks=changed.filter(c=>c.dataset.look),libs=changed.filter(c=>c.dataset.lib),made=changed.filter(c=>c.dataset.madeName),files=changed.filter(c=>!c.dataset.look&&!c.dataset.lib&&!c.dataset.madeName);
    if(looks.length){const picks=lookPicks().filter(n=>!looks.some(c=>c.dataset.look===n&&!want(c)));setLooks([...picks,...looks.filter(want).map(c=>c.dataset.look)]);}
@@ -470,18 +458,6 @@ function wireMarquee(view){
   view.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
   e.preventDefault();
  });
-}
-async function restoreUpload(button,file){
- if(Studio.busy||Studio.sending)return;
- button.disabled=true;
- Studio.busy={kind:file.kind,text:'Restoring file'};
- try{
-  const draft=Studio.N,destination=await ensureRequest();
-  const r=await api(`/api/studio/requests/${file.request}/trashed-files/${file.trashId}`,{method:'POST',body:JSON.stringify({destination})});
-  if(draft===Studio.N){draft.files=r.files;Studio.save();}
-  toast('Restored to Create');
- }catch(e){toast(e.message,true);}
- finally{Studio.busy=null;button.disabled=false;await App.refresh(true);}
 }
 function queuedCard(r){
  return `<div class="pcard-wrap" style="position:relative"><div class="pcard"><span class="thumb">${I[r.input?.mode==='edit'?'film':r.input?.mode==='art'?'brush':'spark']}<span class="badge">Sent, not started</span></span>
@@ -601,7 +577,7 @@ Dock.kinds.create={
   const looksKey=lookPicks().join('|');
   if(files.uploads!==N.files||files.looks!==looksKey){
    files.uploads=N.files;files.looks=looksKey;
-   const attached=N.files.filter(file=>!file.detached),looks=lookPicks().map(name=>(Studio.S?.looks||[]).find(l=>l.name===name)||{name,title:(Studio.S?.taught||[]).find(v=>v.id===name)?.title});
+   const attached=N.files.filter(file=>!file.detached),looks=lookPicks().map(name=>(Studio.S?.looks||[]).find(l=>l.name===name)||{name});
    files.innerHTML=attached.map(file=>dockAttachment(file,N.id)).join('')+looks.map(lookChip).join('');files.hidden=!attached.length&&!looks.length;
    wireUploadPreviews(files);
   }
@@ -622,33 +598,13 @@ function lookCover(l){
  const c=l.colors||{},bg=hsl(c.bgHue,c.bgSat,Math.min(.85,Math.max(.12,c.light??.3))),accent=hsl(c.accentHue??c.bgHue,.7,.55),light=(c.light??.3)>.6;
  return `<div class="taught-cover look-cover ${light?'light':''}" style="background:radial-gradient(120% 90% at 80% 10%,${accent},transparent 60%),${bg}" aria-hidden="true"><span class="look-cover-tag">${I.palette} Look</span><b dir="auto">${esc(l.name)}</b></div>`;
 }
-const styleIds=()=>[...(Studio.S?.looks||[]).map(l=>l.name),...(Studio.S?.taught||[]).map(v=>v.id)];
+const styleIds=()=>(Studio.S?.looks||[]).map(l=>l.name);
 const lookPicks=()=>{const N=Studio.N,ids=styleIds();const list=N.useMix&&N.mixA&&N.mixB?[N.mixA,N.mixB]:N.look?[N.look]:N.like?[N.like]:[];return list.filter(n=>ids.includes(n));};
-const isTaught=id=>(Studio.S?.taught||[]).some(v=>v.id===id);
-/** A video you taught, as a style: the same card as a look, in its own colours. */
-function taughtStyleCard(v){
- const on=lookPicks().includes(v.id),pal=(v.palette||[]).filter(h=>/^#[0-9a-f]{3,8}$/i.test(h)),bg=pal[0]||'var(--surface-3)',mid=pal[1]||bg,end=pal[3]||pal[2]||mid;
- const lum=h=>{if(!/^#/.test(h))return 0;h=h.slice(1);if(h.length<6)h=h.split('').map(c=>c+c).join('');const [r,g,b]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);return .2126*r+.7152*g+.0722*b;},light=lum(end)>.55;
- return `<article class="upload-card output-card look-card" data-group="looks" data-look="${esc(v.id)}" data-name="${esc(v.title)}" data-find="${esc(`${v.title} taught style`)}">
-  ${I.lesson}<div class="taught-cover look-cover ${light?'light':''}" style="background:linear-gradient(150deg,${bg},${mid} 55%,${end})" aria-hidden="true"><span class="look-cover-tag">${I.lesson} Taught</span><b dir="auto">${esc(v.title)}</b></div>
-  <button type="button" class="upload-select" aria-pressed="${on}" aria-label="${on?'Stop using':'Use'} the style of ${esc(v.title)}"><span aria-hidden="true">${on?I.check:I.add}</span></button>
-  <span class="upload-name" dir="auto">${esc(v.title)}</span>
-  <button type="button" class="iconbtn sm upload-action" aria-haspopup="menu" aria-expanded="false" aria-label="More options for ${esc(v.title)}" onclick="lookMenu(this,'${esc(v.id)}')">${I.more}</button></article>`;
-}
-function lookCard(l){
- const on=lookPicks().includes(l.name);
- return `<article class="upload-card output-card look-card" data-group="looks" data-look="${esc(l.name)}" data-name="${esc(l.name)}" data-find="${esc(`${l.name} ${l.summary||''} look style`)}">
-  ${I.palette}${lookCover(l)}
-  <button type="button" class="upload-select" aria-pressed="${on}" aria-label="${on?'Stop using':'Use'} the look ${esc(l.name)}"><span aria-hidden="true">${on?I.check:I.add}</span></button>
-  <span class="upload-name" dir="auto">${esc(l.name)}</span>
-  <button type="button" class="iconbtn sm upload-action" aria-haspopup="menu" aria-expanded="false" aria-label="More options for ${esc(l.name)}" onclick="lookMenu(this,'${esc(l.name)}')">${I.more}</button></article>`;
-}
-const taughtSwatch=id=>{const pal=((Studio.S?.taught||[]).find(v=>v.id===id)?.palette||[]).filter(h=>/^#[0-9a-f]{3,8}$/i.test(h));return pal.length?`<div class="taught-cover look-cover" style="background:linear-gradient(150deg,${pal.join(',')})" aria-hidden="true"></div>`:I.lesson;};
-const lookChip=l=>`<span class="dock-attachment look-chip" title="Style: ${esc(l.title||l.name)}">${l.colors?lookCover(l):l.title?taughtSwatch(l.name):I.palette}<button type="button" class="iconbtn sm" aria-label="Stop using the style ${esc(l.title||l.name)}" onclick="toggleLook('${esc(l.name)}')">${I.x}</button></span>`;
+const lookChip=l=>`<span class="dock-attachment look-chip" title="Style: ${esc(l.title||l.name)}">${l.colors?lookCover(l):I.palette}<button type="button" class="iconbtn sm" aria-label="Stop using the style ${esc(l.title||l.name)}" onclick="toggleLook('${esc(l.name)}')">${I.x}</button></span>`;
 /** Sets the looks for the next video: none, one, or two (blended). Picking a third drops the oldest. */
 function setLooks(list){
  const N=Studio.N;list=[...new Set(list)].slice(-2);
- const one=list.length===1?list[0]:'';N.look=one&&!isTaught(one)?one:'';N.like=one&&isTaught(one)?one:'';N.useMix=list.length===2;
+ const one=list.length===1?list[0]:'';N.look=one;N.like='';N.useMix=list.length===2;
  if(list.length===2){N.mixA=list[0];N.mixB=list[1];N.mixWeight=N.mixWeight??50;}
  if(list.length){N.same=false;if(N.mode!=='motion')N.mode='motion';}
  Studio.save();dockRefresh();
@@ -657,43 +613,13 @@ function setLooks(list){
 }
 window.toggleLook=name=>{const l=lookPicks();setLooks(l.includes(name)?l.filter(x=>x!==name):[...l,name]);};
 function wireLookCards(root){root.querySelectorAll('.look-card').forEach(card=>{
- const b=$('.upload-select',card),id=card.dataset.look;b.onclick=()=>toggleLook(id);
- // A video you taught opens on its own page with a double click.
- if(isTaught(id))b.ondblclick=e=>{e.preventDefault();location.hash='#/brain/feed/'+encodeURIComponent(id);};
+ const b=$('.upload-select',card);b.onclick=()=>toggleLook(card.dataset.look);
 });}
 window.lookMenu=(btn,name)=>{
- const on=lookPicks().includes(name),taught=(Studio.S?.taught||[]).find(v=>v.id===name);
- const item=(key,icon,label,cls='')=>`<button type="button" class="pop-item ${cls}" role="menuitem" data-${key}>${I[icon]}<span>${label}</span></button>`;
- const menu=Pop.open(btn,item('toggle',on?'x':'check',on?'Stop using it':'Use for the next video')
-  +(taught?`<a class="pop-item" role="menuitem" href="#/brain/feed/${encodeURIComponent(name)}" data-close>${I.play}<span>Open</span></a>${item('rename','text','Rename')}${item('names','spark','Better name')}<hr>${item('remove','trash','Remove','danger')}`:''),
-  {align:'end',label:taught?'Taught video options':'Look options'});
- if(!menu)return;
- const on_=(key,fn)=>menu.querySelector(`[data-${key}]`)?.addEventListener('click',()=>{Pop.close(true);fn();});
- on_('toggle',()=>toggleLook(name));
- if(!taught)return;
- on_('rename',()=>renamePop(btn,{value:taught.title,label:'Video name',save:async title=>{await api('/api/videos/'+name,{method:'PATCH',body:JSON.stringify({title})});await App.refresh(true);}}));
- on_('names',()=>taughtBetterName(taught));
- on_('remove',()=>taughtRemove(btn,taught));
+ const on=lookPicks().includes(name);
+ const menu=Pop.open(btn,`<button type="button" class="pop-item" role="menuitem" data-toggle>${on?I.x:I.check}<span>${on?'Stop using it':'Use for the next video'}</span></button>`,{align:'end',label:'Look options'});
+ menu?.querySelector('[data-toggle]').addEventListener('click',()=>{Pop.close(true);toggleLook(name);});
 };
-/** Better name for a taught video: the page's model writes it, or the job is copied for your agent. */
-async function taughtBetterName(v){
- try{const r=await api('/api/videos/names',{method:'POST',body:JSON.stringify({ids:[v.id]})});
-  if(r.by==='agent'){await copyText(`Give this taught video a better name: 2 to 6 plain words that say what it teaches or how it looks (read it with: pnpm tempoloom teach show ${v.id}). Rename it with: pnpm tempoloom teach rename ${v.id} "New name"\n- ${v.id}: ${v.title}`);toast('Copied for your agent. Paste it in your terminal agent to rename it.');}
-  else toast('Renamed');}
- catch(e){toast(e.message,true);}finally{App.refresh(true);}
-}
-/** Remove a taught video: keep its lessons in the Brain, or forget them with it. */
-function taughtRemove(anchor,v){
- const menu=Pop.open(anchor,`<div class="pop-head">Remove this video</div>
-  <button type="button" class="pop-item" role="menuitem" data-keep>${I.brain}<span>Keep its rules<small>They stay in the Brain and keep shaping new videos</small></span></button>
-  <button type="button" class="pop-item danger" role="menuitem" data-forget>${I.trash}<span>Forget its rules too<small>Rules from no other source go with it</small></span></button>`,{align:'end',label:'Remove'});
- const run=async keep=>{Pop.close();
-  if(!keep&&!await ask('Forget this video?','It leaves Studio and Learn, with any rules only it taught that were never applied. Undo is in History.','Forget',true,{file:{name:v.title}}))return;
-  try{await api('/api/videos/'+v.id+(keep?'?keep=lessons':''),{method:'DELETE'});if(lookPicks().includes(v.id))toggleLook(v.id);toast(keep?'Removed. Its rules stay in the Brain.':'Forgotten');}catch(e){toast(e.message,true);}
-  App.refresh(true);};
- menu?.querySelector('[data-keep]')?.addEventListener('click',()=>run(true));
- menu?.querySelector('[data-forget]')?.addEventListener('click',()=>run(false));
-}
 // ---------- your library files on Studio: select one to put a copy in the prompt ----------
 const libFileName=e=>e.name;
 function libraryCard(e,draft){
@@ -737,7 +663,7 @@ document.addEventListener('panel',e=>{
 });
 window.kindMenu=btn=>{
  const N=Studio.N;
- Pop.open(btn,`<div class="pop-head">What are you making?</div>${VIDEO_KINDS.map(k=>`<button class="pop-item" role="menuitemradio" aria-checked="${N.mode===k.id}" data-close onclick="setKind('${k.id}')">${I[k.icon]}<span>${esc(k.label)}<small>${esc(k.about)}</small></span></button>`).join('')}`,{up:true,label:'Kind of video'});
+ Pop.open(btn,`<div class="pop-head">What are you making?</div>${VIDEO_KINDS.map(k=>`<button class="pop-item" role="menuitemradio" aria-checked="${N.mode===k.id}" data-close onclick="setKind('${k.id}')"><span>${esc(k.label)}<small>${esc(k.about)}</small></span>${I[k.icon]}</button>`).join('')}`,{up:true,label:'Kind of video'});
 };
 window.setKind=id=>{Studio.N.mode=id;Studio.save();dockRefresh();if(Panel.id==='brief-settings')settingsPanel();};
 /** Adds dropped or picked files to the brief, each as the kind its type suggests. */
@@ -751,11 +677,9 @@ async function dropFiles(files){
  if(others.length&&N.mode!=='art')await briefUpload('asset',others);
  dockRefresh();
 }
-window.briefRemove=button=>changeUpload({...button.dataset,request:Studio.N.id},'trash').catch(e=>toast(e.message,true));
+window.briefRemove=button=>changeUpload({...button.dataset,request:Studio.N.id},'attach',{attached:false}).catch(e=>toast(e.message,true));
 document.addEventListener('dragover',e=>{if(App.route==='create'&&e.dataTransfer?.types.includes('Files'))e.preventDefault();});
 document.addEventListener('drop',e=>{if(App.route==='create'&&e.dataTransfer?.files.length&&!e.target.closest('.dock,.overlay')){e.preventDefault();dropFiles([...e.dataTransfer.files]);}});
-document.addEventListener('dragover',e=>{if(onFeed()&&e.dataTransfer?.types.includes('Files'))e.preventDefault();});
-document.addEventListener('drop',e=>{if(onFeed()&&e.dataTransfer?.files.length&&!e.target.closest('.dock,.overlay')){e.preventDefault();window.learnFiles?.([...e.dataTransfer.files]);}});
 /** A link written alone or inside the text becomes the brief's link (read for facts and brand). */
 function createSend(){
  const N=Studio.N;
@@ -800,12 +724,12 @@ function instructionFileName(card){
  const ext=card.reference.name.slice(card.reference.name.lastIndexOf('.')).toLowerCase();
  return `instruction-${card.id}${ext}`;
 }
-window.rulesPanel=async(scope=Dock.mode==='learn'?'learn':'create')=>{
- const learn=scope==='learn',refresh=()=>learn?Learn.refreshDock():dockRefresh();
+window.rulesPanel=async()=>{
+ const scope='create',refresh=dockRefresh;
  if(Panel.id==='rules'){Panel.close();refresh();return;}
  const draft=Studio.N,route=App.route,otherPanel=Panel.id;
  let cards;
- try{cards=(await readInstructions(scope)??[blankInstruction(learn?'':draft.notes)]).filter(hasInstructionContent);}
+ try{cards=(await readInstructions(scope)??[blankInstruction(draft.notes)]).filter(hasInstructionContent);}
  catch{toast('Could not open saved instructions.',true);return;}
  if(draft!==Studio.N||route!==App.route||otherPanel!==Panel.id)return;
  Panel.open({id:'rules',title:'Instructions',
@@ -853,7 +777,7 @@ window.rulesPanel=async(scope=Dock.mode==='learn'?'learn':'create')=>{
   save.disabled=true;
   try{
    await instructionStore('readwrite',store=>store.put(cards.filter(hasInstructionContent),instructionKey(scope)));
-   if(!learn){draft.notes='';Studio.save();}
+   draft.notes='';Studio.save();
    setInstructionIndicator(Dock.el,activeInstructions(cards).length>0);
    if(save.isConnected)Panel.close();
    refresh();
@@ -865,11 +789,11 @@ window.rulesPanel=async(scope=Dock.mode==='learn'?'learn':'create')=>{
 };
 const SHAPES=[['','Auto',''],['horizontal','16:9','width:18px;height:10px'],['vertical','9:16','width:10px;height:18px'],['square','1:1','width:14px;height:14px']];
 window.settingsPanel=()=>{
- const N={...Studio.N},S=Studio.S||{profiles:[],taught:[],looks:[]},m=N.mode==='motion',art=N.mode==='art';
+ const N={...Studio.N},S=Studio.S||{looks:[]},m=N.mode==='motion',art=N.mode==='art';
  const sel=(id,opts,val,label)=>`<div class="video-setting-field"><label class="field-label" for="${id}">${label}</label><select id="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}"${String(val)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
  const shapes=`<div class="seg-tiles" role="group" aria-label="Shape">${SHAPES.map(([v,l,box])=>`<button type="button" aria-pressed="${(N.shape||'')===v}" data-shape="${v}">${box?`<i class="shape" style="${box}"></i>`:I.spark}<span>${esc(l)}</span></button>`).join('')}</div>`;
  const toggle=(id,on,title,icon)=>`<label class="video-setting"><span class="video-setting-icon" aria-hidden="true">${I[icon]}</span><b>${esc(title)}</b><input type="checkbox" role="switch" id="${id}" ${on?'checked':''}></label>`;
- const styles=[['','Choose a style'],...(S.looks||[]).map(l=>[l.name,l.name]),...(S.taught||[]).map(v=>[v.id,v.title])];
+ const styles=[['','Choose a style'],...(S.looks||[]).map(l=>[l.name,l.name])];
  Panel.open({id:'brief-settings',title:'Settings for this video',
   body:`<div class="video-settings"><section class="video-settings-section"><h3 class="field-label">Shape</h3>${shapes}</section>
    <section class="video-settings-section"><h3 class="field-label">Production</h3><div class="video-settings-grid">
@@ -877,14 +801,12 @@ window.settingsPanel=()=>{
     :m?toggle('voice',N.voice,'Voice-over','sound'):toggle('captions',N.captions,'Captions','captions')}
    ${N.mode==='edit'?`<div class="video-settings-full">${toggle('visuals',N.visuals,'Designed visuals','spark')}</div>`:''}
    </div></section>
-   ${m&&(S.taught?.length||styles.length>2)?`<section class="video-settings-section"><h3 class="field-label">Style</h3><div class="video-settings-grid">
-   ${m&&S.taught?.length?sel('like',[['','None'],...S.taught.map(v=>[v.id,v.title])],N.like,'Reference style'):''}
+   ${m&&styles.length>2?`<section class="video-settings-section"><h3 class="field-label">Style</h3><div class="video-settings-grid">
    ${m&&styles.length>2?`<div class="video-mix-toggle">${toggle('useMix',N.useMix,'Blend two styles','spark')}</div>
     <div class="video-settings-grid video-mix-options" data-mix-options ${N.useMix?'':'hidden'}>${sel('mixA',styles,N.mixA||'','Style A')}${sel('mixB',styles,N.mixB||'','Style B')}
     <div class="video-mix-weight"><label class="field-label" for="mixWeight">Style blend <b id="mixLabel">${N.mixWeight??70}% A, ${100-(N.mixWeight??70)}% B</b></label><input type="range" id="mixWeight" min="0" max="100" step="5" value="${N.mixWeight??70}" style="width:100%"></div></div>`:''}
    </div></section>`:''}
    <section class="video-settings-section"><h3 class="field-label">Review</h3><div class="video-settings-grid">
-   ${(S.profiles||[]).length>1?sel('profile',S.profiles.map(p=>[p.id==='main'?'':p.id,p.name]),N.profile,'Taste profile'):''}
    ${toggle('second',N.second!==false,'Second opinion','eye')}
    </div></section></div>`,
   foot:`<button class="btn primary" id="save-video-settings">Save</button>`});
@@ -990,7 +912,7 @@ const Picker={
   if(this.busy){main.innerHTML='<p class="muted" role="status"><span class="spin"></span> Adding files…</p>';return;}
   if(kind){
    const mine=N.files.filter(file=>file.kind===kind.id);
-   main.innerHTML=mine.length?`<div class="pick-grid">${mine.map(file=>`<div class="pick"><span class="thumb">${uploadPreview(file,N.id)}</span><span dir="auto">${esc(file.name)}</span><button type="button" class="iconbtn sm pick-remove" aria-label="Move ${esc(file.name)} to Trash" data-kind="${esc(file.kind)}" data-name="${esc(file.name)}" onclick="briefRemove(this).then(()=>Picker.draw())">${I.x}</button></div>`).join('')}</div>`
+   main.innerHTML=mine.length?`<div class="pick-grid">${mine.map(file=>`<div class="pick"><span class="thumb">${uploadPreview(file,N.id)}</span><span dir="auto">${esc(file.name)}</span><button type="button" class="iconbtn sm pick-remove" aria-label="Remove ${esc(file.name)} from prompt" data-kind="${esc(file.kind)}" data-name="${esc(file.name)}" onclick="briefRemove(this).then(()=>Picker.draw())">${I.x}</button></div>`).join('')}</div>`
     :`<div class="picker-empty"><h3>No ${kind.label.toLowerCase()} yet</h3></div>`;
   }else{
    if(!this.lib){

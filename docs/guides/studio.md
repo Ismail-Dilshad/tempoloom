@@ -208,19 +208,12 @@ pick scored is not scored again by the job's verdict, so one job never counts a 
 (`studio pick JOB style "B"`): the lessons only the picked look used win, the ones only the
 other used lose, and the pick is passed to the next roles.
 
-**More on the page.** The prompt box keeps what you write (it is saved as you type); its pill picks
-the kind of video and offers presets; + adds files for this video or from your library; Rules
-holds notes and shows the rules the studio follows; Settings holds the shape, length, language and voice-over (captions
-for an edit); More options holds the taste profile, two looks, second opinion, colours and style. Inside a project the same box tells the studio
-what to change ("Tell the studio something": it becomes a rule for the roles it concerns). Follow a
-job with the step list on the left, open a picture large, download any shown file, copy the
-script. Move to trash hides a job (nothing is deleted); the Trash restores it or deletes it for
-good. Brain, What worked shows, video by video, how many steps were good the first time, and
-which lessons are working or failing.
+**In the editor.** Use Ask AI to make or edit a video in the current timeline. Use **Feed the brain**
+in the main menu to study a reference in the background. Each Studio job still shows its steps,
+files, and feedback when you open its project details.
 
-**The end.** The finished video takes Good (the job is approved and the remaining lessons are
-scored), Not bad (accepted, lessons unchanged) or Bad (the reason goes back and the final is
-redone). Brain, What worked counts good and bad ratings by step and lists the rules they created.
+**The end.** The finished video takes Good, Not bad, or Bad. A bad rating sends feedback to the
+roles responsible so they can revise the result.
 
 ## The team at work
 

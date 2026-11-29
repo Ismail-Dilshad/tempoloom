@@ -1,4 +1,4 @@
-// The redesigned Studio page: its places and old addresses, one registry for its tools, your library and
+// The redesigned Studio page: its editor and old addresses, one registry for its tools, your library and
 // scenes over the server, dark design tokens, and a blue brand everywhere.
 import {describe,it,expect,beforeAll,afterAll} from 'vitest';
 import fs from 'node:fs';
@@ -113,11 +113,12 @@ describe('one workspace and old addresses',()=>{
    expect(await page.title()).toMatch(/· Tempoloom$/);
    expect(await page.locator('.rail').isVisible()).toBe(false);
    expect(await page.getByRole('button',{name:'Main menu'}).isVisible()).toBe(true);
-   // Old addresses open the editor, or a sheet (Brain, Settings) over it with that section current.
+   // Old addresses open the editor or Settings over it.
    const moves:[string,string,string|null][]=[['home','editor',null],['studio/new','editor',null],['studio/gallery','editor',null],
-    ['studio/scores','brain/worked','Brain'],['studio/ideas','editor',null],['studio/text','editor',null],['taste','brain/taste','Brain'],['teach/add','brain','Brain'],
-    ['teach/library','brain','Brain'],['library/references','brain','Brain'],['teach/lessons','brain','Brain'],['teach/patterns','brain','Brain'],['looks','editor',null],['scenes','editor',null],['brain/teach','brain','Brain'],['find','editor',null],
-    ['history','settings/history','Settings'],['backup','settings/backup','Settings'],['settings','settings','Settings'],['trash','trash','Trash']];
+    ['studio/scores','editor',null],['studio/ideas','editor',null],['studio/text','editor',null],['taste','editor',null],['teach/add','editor',null],
+    ['teach/library','editor',null],['library/references','editor',null],['teach/lessons','editor',null],['teach/patterns','editor',null],
+    ['looks','editor',null],['scenes','editor',null],['brain/teach','editor',null],['find','editor',null],['trash','editor',null],
+    ['history','settings/history','Settings'],['backup','settings/backup','Settings'],['settings','settings','Settings']];
    for(const [old,now,sheet] of moves){
     await page.evaluate(h=>{location.hash='/'+h;},old);
     if(!sheet){await expect.poll(()=>new URL(page.url()).hash,{message:old}).toMatch(/^#\/editor\/\w+$/);
@@ -125,7 +126,7 @@ describe('one workspace and old addresses',()=>{
     await expect.poll(()=>new URL(page.url()).hash,{message:old}).toBe('#/'+now);
     await expect.poll(()=>page.locator('#sheet-title').textContent(),{message:old}).toBe(sheet);
     await page.locator('#view .editor').waitFor({state:'attached'});// the editor stays under the sheet
-    if(sheet!=='Trash')expect(await page.locator('.sheet-nav [aria-current=page]').getAttribute('href'),old).toBe('#/'+now);
+    expect(await page.locator('.sheet-nav [aria-current=page]').getAttribute('href'),old).toBe('#/'+now);
    }
    // Escape closes a sheet and returns to the editor.
    await page.evaluate(()=>{location.hash='/settings';});await page.locator('#sheet-host:not([hidden])').waitFor();

@@ -3,19 +3,23 @@
 // Loaded after editor.js (see index.html); adds its part to Ed.
 Object.assign(Ed,{
  // ---------- auto captions: the speech in each clip with sound, as caption text clips ----------
- async captions(){
+ async captions({replace=false}={}){
+  if(this.captioning)return;
+  const project=this.p;
   // every clip with sound, nested ones too: off turns its times into timeline times, [lo, hi] is where it is heard
   const src=[],walk=(off,lo,hi,d)=>{for(const c of this.p.clips){
    if(c.nest){if(d<4&&!this.trackOf(c)?.muted)this.withNest(c,()=>walk(off+c.start-(c.in||0),Math.max(lo,off+c.start),Math.min(hi,off+c.start+c.dur),d+1));continue;}
    const m=this.mediaOf(c);if(m&&(m.type==='audio'||m.type==='video')&&!this.trackOf(c)?.muted&&!(c.detached&&!c.asAudio)&&!(this._mcA&&this.trackOf(c)?.id!==this._mcA))src.push({c,off,lo,hi});}};
   walk(0,0,Infinity,0);
   if(!src.length)return toast('Add a video or sound with speech first.');
+  this.captioning=true;
   const busy=this.dom.lib?.querySelector('[data-captions]');if(busy){busy.disabled=true;busy.innerHTML=`<span class="spin"></span> ${this.capEngine?.()==='local'?'Listening on this computer…':'Reading the speech…'}`;}
   try{
-   const words={},lang=this.p.capLang||'auto',look=this.p.capLook||'clean';let code=lang,fixed=0,flags=0;
+   const words={},lang=project.capLang||'auto',look=project.capLook||'clean',engine=this.capEngine();let code=lang,fixed=0,flags=0;
    for(const id of new Set(src.map(x=>x.c.media))){const m=this.media.find(x=>x.id===id),blob=await this.get(id);if(!blob)continue;
-    const r=await fetch(withKey('/api/editor/captions?name='+encodeURIComponent(m.name)+'&lang='+encodeURIComponent(lang)+'&engine='+(this.capEngine?.()==='elevenlabs'?'elevenlabs':'local')+(this.capEngine?.()==='whisper'?'&model=whisper':'')+(this.p.capSorani===false?'&sorani=0':'')),{method:'POST',body:blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Could not read the speech');
+    const r=await fetch(withKey('/api/editor/captions?name='+encodeURIComponent(m.name)+'&lang='+encodeURIComponent(lang)+'&engine='+(engine==='elevenlabs'?'elevenlabs':'local')+(engine==='whisper'?'&model=whisper':'')+(project.capSorani===false?'&sorani=0':'')),{method:'POST',body:blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Could not read the speech');
     words[id]=(j.words||[]).map(w=>({...w,aid:j.audioId}));if(lang==='auto'&&j.code)code=j.code;fixed+=j.fixed||0;flags+=j.flags||0;}
+   if(this.p!==project)return;
    const lines=[];
    for(const {c,off,lo,hi} of src){const a=c.in||0,b=this.srcAt(c,c.start+c.dur)+.05;
     const ws=(words[c.media]||[]).filter(w=>w.start>=a&&w.end<=b).map(w=>({t:w.text.trim(),s:off+this.tlAt(c,w.start),e:off+this.tlAt(c,Math.min(w.end,b)),s0:w.start,e0:w.end,aid:w.aid,...(w.alt?{alt:w.alt,altSpan:w.altSpan||1}:{})})).filter(w=>w.t&&w.s>=lo-1e-3&&w.s<hi);
@@ -28,10 +32,10 @@ Object.assign(Ed,{
    if(!lines.length)return toast('No speech was found.');
    // Speech models on this computer write no capitals: each caption line starts with one (in scripts that have them).
    for(const l of lines){const w=l.words[0];if(w){const loc=code&&code!=='auto'?code:undefined,f=w.t.charAt(0),F=f.toLocaleUpperCase(loc);if(F!==f)w.t=F+w.t.slice(1);}}
-   const n=this.addCaptions(lines,code,look);
+   const n=this.addCaptions(lines,code,look,{replace});
    toast(`Added ${n} caption${n>1?'s':''}${code&&code!=='auto'?` (${edLangName(code)})`:''}${fixed?` · ${fixed} fixed from your corrections`:''}${flags?` · ${flags} to check (marked)`:''}`);this.loadStt?.().then(()=>this.drawStt?.());
   }catch(e){toast(e.message,true);}
-  finally{this.drawLib();}
+  finally{this.captioning=false;this.drawLib();}
  },
  // ---------- captions with word times: phrase, karaoke, one word at a time, build up ----------
  capText(c,w){return c.upper?w.toLocaleUpperCase(c.lang&&c.lang!=='auto'?c.lang:undefined):w;},
@@ -86,8 +90,10 @@ Object.assign(Ed,{
  /** Timeline time where a clip shows file time `src` (inverse of srcAt; works with speed curves). */
  tlAt(c,src){let lo=c.start,hi=c.start+c.dur;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(this.srcAt(c,m)<src)lo=m;else hi=m;}return (lo+hi)/2;},
  /** Makes caption clips from lines [{s,e,words:[{t,s,e}]}] on a new text track. */
- addCaptions(lines,lang,look){
-  this.snapshot();const tr=this.addTrack('text');let n=0;
+ addCaptions(lines,lang,look,{replace=false}={}){
+  this.snapshot();
+  if(replace)this.p.clips=this.p.clips.filter(c=>!(c.cap||c.words)||this.trackOf(c)?.locked);
+  const tr=this.addTrack('text');let n=0;
   for(let i=0;i<lines.length;i++){const l=lines[i],next=lines[i+1];let e=l.e;if(next&&next.s-e<.3)e=next.s;// no flicker between close lines
    const text=l.words.map(w=>w.t).join(edNoSpace(l.words.map(w=>w.t).join(''))?'':' '),c=this.textClip(3,l.s,text);
    c.dur=Math.max(.4,e-l.s);c.track=tr.id;c.lang=lang;c.cap=true;

@@ -8,7 +8,7 @@ const withKey=u=>u+(u.includes('?')?'&':'?')+'k='+KEY;
 async function api(path,opt={}){
  const r=await fetch(path,{...opt,headers:{'x-teach-key':KEY,...(opt.body?{'content-type':'application/json'}:{}),...(opt.headers||{})}});
  const j=await r.json().catch(()=>({error:'The server did not answer'}));
- if(!r.ok)throw new Error(j.error||'Something went wrong');return j;
+ if(!r.ok)throw Object.assign(new Error(j.error||'Something went wrong'),{status:r.status});return j;
 }
 const fmtT=t=>{t=Math.max(0,t||0);const m=Math.floor(t/60),s=t-m*60;return m+':'+s.toFixed(2).padStart(5,'0');};
 const fmtS=t=>{t=Math.max(0,t||0);const m=Math.floor(t/60),s=Math.floor(t-m*60);return m+':'+String(s).padStart(2,'0');};
@@ -93,7 +93,7 @@ function toast(msg,bad){
  t.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();dismiss();}};
  run();
 }
-/** Routine changes are visible in the refreshed screen; reserve notifications for errors. */
+/** Routine changes are visible in the refreshed screen; report errors inline when an action fails. */
 async function act(fn,done){try{await fn();}catch(e){toast(e.message,true);}await App.refresh(true);}
 /** A question with two answers; resolves true for yes. */
 function ask(title,text,yes='Yes',danger=false,{file}={}){return new Promise(res=>{
@@ -157,6 +157,7 @@ const Controls={
  },
  mount(root=document){
   this.mountNumbers(root);
+  window.edMountColours?.(root);
   eachMatching(root,'input[type=range]:not(.studio-slider)',slider=>{
    slider.classList.add('studio-slider');
    const update=()=>this.syncValue(slider);
@@ -294,7 +295,7 @@ const Controls={
   o.trigger.setAttribute('aria-expanded','false');o.trigger.removeAttribute('aria-controls');o.trigger.removeAttribute('aria-activedescendant');
   o.menu.setAttribute('aria-hidden','true');o.menu.inert=true;o.menu.style.pointerEvents='none';
   o.menu.removeAttribute('id');o.menu.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)o.menu.remove();
+  if(o.menu.matches('.ed-compact-select-menu')||matchMedia('(prefers-reduced-motion: reduce)').matches)o.menu.remove();
   else{
    const style=getComputedStyle(o.menu),from={opacity:style.opacity,transform:style.transform};
    o.animation?.cancel();
@@ -309,14 +310,19 @@ const Controls={
   const options=[...select.options],enabled=options.map((o,i)=>!o.disabled&&!o.parentElement.disabled?i:-1).filter(i=>i>=0);
   if(!enabled.length)return;
   const menu=document.createElement('div');menu.className='select-menu dropdown-surface';if(trigger.closest('.video-settings'))menu.classList.add('video-select-menu');menu.id=trigger.id+'-list';menu.setAttribute('role','listbox');menu.setAttribute('aria-label',trigger.getAttribute('aria-label'));
+  const compactField=trigger.closest('.ed-compact-controls');
+  if(compactField)menu.classList.add('ed-compact-select-menu');
   menu.innerHTML=options.map((o,i)=>`<div id="${menu.id}-${i}" class="select-option" role="option" aria-label="${esc(o.textContent)}" aria-selected="${o.selected}" aria-disabled="${!enabled.includes(i)}" data-index="${i}">${esc(o.textContent)}</div>`).join('');
-  document.body.append(menu);const r=trigger.getBoundingClientRect();const height=Math.min(280,menu.scrollHeight,innerHeight-24),below=innerHeight-r.bottom-8;
-  menu.style.width=Math.min(Math.max(r.width,180),innerWidth-16)+'px';menu.style.left=Math.max(8,Math.min(r.left,innerWidth-menu.offsetWidth-8))+'px';
+  document.body.append(menu);const r=trigger.getBoundingClientRect();
+  if(compactField)menu.dir=getComputedStyle(trigger).direction;
+  menu.style.width=Math.min(compactField?r.width:Math.max(r.width,180),innerWidth-16)+'px';
+  const height=Math.min(compactField?200:280,compactField?menu.offsetHeight:menu.scrollHeight,innerHeight-24),below=innerHeight-r.bottom-8;
+  menu.style.left=Math.max(8,Math.min(r.left,innerWidth-menu.offsetWidth-8))+'px';
   menu.style.maxHeight=height+'px';menu.style.top=(below>=height?r.bottom+5:Math.max(8,r.top-height-5))+'px';
   this.open={select,trigger,menu,options,enabled,direction:below>=height?-1:1,animation:null,index:enabled.includes(select.selectedIndex)?select.selectedIndex:enabled[0],query:'',typed:0};
   trigger.setAttribute('aria-expanded','true');trigger.setAttribute('aria-controls',menu.id);this.highlight();
   menu.style.transformOrigin=below>=height?'top center':'bottom center';
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(!compactField&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    this.open.animation=menu.animate([{opacity:0,transform:'translateY('+this.open.direction*6+'px) scale(.97)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:240,easing:'cubic-bezier(.22,1,.36,1)'});
   }
   menu.onmousedown=e=>e.preventDefault();
@@ -432,42 +438,28 @@ window.safeToggle=()=>{const s=App.home?.safe;if(!s)return;const order=['',...s.
 document.addEventListener('loadedmetadata',e=>{const v=e.target;if(v.tagName!=='VIDEO')return;const w=v.closest('.safe-wrap');if(w)w.classList.toggle('vertical',v.videoHeight/v.videoWidth>=1.5);},true);
 
 // ---------- places, routes and the shell ----------
-/** The rail: two places. The Studio page was split up: making videos with AI moved into the Editor
-    (one page: every project, timeline or AI-made, and the prompt box) and feeding the brain moved into
-    Brain (its "Feed the brain" page). */
-const PLACES=[
- {id:'editor',label:'Editor',icon:'cut',count:h=>[h.studio.jobs,h.studio.waitingForYou]},
- {id:'brain',label:'Brain',icon:'brain',count:h=>[h.teach.lessons,0]}];
+const PLACES=[{id:'editor',label:'Editor',icon:'cut'}];
 /** Where a new visit lands: the Editor (your last project, or the start screen). */
 const HOME='editor';
 /** Public address -> the screen that draws it. Longer addresses first. */
 const ROUTES=[['editor','editor'],// editor: the start screen (your projects); editor/ID: one project in the editor
  ['projects','studio/videos'],['videos','made-video'],// projects/NAME: one AI project; the list is on the Editor
- ['brain/feed','teach/library'],// Feed the brain: the videos the studio learns from
- ['brain/taste','taste'],['brain/worked','studio/scores'],['brain','brain-home'],
- ['settings/history','history'],['settings/backup','backup'],['settings/appearance','appearance'],['settings','settings'],['trash','trash']];
+ ['settings/history','history'],['settings/backup','backup'],['settings/appearance','appearance'],['settings','settings']];
 /** Old addresses keep working: each opens its new place. */
-const REDIRECTS=[['create',HOME],['editor/make',HOME],['learn','brain/feed'],
+const REDIRECTS=[['create',HOME],['editor/make',HOME],
  ['tools',HOME],['home',HOME],['studio/new',HOME],['studio/ideas',HOME],['studio/live',HOME],['studio/videos','projects'],['studio/gallery',HOME],['projects/finished',HOME],
- ['studio/scores','brain/worked'],['studio/text',HOME],['taste','brain/taste'],['learn/new','brain/feed'],['teach/add','brain/feed'],['teach/library','brain/feed'],['library/references','brain/feed'],['library/teach','brain/feed'],
- ['brain/lessons','brain'],['teach/lessons','brain'],['teach/patterns','brain'],['brain/patterns','brain'],['brain/teach','brain/feed'],['library/looks',HOME],['library/scenes',HOME],['library/tidy',HOME],['settings/tidy',HOME],['looks',HOME],['scenes',HOME],['find',HOME],['history','settings/history'],['backup','settings/backup']];
+ ['library/looks',HOME],['library/scenes',HOME],['library/tidy',HOME],['settings/tidy',HOME],['looks',HOME],['scenes',HOME],['find',HOME],['history','settings/history'],['backup','settings/backup']];
 /** Tabs inside a place (the sheets below carry their own navigation now). */
 const TABS={};
 /** One workspace: the editor is the app. Everything else opens as a sheet over it (the editor stays as it was
     underneath, and closing the sheet returns to it): screen -> sheet, and each sheet's title and sections. */
-const SHEETS={'brain-home':'brain',taste:'brain','studio/scores':'brain','teach/library':'brain',
- settings:'settings',history:'settings',backup:'settings',appearance:'settings',trash:'trash','studio/videos':'project','made-video':'project'};
+const SHEETS={settings:'settings',history:'settings',backup:'settings',appearance:'settings','studio/videos':'project','made-video':'project'};
 const SHEET_NAV={
- brain:{title:'Brain',items:[['brain','Overview','brain'],['brain/taste','Taste','eye'],['brain/worked','What worked','chart']]},
  settings:{title:'Settings',items:[['settings','Models and keys','gear'],['settings/history','History','history'],['settings/backup','Backup and move','down']]},
- trash:{title:'Trash'},project:{title:'AI project'}};
+ project:{title:'AI project'}};
 const longest=list=>[...list].sort((a,b)=>b[0].length-a[0].length);
-/** The Brain page, where you feed the brain: its prompt box, its videos and its drag and drop. */
-const onFeed=()=>App.route==='brain-home'||(App.route==='teach/library'&&!App.arg);
 function resolveRoute(h){
  if(h==='library')return {redirect:HOME};
- // Feeding the brain is part of the Brain page; only one taught video still has its own page (brain/feed/ID).
- if(h==='brain/feed')return {redirect:'brain'};// Library was folded into the Editor
  for(const [old,now] of longest(REDIRECTS))if(h===old||h.startsWith(old+'/'))return {redirect:now+h.slice(old.length)};
  for(const [pub,view] of longest(ROUTES))if(h===pub||h.startsWith(pub+'/')){const rest=h.slice(pub.length+1);
   return {path:pub,view,arg:rest?decodeURIComponent(rest):null};}
@@ -527,9 +519,9 @@ const App={
   const s=this.screens[this.route];if(!s||!this.home)return;
   if(s.load&&!s.data)return;
   routeChanged=routeChanged||this.changed;this.changed=false;
-  const y=window.scrollY,place=PLACES.find(p=>p.id===placeOf(this.path)),inside=!!this.arg&&['projects','videos','brain/feed'].includes(this.path);
+  const y=window.scrollY,place=PLACES.find(p=>p.id===placeOf(this.path)),inside=!!this.arg&&['projects','videos'].includes(this.path);
   const title=inside||!place?s.title(this.arg):place.label;
-  document.title=(this.home.you.length?`(${this.home.you.length}) `:'')+title+' · Tempoloom';
+  document.title=title+' · Tempoloom';
   this.side();
   // No sidebar: the editor is the whole app, and other screens are sheets over it.
   $('#app').toggleAttribute('data-focus',true);
@@ -539,7 +531,7 @@ const App={
    // Back from a sheet to the project that was under it: nothing to redraw.
    this.drawn=this.path+'|'+this.arg;Dock.mount(this.route,this.arg);window.edAfterSheet?.();return;}
   const view=sheet?$('#sheet-view'):$('#view');
-  view.dataset.screen=(this.route==='teach/library'&&!this.arg)||this.route==='brain-home'?'create':this.route;this.drawn=this.path+'|'+this.arg;
+  view.dataset.screen=this.route;this.drawn=this.path+'|'+this.arg;
   if(!sheet&&this.route==='editor'){this.baseKey=String(this.arg);this.baseArg=this.arg;}
   s.render(view,this.arg,routeChanged);
   // Every page: tabs of its place, then a title, a line of explanation and its actions.
@@ -549,11 +541,9 @@ const App={
    w.innerHTML=`<header class="teach-workspace-head"><div><h2 dir="auto">${esc(head.title)}</h2>${head.text?`<p class="muted">${esc(head.text)}</p>`:''}</div>${actions?`<div class="row head-actions">${actions}</div>`:''}</header>`;
    while(view.firstChild)w.append(view.firstChild);view.append(w);}
   this.tabs(view);
-  // Taste, What worked and Feed the brain are parts of the Brain page: each has a way back to it.
-  if(!sheet&&this.place==='brain'&&this.path!=='brain'){const back=document.createElement('nav');back.className='tool-back';back.innerHTML=`<a class="btn small ghost" href="#/brain">${I.back} Brain</a>`;view.prepend(back);}
   // There is no top bar: a page's actions sit at the top of the page itself.
   if(!head&&!lone&&actions){const bar=document.createElement('div');bar.className='row page-actions';bar.innerHTML=actions;const tabsNav=view.querySelector(':scope>.tabs');if(tabsNav)tabsNav.after(bar);else view.prepend(bar);}
-  const emptyIcon=this.route==='studio/scores'?I.chart:this.route==='teach/lessons'?I.lesson:this.route==='teach/patterns'?I.pattern:this.route==='teach/library'?I.lib:I.film;
+  const emptyIcon=I.film;
   view.querySelectorAll('.empty').forEach(el=>{
    if(!el.querySelector('.empty-art'))el.insertAdjacentHTML('afterbegin',`<div class="empty-art" aria-hidden="true"><div>${emptyIcon}</div></div>`);
   });
@@ -587,7 +577,7 @@ const App={
   host.dataset.kind=kind;
   $('#sheet-title',host).textContent=kind==='project'?screen.title(this.arg):def.title;
   nav.hidden=!def.items;
-  nav.innerHTML=def.items?`<b class="sheet-nav-title">${esc(def.title)}</b>`+def.items.map(([p,l,icon])=>`<a href="#/${p}" ${this.path===p&&!(p==='brain'&&this.arg)?'aria-current="page"':''}>${I[icon]||''}<span>${esc(l)}</span></a>`).join(''):'';
+  nav.innerHTML=def.items?`<b class="sheet-nav-title">${esc(def.title)}</b>`+def.items.map(([p,l,icon])=>`<a href="#/${p}" ${this.path===p?'aria-current="page"':''}>${I[icon]||''}<span>${esc(l)}</span></a>`).join(''):'';
   host.hidden=false;
   if(wasHidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('.app-sheet',host).animate([{opacity:0,transform:'translateY(8px) scale(.99)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.22,1,.36,1)'});
  },
@@ -601,7 +591,7 @@ const App={
   const tabs=TABS[this.place];view.querySelector(':scope>nav.tabs')?.remove();
   if(!tabs||(this.arg&&['editor','projects','projects/finished'].includes(this.path)))return;
   const place=PLACES.find(p=>p.id===this.place),nav=document.createElement('nav');nav.className='tabs place-tabs';nav.setAttribute('aria-label',(place?.label||'')+' sections');
-  nav.innerHTML=tabs.map(([p,l])=>`<a href="#/${p}" ${this.path===p||(p==='brain/taste'&&this.path==='brain')?'aria-current="page"':''}>${esc(l)}</a>`).join('');view.prepend(nav);
+  nav.innerHTML=tabs.map(([p,l])=>`<a href="#/${p}" ${this.path===p?'aria-current="page"':''}>${esc(l)}</a>`).join('');view.prepend(nav);
  },
  /** The rail and the top bar's icons, from the home summary. */
  side(){
@@ -618,8 +608,6 @@ const App={
    <nav class="rail-body side-body" aria-label="Places">${links}</nav>
    <footer class="rail-foot side-footer">
     ${m?`<a class="agent-chip" href="${m.job?'#/projects/'+encodeURIComponent(m.job):'#/projects'}" title="${esc((m.who||'Your agent')+': '+(m.detail||FACE_LABEL[m.face]||''))}"><img src="/mascot/${esc(m.face)}.svg" alt="${esc(FACE_LABEL[m.face]||'')}" width="36" height="28"><span><b>${esc(m.who||'Your agent')}</b><small dir="auto">${esc(m.detail||FACE_LABEL[m.face]||'')}</small></span></a>`:''}
-    <a class="navlink" href="#/trash" aria-label="Trash" ${railTip('Trash')} ${this.place==='trash'?'aria-current="page"':''}>${I.trash}<span class="lbl">Trash</span></a>
-    <button type="button" class="navlink bell" id="rail-bell" aria-haspopup="menu" aria-expanded="false" ${railTip('Notifications')} onclick="Shell.bell(this)">${I.bell}<span class="lbl">Notifications</span><span class="n hot" hidden></span><span class="dot" hidden></span></button>
     <a class="navlink" id="rail-settings" href="#/settings" aria-label="Settings" ${railTip('Settings')} ${this.place==='settings'?'aria-current="page"':''}>${I.gear}<span class="lbl">Settings</span></a>
     <button type="button" class="navlink version-btn" id="rail-version" aria-label="v${esc(h.version||'10.5.0')} · What's new" onclick="Shell.whatsNew()">${I.spark}<span class="lbl"><b class="ver-pill">v${esc(h.version||'10.5.0')}</b>Updates</span></button>
     <button type="button" class="navlink collapse-btn" id="rail-collapse" aria-controls="side" onclick="App.collapse()">${I.collapse}<span class="lbl">Collapse</span></button>
@@ -636,9 +624,8 @@ const App={
   window.Workspace?.update(h);
   // Collapsed on a computer: each place shows its name as a tooltip; the last button says Expand.
   const tips=collapsed&&!mobile;
-  $('#side').querySelectorAll('.navlink[aria-label],.logo[aria-label]').forEach(el=>{if(el.id==='rail-bell')return;const name=el.id==='rail-collapse'?(collapsed?'Expand':'Collapse'):el.classList.contains('logo')?'Editor':el.getAttribute('aria-label');if(tips)el.dataset.tooltip=name;else delete el.dataset.tooltip;});
+  $('#side').querySelectorAll('.navlink[aria-label],.logo[aria-label]').forEach(el=>{const name=el.id==='rail-collapse'?(collapsed?'Expand':'Collapse'):el.classList.contains('logo')?'Editor':el.getAttribute('aria-label');if(tips)el.dataset.tooltip=name;else delete el.dataset.tooltip;});
   const cb=$('#rail-collapse');if(cb){cb.setAttribute('aria-label',collapsed?'Expand':'Collapse');cb.setAttribute('aria-expanded',String(!collapsed));if(tips)cb.dataset.tooltip=collapsed?'Expand':'Collapse';}
-  Shell.icons(h);
  },
  collapse(){const on=$('#app').dataset.rail!=='collapsed',focus=document.activeElement?.id==='rail-collapse';$('#app').dataset.rail=on?'collapsed':'';store.set('rail',on?'collapsed':'');this.side();if(focus)$('#rail-collapse')?.focus();},
 };

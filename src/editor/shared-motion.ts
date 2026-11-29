@@ -13,7 +13,7 @@ export const motionRequest=z.strictObject({
  layout:z.enum(['center','lower-third','split']).default('center'),
  visuals:z.array(z.strictObject({scene:z.number().int().min(1).max(30),mediaId,sourceStart:z.number().min(0).optional()})).max(30).default([]),
 });
-export async function planSharedMotion(input:unknown){
+export async function planSharedMotion(input:unknown,options:{stillShare?:number|undefined;motion?:'subtle'|'lively'|undefined}={}){
  const request=motionRequest.parse(input);
  const config=await defaults({visuals:false,useReferences:false,...(request.language?{language:request.language}:{})});
  const scenes=plan(request.script,config);
@@ -25,11 +25,12 @@ export async function planSharedMotion(input:unknown){
   const visual=visuals.get(index+1);
   const split=request.layout==='split'||!!visual,lower=request.layout==='lower-third'&&!split;
   const x=split?0.29:lower?0.28:0.5,y=lower?0.81:0.5,w=split?0.45:lower?0.48:0.86;
+  const anim=config.reducedMotion?'none':options.motion==='subtle'||(options.stillShare??0)>=.65?'fade':options.motion==='lively'||index%2===0?'up':'fade';
   return {
   name:'Scene '+(index+1),start:scene.start,duration:scene.duration,layers:[
    {type:'box',x,y,w,h:lower?0.28:0.72,fill:config.primary,opacity:0.94,radius:16,anim:'fade'},
    {type:'text',x,y:y-0.02,w:w-0.1,text:scene.text,size:Math.max(26,Math.min(split||lower?52:72,520/Math.sqrt(scene.text.length))),
-    weight:700,color:'#ffffff',align:'center',anim:config.reducedMotion?'none':index%2===0?'up':'fade'},
+    weight:700,color:'#ffffff',align:'center',anim},
   ],...(visual?{visual:{mediaId:visual.mediaId,sourceStart:visual.sourceStart}}:{}),
  };})}];
  previewEdit(request.projectId,request.revision,edits);
@@ -66,8 +67,22 @@ export const deviceMockupRequest=visualPresetRequest.extend({
  device:z.enum(['phone','tablet','laptop']).default('phone'),
  move:z.enum(['slide','float']).default('slide'),fit:z.enum(['contain','cover']).default('contain'),
 });
-const frameRatios={'16:9':16/9,'9:16':9/16,'1:1':1,'4:5':4/5};
-const frameRatio=z.enum(['16:9','9:16','1:1','4:5']).catch('16:9');
+const canvasDimension=z.number().int().min(16).max(4096);
+const canvasSize=z.tuple([canvasDimension,canvasDimension]);
+const namedRatio=z.enum(['16:9','4:3','2.35:1','2:1','1.85:1','9:16','3:4','1:1','4:5']);
+function projectFrameAspect(project:Record<string,unknown>):number{
+ if(project.ratio==='original'||project.ratio==='custom'){
+  const dimensions=canvasSize.safeParse(project.canvasSize);
+  if(dimensions.success)return dimensions.data[0]/dimensions.data[1];
+ }
+ if(project.ratio==='5.8-inch')return 1126/2436;
+ const named=namedRatio.safeParse(project.ratio);
+ if(named.success){
+  const [width,height]=named.data.split(':').map(Number);
+  return width!/height!;
+ }
+ return 16/9;
+}
 
 export function planDeviceMockup(input:unknown){
  const request=deviceMockupRequest.parse(input);
@@ -77,7 +92,7 @@ export function planDeviceMockup(input:unknown){
  if(!media||media.type!=='image'&&media.type!=='video')throw new EditorProjectError(400,'Choose a shared image or video for the screen');
  const dimensions=z.object({w:z.number().int().positive(),h:z.number().int().positive()}).safeParse(media);
  if(!dimensions.success)throw new EditorProjectError(400,'The screen media needs dimensions. Import and share it from the Editor Library.');
- const frameAspect=frameRatios[frameRatio.parse(current.project.ratio)];
+ const frameAspect=projectFrameAspect(current.project);
  const screen=deviceScreenSizes[request.device],screenAspect=screen.w/screen.h;
  const sourceAspect=dimensions.data.w/dimensions.data.h;
  const h=Math.min(0.7,0.72*frameAspect/screenAspect),w=h*screenAspect/frameAspect;
@@ -116,7 +131,7 @@ export async function planRouteMap(input:unknown){
  const places=await Promise.all(request.places.map(place=>findPlace(place,{online:false})));
  if(new Set(places.map(place=>`${place.lat},${place.lon}`)).size!==places.length)
   throw new EditorProjectError(400,'Choose stops at different locations');
- const aspect=frameRatios[frameRatio.parse(current.project.ratio)],size=1000;
+ const aspect=projectFrameAspect(current.project),size=1000;
  const base=viewFor(places,aspect*size,size);
  const view={...base,project:(lon:number,lat:number)=>{
   const projected=base.project(lon,lat);return {x:projected.x/aspect,y:projected.y};

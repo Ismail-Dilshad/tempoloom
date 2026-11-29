@@ -11,7 +11,7 @@ import path from 'node:path';
 import {randomBytes,createHash} from 'node:crypto';
 import {z} from 'zod';
 import {ROOT} from '../config.js';
-import {db,dbPath,putVideo,getVideo,allVideos,removeVideo,removeKnowledge,allKnowledge,getKnowledge,exportCommitted,type Knowledge,type Domain} from '../brain/db.js';
+import {db,dbPath,putVideo,getVideo,allVideos,removeVideo,removeKnowledge,allKnowledge,getKnowledge,putKnowledge,exportCommitted,type Knowledge,type Domain} from '../brain/db.js';
 import {add,setStatus,nudge,confidence} from '../brain/brain.js';
 import {change} from '../history.js';
 import {topicsOf} from '../feedback.js';
@@ -37,8 +37,9 @@ export type TeachInput=z.input<typeof teachInput>;
 
 export type Status='draft'|'measuring'|'waiting'|'learned'|'failed';
 export type Taught={id:string;title:string;source:{kind:'upload'|'file'|'link';name:string;url?:string};verdict:'good'|'bad';prompt:string;topics:Topic[];marks:{t:number;note:string}[];
- keepPlayback?:boolean;autoName?:boolean;refine?:boolean;segment:{start:number;end:number}|null;crop:Crop|null;sound:boolean;status:Status;step:string|null;error:string|null;media:{seconds:number;width:number;height:number;fps:number;audio:boolean}|null;
+ keepPlayback?:boolean;autoName?:boolean;refine?:boolean;automatic?:boolean;learningPid?:number;sourceHash?:string;unlearnedTopics?:Topic[];segment:{start:number;end:number}|null;crop:Crop|null;sound:boolean;status:Status;step:string|null;error:string|null;media:{seconds:number;width:number;height:number;fps:number;audio:boolean}|null;
  measured:Measured|null;speech:{words:number;wordsPerSecond:number;hookWords:number}|null;fingerprint:number[]|null;lessons:string[];dropped:{text:string;reason:string;at:string}[];
+ referenceMeasurements?:Partial<Pick<Measured,'pacing'|'motion'|'color'|'layout'|'sound'>>;
  sheets:{file:string;shows:string;times:number[]}[];created:string;updated:string;learnedAt:string|null};
 
 const now=()=>new Date().toISOString();
@@ -76,15 +77,15 @@ export function newId(name:string){
  return `${base}-${randomBytes(3).toString('hex')}`;
 }
 /** Registers a video whose file is already in its study folder as `source.*`, and makes the preview the page plays. */
-export async function draft(id:string,source:Taught['source']){
+export async function draft(id:string,source:Taught['source'],prompt?:string){
  const dir=studyDir(id),file=sourceFile(id);
  if(!file)throw new Error('The video did not arrive');
  let media;try{media=await inspect(file);}catch(e){await fsp.rm(dir,{recursive:true,force:true});throw e;}
  // A small H.264 copy every browser can play (phones record formats browsers cannot).
- await studyClip(file,path.join(dir,'preview.mp4'),{}).catch(async e=>{await fsp.rm(dir,{recursive:true,force:true});throw e;});
+ if(prompt===undefined)await studyClip(file,path.join(dir,'preview.mp4'),{}).catch(async e=>{await fsp.rm(dir,{recursive:true,force:true});throw e;});
  const stamp=now();
  return save({id,title:source.name.replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[-_]+/g,' ').trim().slice(0,120)||'Video',source,verdict:'good',prompt:'',topics:[],marks:[],segment:null,crop:null,sound:true,
-  status:'draft',step:null,error:null,media,measured:null,speech:null,fingerprint:null,lessons:[],dropped:[],sheets:[],created:stamp,updated:stamp,learnedAt:null});
+  ...(prompt===undefined?{}:{automatic:true,prompt}),status:'draft',step:null,error:null,media,measured:null,speech:null,fingerprint:null,lessons:[],dropped:[],sheets:[],created:stamp,updated:stamp,learnedAt:null});
 }
 export function sourceFile(id:string){const dir=studyDir(id);try{const f=fs.readdirSync(dir).find(n=>n.startsWith('source.'));return f?path.join(dir,f):null;}catch{return null;}}
 /** Copies a file from the computer into a study folder (the original is never touched). */
@@ -160,7 +161,17 @@ export async function teach(id:string,input:TeachInput,o:{fetcher?:typeof fetch}
 }
 
 /** A video left "measuring" by a process that stopped is marked failed, so it can be removed or sent again. */
-export function recover(){for(const v of videos().filter(v=>v.status==='measuring'))save(Object.assign(v,{status:'failed' as Status,step:null,error:'Measuring was interrupted. Remove it and upload the video again.'}));}
+export function recover(){
+ for(const v of videos()){
+  if(v.automatic&&(v.status==='waiting'||v.status==='measuring')){
+   if(v.learningPid){
+    try{process.kill(v.learningPid,0);continue;}catch(error){if((error as NodeJS.ErrnoException).code!=='ESRCH')continue;}
+   }
+   const hasSource=sourceFile(v.id)||originalFile(v.id);
+   save(Object.assign(v,{status:hasSource?'draft':'failed',step:null,error:hasSource?null:'The reference file is missing. Upload the video again.'}));
+  }else if(v.status==='measuring')save(Object.assign(v,{status:'failed' as Status,step:null,error:'Measuring was interrupted. Remove it and upload the video again.'}));
+ }
+}
 
 // ---------- 3. the agent looks and writes lessons ----------
 const strip=(m:Measured)=>({...m,pacing:{...m.pacing,cutTimes:m.pacing.cutTimes.slice(0,40)},layout:{detail:m.layout.detail,top:m.layout.top,middle:m.layout.middle,bottom:m.layout.bottom}});
@@ -194,6 +205,7 @@ const STOP=new Set('the and for with that this are was you your from into about 
 const stem=(w:string)=>w.replace(/(ing|ed|es|s)$/,'');
 const tokens=(s:string)=>new Set(s.toLowerCase().normalize('NFKC').split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>2&&!STOP.has(w)).map(stem));
 const negative=(k:{kind:string;title:string;body:string})=>k.kind==='avoid'||/^(avoid|never|do not|don't|no )\b/i.test(k.title)||/^(avoid|never|do not|don't)\b/i.test(k.body);
+const citedNumbers=(text:string)=>(text.match(/-?\d+(?:\.\d+)?/g)??[]).join('|');
 /** How alike two lessons are (shared rare words count more), 0..1. */
 export function alike(a:Set<string>,b:Set<string>,idf:(w:string)=>number){
  let shared=0,na=0,nb=0;for(const w of a){const x=idf(w);na+=x*x;if(b.has(w))shared+=x*x;}for(const w of b)nb+=idf(w)**2;
@@ -225,17 +237,25 @@ function learnNow(id:string,o:{text:string;topics?:string[];title?:string;at?:nu
  const kind=v.verdict==='bad'?'avoid':'technique',title=(o.title??text.split(/(?<=[.!?])\s/)[0]!).slice(0,100),mine={kind,title,body:text};
  // Against everything known: a repeat merges, a removed lesson stays removed, an opposite is flagged.
  const {ks,sets,idf}=corpus(),t=tokens(title+' '+text);
- const ranked=ks.map(k=>({k,s:alike(t,sets.get(k.id)!,idf)})).sort((a,b)=>b.s-a.s),best=ranked[0];
+ const ranked=ks.filter(k=>!v.automatic||!k.tags.some(t=>(TEACH_TOPICS as readonly string[]).includes(t))||allowed.some(t=>k.tags.includes(t)))
+  .filter(k=>!v.automatic||!k.tags.includes('reference-lesson')||citedNumbers(text)===citedNumbers(k.body))
+  .map(k=>({k,s:alike(t,sets.get(k.id)!,idf)})).sort((a,b)=>b.s-a.s),best=ranked[0];
  const evidence=`teach:${id}`;
  if(best&&best.s>=.58){
   const k=best.k;
   if(['rejected','retired'].includes(k.status))return drop(`You removed this lesson before ("${k.title}").`);
   if(negative(k)===negative(mine)){
-   const again=k.evidence.includes(evidence);
+   const again=k.evidence.includes(evidence)||!!v.sourceHash&&k.evidence.some(e=>e.startsWith('teach:')&&
+    (getVideo(e.slice(6)) as Taught|null)?.sourceHash===v.sourceHash);
    if(!again){
     nudge([k.id],true,evidence);
     const taughtIn=new Set([...(getKnowledge(k.id)?.evidence??[])].filter(e=>e.startsWith('teach:'))).size;
     if(k.status==='trial'&&taughtIn>=3)setStatus(k.id,'approved',`seen in ${taughtIn} taught videos`);
+   }
+   if(v.automatic&&k.tags.includes('reference-lesson')){
+    const current=getKnowledge(k.id)!;
+    const tag=v.title.toLowerCase();
+    if(!current.tags.includes(tag)){putKnowledge(db(),{...current,tags:[...current.tags,tag]});exportCommitted();}
    }
    if(!v.lessons.includes(k.id))v.lessons.push(k.id);save(v);
    const cur=getKnowledge(k.id)!;
@@ -246,11 +266,44 @@ function learnNow(id:string,o:{text:string;topics?:string[];title?:string;at?:nu
  if(opposite&&['rule','preference'].includes(opposite.k.kind))return drop(`It goes against your own rule "${opposite.k.title}", and your rules win.`);
  const motion=allowed.some(x=>['motion','typography','color','design'].includes(x)),editing=allowed.some(x=>['editing','captions'].includes(x));
  const domain:Domain=motion&&!editing?'motion':editing&&!motion?'editing':'both';
- const a=add({title,body:text+(o.at!==undefined?` (Seen at ${o.at} s in a taught video.)`:''),domain,kind,tags:[...allowed,'taught',...(opposite?['conflict']:[])],source:evidence,status:'trial',
+ const status=v.automatic&&!opposite?'approved':'trial';
+ const a=add({...(v.automatic?{id:`teach-auto-${createHash('sha256').update(JSON.stringify([kind,allowed,title,text])).digest('hex').slice(0,20)}`}:{}),title,body:text+(o.at!==undefined?` (Seen at ${o.at} s in a taught video.)`:''),domain,kind,tags:[...allowed,'taught',...(v.automatic?['reference-lesson',v.title]:[]),...(opposite?['conflict']:[])],source:evidence,status,
   evidence:opposite?['conflict:'+opposite.k.id]:[]});
  if(!v.lessons.includes(a.knowledge.id))v.lessons.push(a.knowledge.id);save(v);
- return opposite?{action:'conflict',id:a.knowledge.id,title,with:{id:opposite.k.id,title:opposite.k.title},status:'trial',reason:'It says the opposite of something already known. Both are kept on trial until the user chooses on the Teach page.'}
-  :{action:'added',id:a.knowledge.id,title,status:'trial'};
+ return opposite?{action:'conflict',id:a.knowledge.id,title,with:{id:opposite.k.id,title:opposite.k.title},status:'trial',reason:v.automatic?'Conflicting evidence is kept at lower confidence.':'It says the opposite of something already known.'}
+  :{action:'added',id:a.knowledge.id,title,status};
+}
+
+export const learningPrompt=z.string().trim().min(3,'Say what to learn from the video').max(2000);
+
+/** One uploaded reference becomes scoped lessons in the same store used by Studio and MCP. */
+export async function learnFromUpload(id:string,fetcher?:typeof fetch){
+ const v=video(id),uploaded=sourceFile(id),source=uploaded??originalFile(id);
+ if(!v.automatic||v.status!=='draft')return;
+ if(!source){save(Object.assign(v,{status:'failed' as const,error:'The reference file is missing. Upload the video again.'}));return;}
+ v.status='measuring';v.learningPid=process.pid;save(v);
+ try{
+  const {studyReference}=await import('./automatic.js');
+  const hash=createHash('sha256');
+  for await(const chunk of fs.createReadStream(source))hash.update(chunk);
+  v.sourceHash=hash.digest('hex');
+  const result=await studyReference(source,studyDir(id),v.prompt,fetcher);
+  if(uploaded)await keepOriginal(id,uploaded);
+  Object.assign(v,{...result.study,status:'waiting',unlearnedTopics:result.missing});
+  save(v);
+  const saved=new Set<Topic>();
+  for(const lesson of result.lessons)if(learn(id,lesson).action!=='dropped')saved.add(lesson.topics[0]!);
+  const completed=video(id);
+  completed.topics=completed.topics.filter(topic=>saved.has(topic));
+  completed.unlearnedTopics=[...result.missing,...v.topics.filter(topic=>!saved.has(topic))];
+  save(completed);
+  if(!saved.size)throw new Error('The video did not add any lessons that fit the learning request.');
+  await finish(id);
+ }catch(error){
+  const failed=video(id);
+  failed.status='failed';delete failed.learningPid;failed.error=(error as Error).message.slice(0,400);save(failed);
+  throw error;
+ }
 }
 
 /** Keep the requested playback copy before releasing temporary study files. */
@@ -266,7 +319,7 @@ async function finishNow(id:string){
   }else if(!fs.existsSync(dest))throw new Error('The study clip is missing');
  }
  await fsp.rm(studyDir(id),{recursive:true,force:true});
- v.status='learned';v.sheets=[];v.learnedAt=now();v.refine=false;save(v);
+ v.status='learned';delete v.learningPid;v.sheets=[];v.learnedAt=now();v.refine=false;save(v);
  const p=updatePatterns();exportCommitted();
  const original=originalFile(id);
  return {id,title:v.title,deleted:v.keepPlayback||original?'temporary study files':'the video and its frames',...(original?{original}:{}),kept:{lessons:v.lessons.length,dropped:v.dropped.length,measurements:true},patterns:p.found.map(x=>x.title),
@@ -298,18 +351,18 @@ async function forgetNow(id:string,o:{keepLessons?:boolean}={}){
 }
 
 // ---------- 4. what the good examples have in common ----------
-type Metric={id:string;topic:Topic;unit:string;get:(m:Measured)=>number|null;tolerance:number;title:(range:string)=>string;about:string};
+type Metric={id:string;topic:Topic;unit:string;get:(m:NonNullable<Taught['referenceMeasurements']>)=>number|null;tolerance:number;title:(range:string)=>string;about:string};
 const METRICS:Metric[]=[
- {id:'shot-length',topic:'pacing',unit:' s',tolerance:.4,get:m=>m.pacing.cuts>=2?m.pacing.shotMedian:null,title:r=>`Shots last ${r} seconds`,about:'the typical time between two cuts'},
- {id:'first-cut',topic:'pacing',unit:' s',tolerance:.5,get:m=>m.pacing.firstCut,title:r=>`The first cut comes after ${r} seconds`,about:'how long the opening shot holds'},
- {id:'motion-energy',topic:'motion',unit:'',tolerance:.8,get:m=>m.motion.energy,title:r=>`Motion energy inside shots is ${r}`,about:'how much of the picture changes from frame to frame (under 1 is calm, 2 to 4 lively, over 5 very busy)'},
- {id:'still-time',topic:'motion',unit:'%',tolerance:12,get:m=>Math.round(m.motion.stillShare*100),title:r=>`The picture rests ${r}% of the time`,about:'the share of time almost nothing moves'},
- {id:'brightness',topic:'color',unit:'%',tolerance:10,get:m=>Math.round(m.color.brightness*100),title:r=>`Frames are ${r}% bright`,about:'average brightness (under 30 is a dark look, over 70 a light one)'},
- {id:'saturation',topic:'color',unit:'%',tolerance:10,get:m=>Math.round(m.color.saturation*100),title:r=>`Colour strength is ${r}%`,about:'average saturation (under 20 is muted, over 50 vivid)'},
+ {id:'shot-length',topic:'pacing',unit:' s',tolerance:.4,get:m=>m.pacing&&m.pacing.cuts>=2?m.pacing.shotMedian:null,title:r=>`Shots last ${r} seconds`,about:'the typical time between two cuts'},
+ {id:'first-cut',topic:'pacing',unit:' s',tolerance:.5,get:m=>m.pacing?.firstCut??null,title:r=>`The first cut comes after ${r} seconds`,about:'how long the opening shot holds'},
+ {id:'motion-energy',topic:'motion',unit:'',tolerance:.8,get:m=>m.motion?.energy??null,title:r=>`Motion energy inside shots is ${r}`,about:'how much of the picture changes from frame to frame (under 1 is calm, 2 to 4 lively, over 5 very busy)'},
+ {id:'still-time',topic:'motion',unit:'%',tolerance:12,get:m=>m.motion?Math.round(m.motion.stillShare*100):null,title:r=>`The picture rests ${r}% of the time`,about:'the share of time almost nothing moves'},
+ {id:'brightness',topic:'color',unit:'%',tolerance:10,get:m=>m.color?Math.round(m.color.brightness*100):null,title:r=>`Frames are ${r}% bright`,about:'average brightness (under 30 is a dark look, over 70 a light one)'},
+ {id:'saturation',topic:'color',unit:'%',tolerance:10,get:m=>m.color?Math.round(m.color.saturation*100):null,title:r=>`Colour strength is ${r}%`,about:'average saturation (under 20 is muted, over 50 vivid)'},
  {id:'cuts-on-beat',topic:'audio',unit:'%',tolerance:15,get:m=>m.sound?.cutsOnBeat!=null?Math.round(m.sound.cutsOnBeat*100):null,title:r=>`Cuts land on the beat ${r}% of the time`,about:'cuts within 85 ms of a beat of the music'},
  {id:'tempo',topic:'audio',unit:' BPM',tolerance:12,get:m=>m.sound&&m.sound.tempoConfidence>=.25?m.sound.bpm:null,title:r=>`The music runs at ${r} BPM`,about:'the tempo of the music'},
  {id:'loudness',topic:'audio',unit:' LUFS',tolerance:2.5,get:m=>m.sound?.lufs??null,title:r=>`Loudness is ${r} LUFS`,about:'overall loudness of the sound'},
- {id:'detail',topic:'design',unit:'',tolerance:8,get:m=>Math.round(m.layout.detail*1000),title:r=>`Frame detail is ${r}`,about:'how much fine detail a frame holds (under 15 is clean and open, over 40 dense)'},
+ {id:'detail',topic:'design',unit:'',tolerance:8,get:m=>m.layout?Math.round(m.layout.detail*1000):null,title:r=>`Frame detail is ${r}`,about:'how much fine detail a frame holds (under 15 is clean and open, over 40 dense)'},
 ];
 const METRIC_SHOW:Record<string,{label:string;scale:[number,number]}>={'shot-length':{label:'Shot length',scale:[0,6]},'first-cut':{label:'First cut',scale:[0,8]},'motion-energy':{label:'Motion energy',scale:[0,8]},'still-time':{label:'Still time',scale:[0,100]},
  brightness:{label:'Brightness',scale:[0,100]},saturation:{label:'Colour strength',scale:[0,100]},'cuts-on-beat':{label:'Cuts on the beat',scale:[0,100]},tempo:{label:'Music tempo',scale:[60,180]},loudness:{label:'Loudness',scale:[-40,-5]},detail:{label:'Frame detail',scale:[0,80]}};
@@ -319,9 +372,12 @@ export type Pattern={id:string;metric:string;topic:Topic;title:string;body:strin
 /** For each measurement: when at least three good examples agree, their shared range is a pattern.
  *  Values far from the rest are left out, and a measurement the examples disagree on gives none. */
 export function patterns(only?:string[]){
- const learned=videos().filter(v=>v.status==='learned'&&v.measured&&(!only||only.includes(v.id))),found:Pattern[]=[],unclear:{metric:string;why:string}[]=[];
+ const learned=videos().filter(v=>v.status==='learned'&&(v.measured||v.referenceMeasurements)&&(!only||only.includes(v.id))),found:Pattern[]=[],unclear:{metric:string;why:string}[]=[];
  for(const m of METRICS){
-  const of=(verdict:'good'|'bad')=>learned.filter(v=>v.verdict===verdict&&v.topics.includes(m.topic)).map(v=>({id:v.id,x:m.get(v.measured!)})).filter((r):r is {id:string;x:number}=>r.x!==null&&Number.isFinite(r.x));
+  const of=(verdict:'good'|'bad')=>{
+   const distinct=new Map(learned.filter(v=>v.verdict===verdict&&v.topics.includes(m.topic)).map(v=>[v.sourceHash??v.id,v]));
+   return [...distinct.values()].map(v=>({id:v.id,x:m.get(v.referenceMeasurements??v.measured??{})})).filter((r):r is {id:string;x:number}=>r.x!==null&&Number.isFinite(r.x));
+  };
   const good=of('good'),bad=of('bad');if(good.length<3)continue;
   const sorted=good.map(r=>r.x).sort((a,b)=>a-b),q1=q(sorted,.25),q3=q(sorted,.75),iqr=q3-q1,fence=Math.max(iqr*1.5,m.tolerance);
   const kept=good.filter(r=>r.x>=q1-fence&&r.x<=q3+fence),ks=kept.map(r=>r.x).sort((a,b)=>a-b);

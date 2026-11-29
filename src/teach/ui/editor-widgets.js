@@ -1,6 +1,115 @@
 'use strict';
 // Editor, widgets: the speed curve editor, colour wheels and grading curves (drawn as SVG, dragged with the pointer).
 // Loaded after editor-ui.js (see index.html).
+const ED_COLOUR_SWATCHES=[
+ '#ffffff','#b4b4b4','#727272','#383838','#000000','#ffcf34','#ff8736','#ec4856','#9658d6',
+ '#2995ea','#29a570','#f6d4e5','#f59abe','#e862ab','#bb277b','#80285e','#652f53','#f5b199',
+ '#ffc8c6','#fa9895','#f16e6a','#dd403c','#b63b3b','#8c2929','#63212c','#421b28','#f59a72',
+ '#ff7620','#d96025','#8f4526','#ffd19c','#fdebba','#ffe571','#dfb929','#a99b23','#95cc54',
+];
+const edColourHex=value=>typeof value==='string'&&/^#?[0-9a-f]{6}$/i.test(value)?'#'+value.replace(/^#/,'').toLowerCase():null;
+function edColourHSV(hex,fallbackHue=0){
+ const [r,g,b]=hex.slice(1).match(/../g).map(channel=>parseInt(channel,16)/255);
+ const value=Math.max(r,g,b),delta=value-Math.min(r,g,b);
+ const sector=delta===0?0:value===r?(g-b)/delta:value===g?(b-r)/delta+2:(r-g)/delta+4;
+ return {h:delta?(sector*60+360)%360:fallbackHue,s:value?delta/value:0,v:value};
+}
+function edColourFromHSV({h,s,v}){
+ const channel=n=>{
+  const k=(n+h/60)%6;
+  return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0');
+ };
+ return '#'+channel(5)+channel(3)+channel(1);
+}
+function edMountColours(root){
+ if(Pop.anchor?.matches('.ed-colour-trigger')&&!Pop.anchor.isConnected)Pop.close();
+ eachMatching(root,'input[type=color]:not([data-colour-enhanced])',input=>{
+  if(!input.closest('.editor'))return;
+  const labels=[...input.labels];
+  const name=input.getAttribute('aria-label')||labels.map(label=>label.textContent.trim()).join(' ')||'Colour';
+  input.dataset.colourEnhanced='true';
+  const button=document.createElement('button');button.type='button';button.className='ed-colour-trigger';
+  button.id='colour-control-'+(++Controls.serial);
+  button.setAttribute('aria-label',name);button.setAttribute('aria-haspopup','dialog');
+  button.setAttribute('aria-expanded','false');button.disabled=input.disabled||!!input.closest('.ed-pbody.locked');
+  button.innerHTML=`<span aria-hidden="true"></span>${I.chevron}`;
+  const sync=()=>button.style.setProperty('--swatch',input.value);
+  input.before(button);input.hidden=true;labels.forEach(label=>label.htmlFor=button.id);
+  sync();input.addEventListener('input',sync);input.addEventListener('change',sync);
+  button.onclick=()=>{if(!input.disabled)edOpenColour(button,input,name);};
+ });
+}
+function edOpenColour(button,input,name){
+ let hsv=edColourHSV(input.value),pending=false;
+ let saved=store.get('editor-colour-swatches',[]);
+ saved=Array.isArray(saved)?saved.map(edColourHex).filter(Boolean).slice(0,18):[];
+ const commit=()=>{if(!pending)return;pending=false;input.dispatchEvent(new Event('change',{bubbles:true}));};
+ const pop=Pop.open(button,`<div class="ed-colour-plane" aria-hidden="true"><i></i></div>
+  <div class="ed-colour-hue-row"><button type="button" class="ed-colour-action" data-colour-sample aria-label="Sample screen colour" ${typeof EyeDropper==='undefined'?'hidden':''}>${ICON('<path d="m14 7 3-3a2 2 0 0 1 3 3l-3 3m-6-2 5 5m-2-2-7 7-4 2 2-4 7-7"/>')}</button>
+   <input class="ed-colour-hue" type="range" min="0" max="359" step="1" aria-label="Hue"></div>
+  <label class="ed-colour-hex"><span>Hex</span><input type="text" aria-label="Hex colour" maxlength="7" spellcheck="false" autocomplete="off"></label>
+  <div class="ed-colour-palette"><div class="ed-colour-palette-title">Swatches</div><div class="ed-colour-swatches"></div></div>`,
+  {role:'dialog',label:name,className:'ed-colour-pop',focus:false,onclose:commit});
+ if(!pop)return;
+ const plane=$('.ed-colour-plane',pop),hue=$('.ed-colour-hue',pop),hex=$('.ed-colour-hex input',pop),swatches=$('.ed-colour-swatches',pop);
+ const draw=()=>{
+  plane.style.setProperty('--hue',hsv.h);
+  plane.style.setProperty('--saturation',hsv.s*100+'%');
+  plane.style.setProperty('--brightness',(1-hsv.v)*100+'%');
+  hue.value=String(Math.floor(hsv.h));
+  hex.value=input.value.slice(1).toUpperCase();
+ };
+ const set=value=>{
+  if(value===input.value||!input.isConnected||input.disabled)return;
+  if(!pending){pending=true;input.dispatchEvent(new FocusEvent('focus'));}
+  input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));
+ };
+ const choose=value=>{hsv=edColourHSV(value,hsv.h);set(value);draw();commit();};
+ const drawSwatches=()=>{
+  swatches.innerHTML=`<button type="button" class="ed-colour-action" data-save-colour aria-label="Save current colour">${I.add}</button>`+
+   [...new Set([...saved,...ED_COLOUR_SWATCHES])].map(value=>`<button type="button" class="ed-colour-swatch" data-colour="${value}" style="--swatch:${value}" aria-label="${value.toUpperCase()}" title="${value.toUpperCase()}"></button>`).join('');
+ };
+ swatches.onclick=e=>{
+  const choice=e.target.closest('button');if(!choice)return;
+  if(choice.dataset.colour){choose(choice.dataset.colour);return;}
+  saved=[input.value,...saved.filter(value=>value!==input.value)].slice(0,18);
+  store.set('editor-colour-swatches',saved);drawSwatches();
+  $('[data-save-colour]',swatches).focus({preventScroll:true});
+ };
+ const pickPoint=e=>{
+  const bounds=plane.getBoundingClientRect();
+  hsv.s=edClamp((e.clientX-bounds.left)/bounds.width,0,1);
+  hsv.v=1-edClamp((e.clientY-bounds.top)/bounds.height,0,1);
+  set(edColourFromHSV(hsv));draw();
+ };
+ plane.onpointerdown=e=>{
+  if(e.button!==0)return;e.preventDefault();plane.setPointerCapture(e.pointerId);pickPoint(e);
+ };
+ plane.onpointermove=e=>{if(plane.hasPointerCapture(e.pointerId))pickPoint(e);};
+ plane.onlostpointercapture=commit;
+ hue.oninput=()=>{hsv.h=Number(hue.value);set(edColourFromHSV(hsv));draw();};
+ hue.onchange=commit;
+ const applyHex=()=>{
+  const value=edColourHex(hex.value.trim());
+  if(value)choose(value);else draw();
+ };
+ hex.onchange=applyHex;
+ const sample=$('[data-colour-sample]',pop);
+ if(!sample.hidden)sample.onclick=async()=>{
+  try{
+   const {sRGBHex}=await new EyeDropper().open();
+   if(Pop.el===pop)choose(sRGBHex.toLowerCase());
+  }catch(error){if(error.name!=='AbortError'&&Pop.el===pop)toast('Could not sample a screen colour.',true);}
+ };
+ pop.onkeydown=e=>{
+  e.stopPropagation();
+  if(e.key==='Escape'){e.preventDefault();Pop.close(true);}
+  if(e.key==='Enter'&&e.target===hex){e.preventDefault();applyHex();hex.select();}
+ };
+ pop.onfocusout=e=>{if(e.relatedTarget&&!pop.contains(e.relatedTarget)&&e.relatedTarget!==button)Pop.close();};
+ drawSwatches();draw();hex.focus({preventScroll:true});
+}
+
 // ---------- the speed curve editor: position across, speed up and down (0.1x to 10x, log scale) ----------
 const ED_CW=260,ED_CH=120,edCy=v=>6+(1-(Math.log10(v)+1)/2)*(ED_CH-12),edCv=y=>Math.pow(10,(1-(y-6)/(ED_CH-12))*2-1);
 function edCurveSvg(r){

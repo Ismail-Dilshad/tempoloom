@@ -3,7 +3,7 @@
 // another computer. Restoring saves a backup of what is here first, then merges.
 I.box=ICON('<path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/>');
 const Bk={file:null,preview:null,mode:'merge',busy:false};
-const WHAT=['Lessons and their scores','Taught videos (their measurements and lessons, not the videos)','Your taste profiles and feedback rules','Studio jobs and your ratings','Thumbnails, gallery stars and your settings (never your keys)'];
+const WHAT=['Lessons and their scores','Taught videos (their measurements and lessons, not the videos)','Feedback rules','Studio jobs and your ratings','Thumbnails, gallery stars and your settings (never your keys)'];
 App.register('backup',{
  title:()=>'Backup and move',sub:()=>'Everything the studio learned, in one file',load:()=>api('/api/backups'),hold:()=>Bk.busy,
  head:()=>({title:'Backup and move'}),
@@ -14,9 +14,9 @@ App.register('backup',{
    <div class="row" style="margin-top:14px"><a class="btn primary" href="${withKey('/api/backups/download')}" download>${I.down} Download a backup</a><button class="btn" onclick="bkSave()">Save one in the backups folder</button></div></section>
   <section class="card"><div class="teach-section-head"><h3>Restore</h3></div>
    <div class="pickfile"><button class="btn" onclick="$('#bkfile').click()">${I.box} Choose a backup file</button>${Bk.file?`<span class="muted small" dir="auto">${esc(Bk.file.name)}</span>`:''}${Bk.busy?'<span class="spin"></span>':''}<input id="bkfile" type="file" accept=".zip,application/zip" hidden></div>
-   ${p?`<p class="small" style="margin:14px 0 4px">Made ${esc(new Date(p.manifest.created).toLocaleString())} by Tempoloom ${esc(p.manifest.app)}: ${p.manifest.counts.lessons} lessons, ${p.manifest.counts.taught} taught videos, ${p.manifest.counts.profiles} taste profile${p.manifest.counts.profiles===1?'':'s'}, ${p.manifest.counts.studioJobs} studio job${p.manifest.counts.studioJobs===1?'':'s'}.</p>
+   ${p?`<p class="small" style="margin:14px 0 4px">Made ${esc(new Date(p.manifest.created).toLocaleString())} by Tempoloom ${esc(p.manifest.app)}: ${p.manifest.counts.studioJobs} studio job${p.manifest.counts.studioJobs===1?'':'s'}.</p>
     <fieldset class="teach-example" style="margin-top:12px"><legend>How to restore</legend><div class="example-choices">
-     <label><input type="radio" name="bkmode" value="merge" ${Bk.mode==='merge'?'checked':''}><span><b>Merge (recommended)</b><small>Newer wins item by item. Nothing is removed, and your own settings and taste profiles stay.</small></span></label>
+     <label><input type="radio" name="bkmode" value="merge" ${Bk.mode==='merge'?'checked':''}><span><b>Merge (recommended)</b><small>Newer wins item by item. Nothing is removed, and your settings stay.</small></span></label>
      <label><input type="radio" name="bkmode" value="replace" ${Bk.mode==='replace'?'checked':''}><span><b>Replace</b><small>The backup wins everywhere it has something. Use it to make this computer match the other one.</small></span></label></div></fieldset>
     <div class="table-wrap"><table class="bk-table"><thead><tr><th>What</th><th>New</th><th>Updated</th><th>Same</th><th>Yours kept</th></tr></thead><tbody>${rows.map(c=>`<tr><td>${esc(c.what)}</td><td>${c.add}</td><td>${c.update}</td><td>${c.same}</td><td>${c.keep}</td></tr>`).join('')}</tbody></table></div>
     <p class="muted small">What is here now is backed up first.</p>

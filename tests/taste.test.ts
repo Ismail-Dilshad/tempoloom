@@ -46,11 +46,11 @@ describe('taste, self-check and guesses',()=>{
   const c=taste.create('Hawler Roasters',{videos:ids.slice(0,2)});
   expect(c.id).toBe('hawler-roasters');expect(c.targets).toHaveLength(0);expect(taste.profiles().map(p=>p.id)).toEqual(['main','hawler-roasters']);
   expect(()=>taste.remove('main')).toThrow(/main profile stays/);taste.remove('hawler-roasters');
-  expect(st.start(st.plan('A 30 second ad',{type:'script-to-motion',job:'t0'}).job,'intake')).toHaveProperty('taste.targets');
+  expect(st.start(st.plan('A 30 second ad',{type:'script-to-motion',job:'t0'}).job,'intake')).not.toHaveProperty('taste');
  });
 
  it('makes the agent check its own preview, fix what is off, and only then finish',async()=>{
-  const job=st.plan('A 30 second ad for cold brew',{type:'script-to-motion',job:'t1'}).job;
+  const job=st.plan('A 30 second ad for cold brew',{type:'script-to-motion',job:'t1',profile:'main'}).job;
   const out=(n:string)=>{const f=path.join(st.jobDir(job),n);fs.writeFileSync(f,'x');return f;};
   const go=(task:string)=>{const s=st.start(job,task) as {writeTo?:string};st.done(job,task,{applied:['none'],...(s.writeTo?{output:out(path.basename(s.writeTo))}:{})});};
   for(const t of ['intake','brief','research','style','storyboard','sound','design'])go(t);st.approve(job,'design-ok');
@@ -69,7 +69,7 @@ describe('taste, self-check and guesses',()=>{
   expect(d.status).toBe('done');
   expect(st.readPlan(job).tasks.find(t=>t.id==='build')!.selfcheck).toMatchObject({verdict:'pass',attempt:2});
   // When the brief asks for something else, the agent can keep it with a reason.
-  const j2=st.plan('A slow, calm brand film',{type:'script-to-motion',job:'t2'}).job;const o2=(n:string)=>{const f=path.join(st.jobDir(j2),n);fs.writeFileSync(f,'x');return f;};
+  const j2=st.plan('A slow, calm brand film',{type:'script-to-motion',job:'t2',profile:'main'}).job;const o2=(n:string)=>{const f=path.join(st.jobDir(j2),n);fs.writeFileSync(f,'x');return f;};
   for(const t of ['intake','brief','research','style','storyboard','sound','design']){const x=st.start(j2,t) as {writeTo?:string};st.done(j2,t,{applied:['none'],...(x.writeTo?{output:o2(path.basename(x.writeTo))}:{})});}
   st.approve(j2,'design-ok');st.start(j2,'build');
   expect((await st.check(j2,'build',files.slow!,{accept:'The brief asks for a slow, calm film'})).next).toContain('accepted');
@@ -90,16 +90,13 @@ describe('taste, self-check and guesses',()=>{
   const r=st.predictionRecord();expect(r.judged).toBeGreaterThanOrEqual(4);expect(r.matched).toBeGreaterThan(0);expect(r.trusted).toBe(false);
  });
 
- it('serves the taste page',async()=>{
-  const {serve}=await import('../src/teach/server.js');const s=await serve({port:0});
-  try{const base=`http://127.0.0.1:${s.port}`,h={'x-teach-key':s.key,'content-type':'application/json'};
-   expect((await fetch(base+'/taste.js')).status).toBe(200);
-   const b=await (await fetch(base+'/api/taste',{headers:h})).json() as {id:string;targets:unknown[];topicList:unknown[]};expect(b.id).toBe('main');expect(b.targets.length).toBeGreaterThan(0);
-   expect((await fetch(base+'/api/taste',{method:'POST',headers:h,body:JSON.stringify({action:'target',metric:'nonsense',lo:1,hi:2})})).status).toBe(400);
-   expect((await fetch(base+'/api/taste',{method:'POST',headers:h,body:JSON.stringify({action:'add',topic:'color',text:'One warm accent colour only.'})})).status).toBe(200);
-   const c=await (await fetch(base+'/api/taste',{method:'POST',headers:h,body:JSON.stringify({action:'create',name:'Client B'})})).json() as {id:string};expect(c.id).toBe('client-b');
-   expect((await fetch(base+'/api/taste?profile=nope',{headers:h})).status).toBe(404);
-   expect(((await (await fetch(base+'/api/studio/state',{headers:h})).json()) as {profiles:unknown[]}).profiles).toHaveLength(2);
+ it('keeps legacy profiles out of the editor',async()=>{
+  const {serve}=await import('../src/teach/server.js'),s=await serve({port:0});
+  try{
+   const base=`http://127.0.0.1:${s.port}`,headers={'x-teach-key':s.key};
+   expect((await fetch(base+'/?k='+s.key).then(r=>r.text()))).not.toContain('/taste.js');
+   expect((await fetch(base+'/api/taste',{headers})).status).toBe(404);
+   expect(await fetch(base+'/api/studio/state',{headers}).then(r=>r.json())).not.toHaveProperty('profiles');
   }finally{await s.close();}
  });
 });

@@ -28,15 +28,60 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   const id=await page.evaluate(async()=>{await Ed.load();return Ed.create({name:'Editor test'});});
   await page.goto(base+'#/editor/'+id);await page.locator('.editor canvas[aria-label="Preview"]').waitFor();
   expect(await page.locator('.ed-workspace > .ed-panel').count()).toBe(4);
-  expect(await page.locator('.editor').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(19, 20, 25)');
+  expect(await page.locator('.editor').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(28, 28, 28)');
   const details=page.getByRole('region',{name:'Details and clip properties'});
-  expect(await details.locator('.ed-project-stats dt').allTextContents()).toEqual(['Resolution','Duration','Clips','Tracks']);
+  expect(await details.locator('.ed-project-stats dt').allTextContents()).toEqual([
+   'Name','Media library','Clips','Tracks','Proxy playback','Aspect ratio','Resolution','Frame rate','Duration',
+  ]);
+  expect(await details.locator('.ed-project-stats dd').first().textContent()).toBe('Editor test');
+  const modify=details.getByRole('button',{name:'Modify',exact:true});
+  const record=page.getByRole('button',{name:'Record screen',exact:true}).first();
+  const buttonStyle=(button:typeof modify)=>button.evaluate(el=>{
+   const {height,borderRadius,backgroundColor,color,fontSize}=getComputedStyle(el);
+   return {height,borderRadius,backgroundColor,color,fontSize};
+  });
+  expect(await buttonStyle(modify)).toEqual(await buttonStyle(record));
+  await modify.click();
   expect(await details.getByRole('combobox',{name:'Frame rate'}).count()).toBe(1);
-  const detailsColumns=()=>details.locator('.ed-prop-pair').evaluate(grid=>getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+  const detailsColumns=()=>details.locator('.ed-project-settings').evaluate(grid=>getComputedStyle(grid).gridTemplateColumns.split(' ').length);
   expect(await detailsColumns()).toBe(1);
   await page.setViewportSize({width:1000,height:900});
-  expect(await detailsColumns()).toBe(2);
+  expect(await detailsColumns()).toBe(1);
   await page.setViewportSize({width:1440,height:900});
+  await details.getByRole('button',{name:'Aspect ratio: 16:9',exact:true}).click();
+  const ratioMenu=page.getByRole('menu',{name:'Aspect ratio options'});
+  expect(await ratioMenu.getByRole('menuitemradio',{checked:true}).count()).toBe(1);
+  expect(await ratioMenu.locator('svg').count()).toBe(0);
+  expect(await ratioMenu.getByRole('menuitemradio',{checked:true}).evaluate(el=>getComputedStyle(el,'::after').content)).toBe('""');
+  expect(await ratioMenu.getByRole('menuitemradio',{checked:true}).evaluate(el=>getComputedStyle(el,'::after').insetInlineStart)).toBe('10px');
+  await page.getByRole('menuitemradio',{name:'9:16',exact:true}).click();
+  await details.getByRole('button',{name:'Aspect ratio: 9:16',exact:true}).click();
+  await page.getByRole('menuitemradio',{name:'16:9',exact:true}).click();
+  await details.getByRole('combobox',{name:/^Fill type:/}).click();
+  expect(await page.getByRole('option',{selected:true}).evaluate(el=>getComputedStyle(el,'::after').insetInlineStart)).toBe('10px');
+  await page.getByRole('option',{name:'Gradient',exact:true}).click();
+  const startTrigger=details.getByRole('button',{name:'Start colour',exact:true});
+  const endTrigger=details.getByRole('button',{name:'End colour',exact:true});
+  const startColour=(await startTrigger.boundingBox())!;
+  const endColour=(await endTrigger.boundingBox())!;
+  expect(startColour.y).toBe(endColour.y);
+  expect(startColour.x+startColour.width).toBeLessThan(endColour.x);
+  await startTrigger.click();
+  const colourPicker=page.getByRole('dialog',{name:'Start colour'});
+  const hex=colourPicker.getByRole('textbox',{name:'Hex colour'});
+  await hex.fill('205A90');
+  await hex.press('Enter');
+  expect(await details.locator('[data-bg]').inputValue()).toBe('#205a90');
+  await colourPicker.getByRole('button',{name:'Save current colour'}).click();
+  expect(await colourPicker.getByRole('button',{name:'#205A90',exact:true}).count()).toBe(1);
+  await colourPicker.getByRole('button',{name:'#000000',exact:true}).click();
+  expect(await details.locator('[data-bg]').inputValue()).toBe('#000000');
+  await hex.press('Escape');
+  expect(await colourPicker.count()).toBe(0);
+  await details.getByRole('combobox',{name:/^Fill type:/}).click();
+  await page.getByRole('option',{name:'Colour',exact:true}).click();
+  await details.getByRole('button',{name:'Done',exact:true}).click();
+  expect(await details.getByRole('heading',{name:'Details',exact:true}).count()).toBe(1);
   const timeline=page.getByRole('region',{name:'Timeline',exact:true});
   const dragUpdates=await timeline.locator('.ed-scroll').evaluate(async scroll=>{
    const bounds=scroll.getBoundingClientRect(),pointerId=51;
@@ -78,34 +123,114 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   expect(emptyTimelineBottom).toBeGreaterThan(viewportHeight-16);
   expect(emptyTimelineBottom).toBeLessThanOrEqual(viewportHeight);
   const playerCenters=async()=>page.locator('.ed-controls').evaluate(controls=>
-   ['[data-play]','.ed-player-menu summary','[data-full]','[data-preview-audio]'].map(selector=>{
+   ['[data-play]','[data-preview-fit]','[data-full]','[data-preview-audio]'].map(selector=>{
     const bounds=controls.querySelector(selector)!.getBoundingClientRect();
     return bounds.top+bounds.height/2;
    }));
-  const [playY,optionsY,fullY,volumeY]=await playerCenters();
-  expect(optionsY).toBeCloseTo(playY!,0);
-  expect(optionsY).toBeCloseTo(fullY!,0);
+  const [playY,fitY,fullY,volumeY]=await playerCenters();
+  expect(fitY).toBeCloseTo(playY!,0);
+  expect(fitY).toBeCloseTo(fullY!,0);
   expect(volumeY).toBeCloseTo(fullY!,0);
+  const readout=await page.locator('.ed-preview-info').evaluate(info=>{
+   const timecode=info.querySelector('.ed-time')!,current=timecode.firstElementChild!;
+   const meter=info.querySelector('canvas')!;
+   const positions=()=>[timecode.children[1],timecode.children[2],meter].map(el=>el!.getBoundingClientRect().x);
+   const before=positions(),original=Ed.time,initial=current.textContent;
+   Ed.time=71.1;Ed.drawTime();
+   const stable=positions().every((x,i)=>x===before[i]);
+   const updated=timecode.firstElementChild===current&&current.textContent!==initial;
+   Ed.time=original;Ed.drawTime();
+   const ctx=meter.getContext('2d')!;
+   const tracks=[5,25].map(x=>Array.from(ctx.getImageData(x,0,1,meter.height).data)
+    .filter((_,i)=>i%4===3).map(alpha=>alpha===0?' ':'#').join('').trim().split(/ +/).length);
+   return {stable,updated,tracks};
+  });
+  expect(readout).toEqual({stable:true,updated:true,tracks:[4,4]});
   const divider=page.locator('[data-rz=tl]');
   const dividerBounds=(await divider.boundingBox())!,initialHeight=(await timeline.boundingBox())!.height;
   const dividerX=dividerBounds.x+dividerBounds.width/2,dividerY=dividerBounds.y+dividerBounds.height/2;
   await page.mouse.move(dividerX,dividerY);
   await page.mouse.down();
   await page.mouse.move(dividerX,dividerY-24,{steps:3});
-  expect(await divider.evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el,'::before').height]))
-   .toEqual(['rgba(0, 0, 0, 0)','1px']);
+  expect(await divider.evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el,'::before').content]))
+   .toEqual(['rgba(0, 0, 0, 0)','none']);
   await page.mouse.up();
   expect((await timeline.boundingBox())!.height).toBeGreaterThan(initialHeight+10);
   await divider.dblclick();
   expect((await timeline.boundingBox())!.height).toBeCloseTo(initialHeight,0);
   const library=page.getByRole('region',{name:'Media library'});
+  const libraryWidth=async()=>(await library.boundingBox())!.width;
+  const defaultLibraryWidth=await libraryWidth();
+  expect(defaultLibraryWidth).toBeGreaterThan(1440*.48);
+  const libraryDivider=page.locator('[data-rz=c1]');
+  const dragLibrary=async(distance:number)=>{
+   const bounds=(await libraryDivider.boundingBox())!;
+   const x=bounds.x+bounds.width/2,y=bounds.y+bounds.height/2;
+   await page.mouse.move(x,y);
+   await page.mouse.down();
+   await page.mouse.move(x+distance,y,{steps:3});
+   await page.mouse.up();
+  };
+  await dragLibrary(140);
+  expect(await libraryWidth()).toBeCloseTo(defaultLibraryWidth,0);
+  await dragLibrary(-180);
+  expect(await libraryWidth()).toBeLessThan(defaultLibraryWidth-120);
+  await dragLibrary(-340);
+  const earlierTabs=library.getByRole('button',{name:'Show earlier Library tabs'});
+  const moreTabs=library.getByRole('button',{name:'Show more Library tabs'});
+  await expect.poll(()=>libraryWidth()).toBe(462);
+  await earlierTabs.waitFor({state:'hidden'});
+  await moreTabs.click();
+  await earlierTabs.waitFor();
+  await earlierTabs.click();
+  await earlierTabs.waitFor({state:'hidden'});
+  expect((await library.getByRole('button',{name:'Import media',exact:true}).boundingBox())!.height).toBe(25);
+  await libraryDivider.dblclick();
+  expect(await libraryWidth()).toBeCloseTo(defaultLibraryWidth,0);
+  await moreTabs.waitFor({state:'hidden'});
+  const dropzone=library.getByRole('button',{name:'Import media',exact:true});
+  expect(await dropzone.evaluate(node=>{
+   const icon=getComputedStyle(node.querySelector('svg')!);
+   return [getComputedStyle(node).backgroundColor,icon.backgroundColor,icon.borderRadius];
+  })).toEqual(['rgba(0, 0, 0, 0)','rgb(74, 99, 224)','50%']);
+  expect((await dropzone.boundingBox())!.height).toBe(25);
+  expect(await library.getByRole('button',{name:'Record screen'}).isVisible()).toBe(true);
+  const cursorStyles=await page.locator('.editor').evaluate(root=>
+   ['[data-screen-record]','.ed-top-brand','.ed-preview-canvas','.ed-ruler','[data-rz=c1]','[data-rz=tl]'].map(selector=>
+    getComputedStyle(root.querySelector(selector)!).cursor));
+  expect(cursorStyles).toEqual(['default','default','default','default','ew-resize','ns-resize']);
+  await library.getByRole('button',{name:'Generate',exact:true}).click();
+  await page.locator('#panel [data-ai-prompt]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#panel').waitFor({state:'hidden'});
+  const picker=page.waitForEvent('filechooser');
+  await dropzone.click();
+  await picker;
   const mediaTab=library.getByRole('tab',{name:'Media',exact:true}),audioTab=library.getByRole('tab',{name:'Audio',exact:true});
-  await mediaTab.press('ArrowDown');
+  const tabs=library.getByRole('tablist');
+  expect(await tabs.getAttribute('aria-orientation')).toBe('horizontal');
+  expect((await mediaTab.boundingBox())!.y).toBe((await audioTab.boundingBox())!.y);
+  const tabStyle=()=>audioTab.evaluate(node=>{
+   const {backgroundColor,color,cursor}=getComputedStyle(node);
+   return {backgroundColor,color,cursor};
+  });
+  const idleTab=await tabStyle();
+  await audioTab.hover();
+  expect(idleTab.cursor).toBe('default');
+  expect(await tabStyle()).toEqual(idleTab);
+  await page.setViewportSize({width:880,height:900});
+  await mediaTab.press('End');
+  expect(await tabs.getByRole('tab',{name:'Templates'}).getAttribute('aria-selected')).toBe('true');
+  expect(await tabs.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+  await tabs.getByRole('tab',{name:'Templates'}).press('Home');
+  await page.setViewportSize({width:1440,height:900});
+  await mediaTab.press('ArrowRight');
   expect(await audioTab.getAttribute('aria-selected')).toBe('true');
   const audioPanel=page.getByRole('tabpanel',{name:'Audio',exact:true});
   expect(await audioPanel.getByRole('button',{name:'Import audio'}).count()).toBe(1);
-  expect(await audioPanel.getByRole('button',{name:'Record voice-over'}).isVisible()).toBe(true);
-  const effects=audioPanel.getByText('Sound effects',{exact:true});
+  expect((await audioPanel.getByRole('button',{name:'Import audio'}).boundingBox())!.height).toBe(25);
+  expect(await audioPanel.getByRole('button',{name:'Record screen'}).isVisible()).toBe(true);
+  const effects=audioPanel.getByRole('button',{name:'Sound effects',exact:true});
   const whoosh=audioPanel.getByRole('button',{name:'Add Whoosh',exact:true});
   expect(await whoosh.isVisible()).toBe(false);
   await effects.click();
@@ -120,7 +245,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   await audioPanel.getByRole('button',{name:'Preview Soft wind',exact:true}).click();
   await page.waitForFunction(()=>Ed.librarySample?.key==='wind');
   expect(await page.evaluate(()=>Ed.p.clips.length)).toBe(0);
-  await effects.click();
+  await audioPanel.getByRole('button',{name:'Imported audio',exact:true}).click();
   await audioTab.press('Home');
   expect(await mediaTab.getAttribute('aria-selected')).toBe('true');
   expect(await page.evaluate(()=>Ed.librarySample)).toBeNull();
@@ -136,10 +261,35 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   await run(ffmpeg,['-v','error','-f','lavfi','-i','color=c=red:s=320x240:d=1:r=30','-f','lavfi','-i','color=c=blue:s=320x240:d=1:r=30','-filter_complex','[0][1]concat=n=2:v=1','-c:v','libx264','-pix_fmt','yuv420p',cut]);
   await page.locator('.editor > input[type=file]').setInputFiles([clip,noise,talk,cut]);
   await page.waitForFunction(()=>['clip.mp4','noise.mp4','talk.wav','cut.mp4'].every(n=>Ed.media.some((m:any)=>m.name===n&&m.dur>1.9)));
-  const mediaTypes=library.getByRole('group',{name:'Media type'});
-  await mediaTypes.getByRole('button',{name:'Audio',exact:true}).click();
+  const mediaTypes=library.getByRole('navigation',{name:'Library categories'});
+  await mediaTypes.getByText('Yours',{exact:true}).click();
+  await mediaTypes.getByRole('button',{name:'Audio files',exact:true}).click();
   expect(await library.locator('.ed-media').count()).toBe(1);
-  await mediaTypes.getByRole('button',{name:'All',exact:true}).click();
+  await mediaTypes.getByRole('button',{name:'Media',exact:true}).click();
+  const mediaSearch=library.getByRole('searchbox',{name:'Search media'});
+  expect(await library.locator('.ed-media-toolbar').evaluate(toolbar=>
+   Array.from(toolbar.querySelectorAll('.ed-library-control, .ed-media-search, .ed-media-menu'),control=>control.getBoundingClientRect().height)))
+   .toEqual([25,25,25,25,25,25]);
+  await mediaSearch.fill('NOISE');
+  expect(await library.locator('[data-media-browser] .ed-media:visible').count()).toBe(1);
+  expect(await library.locator('[data-media-browser] .ed-media:visible .ed-media-name').textContent()).toBe('noise.mp4');
+  await mediaSearch.fill('not a filename');
+  expect(await library.getByText('No matching media.',{exact:true}).isVisible()).toBe(true);
+  await mediaSearch.clear();
+  const chooseMediaOption=async(control:string,option:string)=>{
+   await library.getByRole('combobox',{name:new RegExp('^'+control)}).click();
+   await page.getByRole('listbox').getByRole('option',{name:option,exact:true}).click();
+  };
+  await chooseMediaOption('Filter media','Video');
+  expect(await library.locator('[data-media-browser] .ed-media').count()).toBe(3);
+  expect(await mediaTypes.getByRole('button',{name:'Video',exact:true}).getAttribute('aria-pressed')).toBe('true');
+  await chooseMediaOption('Filter media','Media');
+  await chooseMediaOption('Sort media','Name A–Z');
+  expect(await library.locator('[data-media-browser] .ed-media-name').first().textContent()).toBe('clip.mp4');
+  const mediaView=library.getByRole('button',{name:'List view'});
+  await mediaView.click();
+  expect(await mediaView.getAttribute('aria-pressed')).toBe('true');
+  await mediaView.click();
   const libraryTab=(name:string)=>library.getByRole('tab',{name,exact:true});
   await libraryTab('Stickers').click();
   expect(await library.locator('[data-graphic]').count()).toBe(14);
@@ -166,7 +316,8 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   await textInput.press('Tab');
   expect(await page.evaluate(()=>Ed.lines(Ed.dom.canvas.getContext('2d'),Ed.clip(Ed.sel),Ed.dom.canvas.width))).toEqual(['First line','','Second line']);
   await page.evaluate(()=>{Ed.undo();Ed.undo();delete Ed.p.tracks.find((track:any)=>track.kind==='text').hidden;Ed.seek(0);});
-  for(const preset of await library.locator('[data-tpl]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-tpl')!))){
+  await library.getByRole('button',{name:'Text styles',exact:true}).click();
+  for(const preset of await library.locator('[data-tpl]:visible').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-tpl')!))){
    await library.locator(`[data-tpl="${preset}"]`).click();
    expect(await page.evaluate(()=>{
     const c=Ed.clip(Ed.sel),canvas=Ed.dom.canvas as HTMLCanvasElement;
@@ -205,28 +356,42 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   },clipId);
   expect(distantPlayers).toEqual({initial:0,afterSeek:1});
   const detailsTabs=details.getByRole('tablist',{name:'Clip properties'});
-  const tabNames=['Video','Adjust','Colour','Effects','Mask','Animation','Audio','Speed'];
-  expect(await detailsTabs.getByRole('tab').count()).toBe(tabNames.length);
+  const tabNames=['Video','Audio','Speed','Animation','Adjust','Effects'];
+  expect(await detailsTabs.getByRole('tab').allTextContents()).toEqual(tabNames);
   await detailsTabs.getByRole('tab',{name:'Video',exact:true}).press('ArrowRight');
-  expect(await detailsTabs.getByRole('tab',{name:'Adjust',exact:true}).getAttribute('aria-selected')).toBe('true');
+  expect(await detailsTabs.getByRole('tab',{name:'Audio',exact:true}).getAttribute('aria-selected')).toBe('true');
   for(const name of tabNames){
    const tab=detailsTabs.getByRole('tab',{name,exact:true});
    await tab.click();
-   expect(await tab.locator('svg').count()).toBe(1);
    const properties=details.getByRole('tabpanel',{name,exact:true});
    expect(await properties.locator('h3').count()).toBeGreaterThan(0);
    expect(await properties.evaluate(panel=>panel.scrollWidth<=panel.clientWidth)).toBe(true);
   }
   await detailsTabs.getByRole('tab',{name:'Video',exact:true}).click();
+  const propertySections=details.getByRole('group',{name:'Property sections'});
+  await propertySections.getByRole('button',{name:'Mask',exact:true}).click();
+  expect(await details.getByRole('heading',{name:'Shape',exact:true}).isVisible()).toBe(true);
+  await propertySections.getByRole('button',{name:'Remove background',exact:true}).click();
+  expect(await details.locator('[data-tool=cutout]').isVisible()).toBe(true);
+  await propertySections.getByRole('button',{name:'Basic',exact:true}).click();
+  const positionFits=await details.locator('.ed-ctl.two').first().evaluate(row=>{
+   const [x,y,keyframe]=row.querySelectorAll('.number-control, .ed-kfbtn');
+   return x!.getBoundingClientRect().right<=y!.getBoundingClientRect().left
+    &&y!.getBoundingClientRect().right<=keyframe!.getBoundingClientRect().left;
+  });
+  expect(positionFits).toBe(true);
   expect(await details.getByRole('button',{name:'Flip horizontally',exact:true}).isVisible()).toBe(true);
-  const resetVideo=details.getByRole('button',{name:'Reset video settings',exact:true});
+  const player=page.getByRole('region',{name:'Player',exact:true});
+  const resetVideo=player.getByRole('button',{name:'Reset video settings',exact:true});
+  expect(await page.locator('.ed-top [data-selected-video]').textContent()).toBe(path.basename(clip));
   await details.getByRole('button',{name:'Flip horizontally',exact:true}).click();
   const clipBounds=await page.evaluate(id=>{
    const c=Ed.clip(id);
    Object.assign(c,{in:.25,dur:1.25,speed:1.2,volume:.6,adj:{brightness:20},mask:{shape:'circle'},muted:true,kf:{scale:[{t:0,v:1.5}]}});
    return [c.media,c.track,c.start,c.in,c.dur];
   },clipId);
-  await detailsTabs.getByRole('tab',{name:'Colour',exact:true}).click();
+  await detailsTabs.getByRole('tab',{name:'Adjust',exact:true}).click();
+  await propertySections.getByRole('button',{name:'Colour',exact:true}).click();
   await resetVideo.click();
   const resetState=await page.evaluate(id=>{
    const c=Ed.clip(id);
@@ -234,10 +399,15 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
     cleared:['flipH','adj','mask','muted','kf'].every(key=>c[key]===undefined)};
   },clipId);
   expect(resetState).toEqual({bounds:clipBounds,speed:1,volume:1,scale:1,cleared:true});
-  expect(await detailsTabs.getByRole('tab',{name:'Colour',exact:true}).getAttribute('aria-selected')).toBe('true');
+  expect(await propertySections.getByRole('button',{name:'Colour',exact:true}).getAttribute('aria-pressed')).toBe('true');
   await page.evaluate(()=>Ed.undo());
   expect(await page.evaluate(id=>Ed.clip(id).adj.brightness,clipId)).toBe(20);
   await resetVideo.click();
+  await libraryTab('Effects').click();
+  await library.getByRole('button',{name:'Detail & motion',exact:true}).click();
+  await library.getByRole('button',{name:'Film grain',exact:true}).click();
+  expect(await page.evaluate(id=>Ed.clip(id).fx.grain,clipId)).toBe(30);
+  await page.evaluate(()=>Ed.undo());
   await libraryTab('Filters').click();
   await library.getByRole('button',{name:'Golden hour',exact:true}).click();
   expect(await page.evaluate(id=>Ed.clip(id).adj.temperature,clipId)).toBe(32);
@@ -334,7 +504,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
     const library=Ed.dom.lib;
     out.mediaCards=library.querySelectorAll('.ed-media').length;
     out.importControls=library.querySelectorAll('[data-import]').length;
-    out.extraControls=library.querySelectorAll('input[type=search], select, [data-media-list], [data-folder]').length;
+    out.folderControls=library.querySelectorAll('[data-folder]').length;
     delete m.folder;
     Ed.tab='audio';Ed.drawLib();out.audioCards=library.querySelectorAll('.ed-media').length;
     out.audioImportControls=library.querySelectorAll('[data-import]').length;
@@ -425,7 +595,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   expect(r.tpl1).toEqual({text:'Name Surname',align:'left',box:true});expect(r.swapped).toEqual([0,1]);expect(r.saved).toBe(true);
   expect(r.fastEase).toBeLessThan(.3);expect(r.linEase).toBeCloseTo(.8,2);
   expect(r.zc0).toBeGreaterThan(400);expect(r.zc12/r.zc0).toBeGreaterThan(1.8);expect(r.zc12/r.zc0).toBeLessThan(2.2);expect(r.robot).toBeGreaterThan(0);
-  expect(r.fit).toEqual([.5,2]);expect(r.zoom).toEqual([1,1.2]);expect(r.mediaCards).toBe(4);expect(r.importControls).toBe(1);expect(r.extraControls).toBe(0);
+  expect(r.fit).toEqual([.5,2]);expect(r.zoom).toEqual([1,1.2]);expect(r.mediaCards).toBe(4);expect(r.importControls).toBe(1);expect(r.folderControls).toBe(0);
   expect(r.audioCards).toBe(1);expect(r.audioImportControls).toBe(1);
   expect(r.nested).toBe(true);expect(r.pxNested).toEqual(r.pxBefore);expect(r.enNested/r.enBefore).toBeGreaterThan(.98);expect(r.enNested/r.enBefore).toBeLessThan(1.02);
   expect(r.pxGraded).toEqual([128,128,128]);expect(r.back).toBe(1);expect(r.noNest).toBe(true);expect(r.restored).toBe(1);
@@ -493,7 +663,10 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   expect(await page.evaluate(()=>Ed.dom.head.getBoundingClientRect().left-Ed.dom.inner.getBoundingClientRect().left))
    .toBeCloseTo(await page.evaluate(()=>Ed.end()*Ed.zoom),1);
   await page.evaluate(()=>Ed.select(null));
+  await details.getByRole('button',{name:'Modify',exact:true}).click();
   await page.locator('#ed-fps').selectOption('25',{force:true});
+  await details.getByRole('button',{name:'Done',exact:true}).click();
+  expect(await details.getByText('25 fps',{exact:true}).count()).toBe(1);
   await page.evaluate(()=>{Ed.seek(0);Ed.select(Ed.p.clips.find((clip:any)=>Ed.mediaOf(clip)?.type==='video').id);});
   expect(await timelineBottom()).toBeCloseTo(emptyTimelineBottom,0);
   await page.getByRole('tab',{name:'Video',exact:true}).click();
@@ -523,7 +696,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
     cursor:getComputedStyle(Ed.dom.head,'::after').cursor};
   });
   expect(scrubTarget.hitHead).toBe(true);
-  expect(scrubTarget.cursor).toBe('ew-resize');
+  expect(scrubTarget.cursor).toBe('default');
   await page.mouse.move(scrubTarget.x,scrubTarget.y);
   await page.mouse.down();
   expect(await page.evaluate(()=>Ed.time)).toBeCloseTo(scrubTarget.start);
@@ -616,11 +789,40 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   const subtitleFiles=page.getByRole('region',{name:'Subtitle files'});
   expect(await captionTools.getByRole('combobox',{name:'Spoken language'}).isVisible()).toBe(true);
   expect(await captionTools.getByRole('button',{name:'Generate captions'}).isVisible()).toBe(true);
+  expect(await captionTools.getByRole('checkbox',{name:'Replace existing captions'}).isEnabled()).toBe(true);
+  await expect.poll(()=>captionTools.evaluate(section=>{
+   const fields=Array.from(section.querySelectorAll('.ed-caption-field'),field=>field.getBoundingClientRect());
+   const footer=section.querySelector('footer')!.getBoundingClientRect();
+   const body=section.parentElement!.getBoundingClientRect();
+   return {fields:fields.length,widthDifference:Math.round(fields[0]!.width-fields[1]!.width),
+    stacked:fields[0]!.bottom<fields[1]!.top,footerOffset:Math.round(body.bottom-footer.bottom)};
+  })).toEqual({fields:2,widthDifference:0,stacked:true,footerOffset:0});
+  await library.getByRole('button',{name:'Subtitle files',exact:true}).click();
   expect(await subtitleFiles.getByRole('button',{name:'Import SRT or VTT'}).isVisible()).toBe(true);
   expect(await subtitleFiles.getByRole('button',{name:'Export SRT'}).isEnabled()).toBe(true);
+  await library.getByRole('button',{name:'Caption styles',exact:true}).click();
   await library.getByRole('button',{name:/^Spotlight/}).click();
   await library.getByRole('button',{name:'Apply style to all captions'}).click();
   expect(await page.evaluate(()=>Ed.p.clips.some((clip:any)=>clip.capLook==='highlight'&&clip.hl==='#78efbc'))).toBe(true);
+  const oldCaptions=await page.evaluate(()=>Ed.p.clips.filter((clip:any)=>clip.cap).map((clip:any)=>clip.id) as string[]);
+  await library.getByRole('button',{name:'Auto captions',exact:true}).click();
+  const replaceCaptions=captionTools.getByRole('checkbox',{name:'Replace existing captions'});
+  const generateCaptions=captionTools.getByRole('button',{name:'Generate captions'});
+  await replaceCaptions.check();
+  const captionsEndpoint='**/api/editor/captions?*';
+  let failCaptions=true;
+  await page.route(captionsEndpoint,route=>failCaptions?route.fulfill({status:422,json:{error:'Caption test recognition failed'}}):
+   route.fulfill({json:{code:'en',words:Array.from({length:35},(_,i)=>({text:'test',start:i/10,end:(i+.8)/10}))}}));
+  await generateCaptions.click();
+  await page.getByText('Caption test recognition failed',{exact:true}).waitFor();
+  expect(await page.evaluate(ids=>ids.every(id=>Ed.clip(id)),oldCaptions)).toBe(true);
+  failCaptions=false;
+  await generateCaptions.click();
+  await page.waitForFunction(ids=>!Ed.captioning&&ids.every(id=>!Ed.clip(id))&&Ed.p.clips.some((clip:any)=>clip.cap),oldCaptions);
+  await page.unroute(captionsEndpoint);
+  await page.evaluate(()=>Ed.undo());
+  expect(await page.evaluate(ids=>ids.every(id=>Ed.clip(id)),oldCaptions)).toBe(true);
+  await replaceCaptions.uncheck();
   await audioTab.click();
   await effects.click();
   await whoosh.click();
@@ -704,7 +906,7 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   const previewOptions=page.locator('.ed-player-menu summary');
   await previewOptions.click();
   const previewActions=page.getByRole('group',{name:'Preview actions'});
-  expect(await previewActions.evaluate(menu=>getComputedStyle(menu).backgroundColor)).toBe('rgb(39, 42, 52)');
+  expect(await previewActions.evaluate(menu=>getComputedStyle(menu).backgroundColor)).toBe('rgb(48, 48, 48)');
   await previewActions.getByRole('button',{name:'Fit preview'}).press('Escape');
   expect(await previewActions.isVisible()).toBe(false);
   const cover=timeline.getByRole('region',{name:'Cover',exact:true});
@@ -783,12 +985,12 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   await page.mouse.click(center.x,center.y);
   expect(await page.evaluate(()=>Ed.sel)).toBe(layer.id);
   await detailsTabs.getByRole('tab',{name:'Video',exact:true}).click();
-  await details.getByRole('button',{name:'Lock position',exact:true}).click();
+  await player.getByRole('button',{name:'Lock position',exact:true}).click();
   expect(await details.getByRole('spinbutton',{name:'Position X',exact:true}).isDisabled()).toBe(true);
   await page.mouse.move(center.x,center.y);await page.mouse.down();
   await page.mouse.move(center.x+34,center.y,{steps:4});await page.mouse.up();
   expect(await positions()).toEqual(baselinePositions);
-  await details.getByRole('button',{name:'Unlock position',exact:true}).click();
+  await player.getByRole('button',{name:'Unlock position',exact:true}).click();
   expect(await details.getByRole('spinbutton',{name:'Position X',exact:true}).isEnabled()).toBe(true);
   await page.keyboard.down('Alt');await page.mouse.click(center.x,center.y);await page.keyboard.up('Alt');
   expect(await page.evaluate(()=>Ed.sel)).toBe(composition.base);
@@ -859,6 +1061,39 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('the Editor: import, edit, grade,
   await review.getByRole('button',{name:'Back to export'}).click();
   expect(await exportDialog.getByRole('textbox',{name:'Name',exact:true}).inputValue()).toBe('Range review test');
   await exportDialog.getByRole('button',{name:'Cancel',exact:true}).click();
+  // Stub the browser's native picker with an animated capture stream and let MediaRecorder encode it.
+  await page.evaluate(()=>{
+   let cancelled=false;
+   navigator.mediaDevices.getDisplayMedia=async options=>{
+    if(!options?.video)throw new Error('Expected a display video request');
+    if(!cancelled){cancelled=true;throw new DOMException('Picker cancelled','NotAllowedError');}
+    const canvas=document.createElement('canvas');canvas.width=320;canvas.height=180;
+    const ctx=canvas.getContext('2d')!;
+    const stream=canvas.captureStream(25),track=stream.getVideoTracks()[0]!;
+    let frame=0;
+    const timer=setInterval(()=>{ctx.fillStyle=frame++%2?'blue':'red';ctx.fillRect(0,0,320,180);},40);
+    Object.assign(Ed,{testScreenTrack:track,testScreenFrames:()=>frame,testScreenTimer:timer});
+    return stream;
+   };
+   navigator.mediaDevices.getUserMedia=async()=>{throw new Error('Recording must use the display picker');};
+  });
+  await mediaTab.click();
+  const recordScreen=library.getByRole('button',{name:'Record screen',exact:true});
+  await recordScreen.click();
+  await recordScreen.waitFor();
+  expect(await page.evaluate(()=>Ed.recording)).toBe(null);
+  await recordScreen.click();
+  await page.waitForFunction(()=>Ed.testScreenFrames?.()>=10);
+  await timeline.getByRole('button',{name:'Stop screen recording'}).click();
+  await page.waitForFunction(()=>!Ed.recording&&Ed.media.some((media:any)=>media.name.startsWith('Screen recording ')&&media.type==='video'&&media.dur>0));
+  expect(await page.evaluate(()=>{
+   clearInterval(Ed.testScreenTimer);
+   return {track:Ed.testScreenTrack.readyState,added:Ed.p.clips.some((clip:any)=>Ed.mediaOf(clip)?.name.startsWith('Screen recording '))};
+  })).toEqual({track:'ended',added:true});
+  await recordScreen.click();
+  await page.waitForFunction(()=>Ed.testScreenFrames?.()>=10);
+  await page.evaluate(()=>{Ed.testScreenTrack.stop();Ed.testScreenTrack.dispatchEvent(new Event('ended'));clearInterval(Ed.testScreenTimer);});
+  await page.waitForFunction(()=>!Ed.recording&&Ed.media.filter((media:any)=>media.name.startsWith('Screen recording ')&&media.dur>0).length===2);
   expect(errors).toEqual([]);
  }finally{await browser.close();await server.close();process.env=before;fs.rmSync(tmp,{recursive:true,force:true});}
 },180000);

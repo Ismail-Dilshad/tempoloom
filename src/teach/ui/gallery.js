@@ -49,16 +49,13 @@ function galleryDetail(i){
   <div class="card teach-settings"><div class="teach-section-head"><h3>About this video</h3><span class="badge ${i.kind==='final'?'good':'st'}">${kindLabel(i.kind)}</span></div>
    <dl class="kv"><dt>Length</dt><dd>${i.seconds?fmtS(i.seconds):'unknown'}</dd><dt>Size</dt><dd>${i.width?`${i.width}×${i.height}, `:''}${mb(i.bytes)}</dd><dt>Made</dt><dd>${new Date(i.made).toLocaleString()}</dd>
     <dt>Sorted as</dt><dd>${esc((App.screens['studio/gallery'].data.categories.find(c=>c.id===i.category)||{}).label||'Other videos')}${i.tags.length?` <span class="muted">(${i.tags.map(esc).join(', ')})</span>`:''}</dd>
-    ${i.check?`<dt>Its own check</dt><dd>${i.check.passed} match${i.check.near?`, ${i.check.near} close`:''}${i.check.off?`, ${i.check.off} off`:''} your taste</dd>`:''}
     <dt>What it shows</dt><dd><textarea id="gal-shows" dir="auto" rows="2" maxlength="1200" placeholder="People, places, objects, what happens. Search finds it by these words.">${esc(i.shows||'')}</textarea><button class="btn small" style="margin-top:6px" onclick="galleryShows('${i.id}')">Save</button></dd>
     <dt>File</dt><dd style="overflow-wrap:anywhere">${esc(i.file)} <button class="iconbtn" style="vertical-align:middle" aria-label="Copy the file path" onclick="copyText(${esc(JSON.stringify(i.file))})">${I.copy}</button></dd></dl>
    <div style="margin-top:16px"><div class="teach-section-head" style="margin-bottom:8px"><h3>Your rating</h3><span class="muted small">${i.rating?(i.ratedHere?'rated here':'from its step in the studio'):'not rated yet'}</span></div>
     ${rateButtons(i,true)}${i.note?`<p class="muted small" dir="auto" style="margin:8px 0 0">“${esc(i.note)}”</p>`:''}
     <p class="muted small" style="margin:8px 0 0">Your rating also scores the lessons the video used, when its step was not rated yet.</p></div>
    <label class="teach-setting" style="margin-top:8px"><span><b>Starred</b><small>Keep your best work one click away.</small></span><input type="checkbox" role="switch" aria-label="Starred" ${i.starred?'checked':''} onchange="galleryStar('${i.id}',this.checked)"></label>
-   <div class="teach-submit"><p class="muted">Teach from it as a good or a bad example, and the studio learns from its own work.</p>
-    <div><span class="row"><a class="btn" href="${src}&dl=1" download>${I.down} Download</a>${i.job?`<a class="btn" href="#/studio/videos/${encodeURIComponent(i.job)}">Open its steps</a>`:''}<button class="btn" onclick="galleryPublish('${i.id}')">Publish it</button></span>
-     <button class="btn primary" onclick="galleryTeach('${i.id}')">Teach from this</button></div>
+
     <div class="row" style="margin-top:12px;justify-content:flex-start"><button class="btn" onclick="galleryHide('${i.id}')">Hide from the gallery</button><button class="btn danger-text" onclick="galleryDelete('${i.id}')">Delete the file</button></div></div></div></div>`;
 }
 /** Good, not bad or bad: one click on a card, with a note asked for when it is bad. */
@@ -79,7 +76,6 @@ window.galleryStar=(id,on)=>act(()=>api(`/api/gallery/${id}/star`,{method:'POST'
 window.galleryPick=(id,on)=>{on?Gallery.picked.add(id):Gallery.picked.delete(id);if(Gallery.picked.size>2)Gallery.picked.delete([...Gallery.picked][0]);App.show(false);};
 window.galleryHide=async id=>{if(!await ask('Hide this video?','It leaves the gallery. The file stays where it is, and you can show hidden videos again.','Hide it'))return;
  act(async()=>{await api(`/api/gallery/${id}/hide`,{method:'POST',body:JSON.stringify({on:true})});App.go('studio/gallery');},'Hidden. The file was not deleted.');};
-window.galleryTeach=async id=>{try{const v=await api(`/api/gallery/${id}/teach`,{method:'POST',body:'{}'});Learn.cur=v.id;Learn.openDrawer=true;location.hash='#/brain';/* the copy waits in Learn's prompt */}catch(e){toast(e.message,true);}};
 window.galleryCompare=()=>{
  const [a,b]=[...Gallery.picked].map(id=>App.screens['studio/gallery'].data.items.find(i=>i.id===id)).filter(Boolean);if(!a||!b)return toast('Pick two videos to compare.',true);
  const cell=i=>`<div><video playsinline preload="metadata" src="${withKey('/gallery/file/'+i.id)}"></video><b dir="auto" style="display:block;margin-top:8px;font-size:13px">${esc(i.title)}</b><span class="muted small">${kindLabel(i.kind)}${i.seconds?', '+fmtS(i.seconds):''}${i.rating?', rated '+(i.rating==='ok'?'not bad':i.rating):''}</span></div>`;

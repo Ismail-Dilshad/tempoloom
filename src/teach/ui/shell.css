@@ -12,8 +12,6 @@ a{color:var(--accent)}
 .topbar{grid-area:top;position:sticky;top:0;z-index:var(--z-chrome);display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,440px) minmax(0,1fr);align-items:center;gap:var(--space-4);height:var(--topbar-h);padding:0 var(--space-6)}
 .tb-left{display:flex;align-items:center;gap:var(--space-2);min-width:0}
 
-.bell{position:relative}
-.bell .dot{position:absolute;top:4px;inset-inline-end:4px;min-width:16px;height:16px;padding:0 4px;border-radius:var(--radius-full);background:var(--warn);color:var(--on-warn);font:600 10px/16px var(--font-ui);text-align:center}
 
 /* rail */
 .rail{grid-area:rail;position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;z-index:var(--z-chrome);overflow:hidden}
@@ -46,10 +44,7 @@ a{color:var(--accent)}
 .shell[data-rail=collapsed] .navlink{justify-content:center;padding:0}
 .shell[data-rail=collapsed] .navlink :is(.lbl,.n,.plus),.shell[data-rail=collapsed] .agent-chip span{display:none}
 .shell[data-rail=collapsed] .agent-chip{justify-content:center}
-/* Notifications in the sidebar's footer: a count beside the label, or a dot on the bell when the sidebar is narrow. */
-.navlink.bell .dot{display:none}
-.shell[data-rail=collapsed] .navlink.bell .dot:not([hidden]){display:block;top:6px;inset-inline-end:calc(50% - 20px)}
-.shell[data-rail=collapsed] .collapse-btn svg{transform:scaleX(-1)}
+
 
 /* canvas */
 .canvas{grid-area:canvas;min-width:0;position:relative}
@@ -167,7 +162,6 @@ body.marquee-on{user-select:none;-webkit-user-select:none;cursor:default}
 .create-uploads .upload-card:is(:hover,:focus-within,:has([aria-expanded=true])) :is(.upload-action,.upload-name){opacity:1}
 .upload-name[data-overflow],.upload-card[data-upload-editing] :is(.upload-action,.upload-name){visibility:hidden}
 @media(hover:none){.create-uploads :is(.upload-action,.upload-name){opacity:1}}
-section+.trash-uploads{margin-block-start:var(--space-8)}
 .create-welcome{
  display:grid;justify-items:center;gap:var(--space-4);width:min(100%,580px);
  padding-block:var(--space-4);text-align:center
@@ -310,7 +304,7 @@ section+.trash-uploads{margin-block-start:var(--space-8)}
 .dock-note{font:var(--type-caption);font-weight:400;color:var(--text-3);text-align:center;margin-top:var(--space-2)}
 .dock-busy{display:flex;align-items:center;gap:var(--space-2);font:var(--type-caption);color:var(--text-2);margin-top:var(--space-2)}
 
-/* ---------- popover menus (kind pill, more, bell) ---------- */
+/* ---------- popover menus (kind pill, more) ---------- */
 .pop{position:fixed;z-index:var(--z-menu);min-width:220px;max-width:min(360px,calc(100vw - 16px));max-height:min(480px,calc(100dvh - 16px));overflow:auto}
 .pop[hidden]{display:none}
 .pop-item{display:flex;align-items:center;gap:var(--space-3);width:100%;min-height:36px;padding:var(--space-2) var(--space-3);border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text);text-align:start;text-decoration:none;font:var(--type-body);cursor:pointer}
@@ -631,31 +625,24 @@ svg.lucide{stroke-width:2}
 
 /* Native range input with shared Studio styling and keyboard behavior. */
 .studio-slider{
+ --slider-track:#454545;--slider-fill-colour:#dedede;
  appearance:none;display:block;width:100%;height:32px;margin:0;cursor:pointer;
  background:transparent;border:0;border-radius:var(--radius-control)
 }
 .studio-slider::-webkit-slider-runnable-track{
- height:6px;border-radius:var(--radius-full);background-color:var(--surface-3);
- background-image:linear-gradient(var(--accent-fill),var(--accent-fill));
- background-repeat:no-repeat;background-size:var(--slider-fill,0%) 100%;
- transition:background-size var(--dur-fast) var(--ease)
+ height:2px;border-radius:var(--radius-full);background:var(--slider-track);
+ background-image:var(--slider-track-image,linear-gradient(var(--slider-fill-colour),var(--slider-fill-colour)));
+ background-repeat:no-repeat;background-size:var(--slider-track-size,var(--slider-fill,0%) 100%)
 }
 .studio-slider:dir(rtl)::-webkit-slider-runnable-track{background-position:right}
-.studio-slider::-moz-range-track{height:6px;border-radius:var(--radius-full);background:var(--surface-3)}
-.studio-slider::-moz-range-progress{height:6px;border-radius:var(--radius-full);background:var(--accent-fill)}
+.studio-slider::-moz-range-track{height:2px;border-radius:var(--radius-full);background:var(--slider-track)}
+.studio-slider::-moz-range-progress{height:2px;border-radius:var(--radius-full);background:var(--slider-fill-colour)}
 .studio-slider::-webkit-slider-thumb{
- appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;
- border:2px solid var(--surface-1);background:var(--accent-fill);
- transition:box-shadow var(--dur-base) var(--ease)
+ appearance:none;width:8px;height:12px;margin-top:-5px;border-radius:4px;border:0;background:#f5f5f5
 }
-.studio-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;border:2px solid var(--surface-1);background:var(--accent-fill);transition:box-shadow var(--dur-base) var(--ease)}
-.studio-slider:is(:hover,:active)::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--accent-soft)}
-.studio-slider:is(:hover,:active)::-moz-range-thumb{box-shadow:0 0 0 4px var(--accent-soft)}
+.studio-slider::-moz-range-thumb{width:8px;height:12px;border-radius:4px;border:0;background:#f5f5f5}
+.studio-slider:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
 .studio-slider:disabled{cursor:not-allowed;opacity:.45}
-@media(prefers-reduced-motion:reduce){
- .studio-slider::-webkit-slider-runnable-track,.studio-slider::-webkit-slider-thumb{transition:none}
- .studio-slider::-moz-range-thumb{transition:none}
-}
 
 /* Use the field border itself as the focus indicator. */
 :is(textarea,input[type=text],input[type=url],input[type=search],input[type=number],input[type=color],select),
@@ -986,104 +973,7 @@ body .iconbtn.find-filter:hover{color:var(--text);background:var(--surface-hover
 }
 @media (prefers-reduced-motion:reduce){.video-page{animation:none}}
 
-/* ---------- Create or Learn: two plain tabs above the prompt ---------- */
-.prompt-drawer-host .dock-switch,.panel .dock-switch{display:none}
-
-/* ---------- Learn: the same cards as Create ---------- */
-.taught-card .upload-action{z-index:2}
-.taught-card .upload-name{z-index:2}
-.taught-state{position:absolute;inset-block-start:var(--space-2);inset-inline-start:var(--space-2);z-index:2;pointer-events:none}
-.taught-state i{width:6px;height:6px;border-radius:50%;background:var(--good)}
-.taught-state.bad i{background:var(--bad)}
-
-/* ---------- a taught video, on its own page (the made-video page, with what it learned below) ---------- */
-.video-page.taught-page{height:auto;min-height:0;padding-bottom:var(--space-8)}
-.taught-page .video-frame{flex:none;height:min(62dvh,640px)}
-.taught-noplay{display:grid;place-items:center;gap:var(--space-2);color:var(--text-3);font:var(--type-small)}
-.taught-noplay svg{width:28px;height:28px}
-.taught-note{margin:0;color:var(--text-2);font:var(--type-small)}
-.taught-note.bad{color:var(--bad)}
-.taught-section{display:grid;gap:var(--space-3);margin-top:var(--space-3)}
-.taught-section h2{margin:0;font:var(--type-small);font-weight:600;color:var(--text-3)}
-.taught-tags{display:flex;flex-wrap:wrap;gap:6px}
-
-.taught-tags .more{background:transparent;color:var(--text-3)}
-.taught-lessons{list-style:none;margin:0;padding:0}
-.taught-lessons li{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-4);padding:var(--space-3) 0;border-top:1px solid var(--line)}
-.taught-lessons li:last-child{border-bottom:1px solid var(--line)}
-.taught-lessons p{margin:0;min-width:0;color:var(--text);font:var(--type-body);line-height:1.5;max-width:80ch}
-.taught-lessons span{flex:none;color:var(--text-3);font:var(--type-small);white-space:nowrap}
-.taught-lessons .avoid{color:var(--bad);font-weight:600}
-.taught-empty{margin:0;color:var(--text-3);font:var(--type-small)}
-.taught-more{margin-top:var(--space-3);border-top:1px solid var(--line);padding-top:var(--space-3)}
-.taught-more summary{cursor:pointer;width:max-content;color:var(--text-2);font:var(--type-small);font-weight:500;padding:4px 0}
-.taught-more summary:hover{color:var(--text)}
-.taught-more-body{display:grid;gap:var(--space-3);margin-top:var(--space-3)}
-.taught-prompt{margin:0;color:var(--text-2);font:var(--type-body);max-width:80ch}
-.taught-more-body h3{margin:var(--space-2) 0 0;font:var(--type-small);font-weight:600;color:var(--text-3)}
-.taught-similar{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.taught-similar li{display:flex;justify-content:space-between;gap:var(--space-3);font:var(--type-small)}
-.taught-similar a{color:var(--text);text-decoration:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.taught-similar a:hover{text-decoration:underline}
-.taught-similar span{color:var(--text-3);white-space:nowrap}
-/* A study with no still: a soft cover in its own colours, its palette as dots and its name. */
-.taught-cover{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:var(--space-3);border-radius:inherit;color:#fff;overflow:hidden}
-.taught-cover.light{color:color-mix(in srgb,#000 82%,transparent)}
-.taught-cover b{font:var(--type-body-strong);line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.taught-cover-dots{display:flex;gap:4px}
-.taught-cover-dots i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px color-mix(in srgb,currentColor 25%,transparent)}
-.taught-card.has-cover>svg,.taught-card.has-cover .upload-name{display:none}
-.taught-page .taught-cover.video-player{position:relative;inset:auto;height:100%;aspect-ratio:9/16;max-width:100%;padding:var(--space-5);justify-content:flex-end}
-.taught-page .taught-cover.video-player b{font:var(--type-title-3);-webkit-line-clamp:4}
-.taught-page .taught-cover.video-player .taught-cover-dots i{width:14px;height:14px}
-/* The switch keeps a soft backing so it reads over the cards when the page scrolls under it. */
-.taught-page .taught-cover.video-player{border-radius:var(--radius-lg);box-shadow:0 24px 60px -28px color-mix(in srgb,#000 70%,transparent)}
-.taught-page .taught-cover.video-player.wide{width:100%;height:auto;max-height:100%}
-/* The buttons on a card stay calm: a small dark glass circle that does not change colour on hover
-   or press; only the card shows it. */
-.upload-card .upload-action.iconbtn{
- width:var(--control-compact-height);min-width:var(--control-compact-height);height:var(--control-compact-height);min-height:var(--control-compact-height);padding:0;
- border:1px solid var(--line);background:var(--surface-3);color:var(--text)}
-.upload-card .upload-action.iconbtn:hover:not(:disabled){background:var(--surface-hover)}
-.upload-card .upload-action.iconbtn[aria-expanded=true]{background:var(--accent-soft);color:var(--accent)}
-.upload-card .upload-action.iconbtn svg{width:16px;height:16px}
-
-/* ---------- Learn: the video in the prompt, and the drawer that says what to learn ---------- */
-.learn-setup .learn-preview{display:block;width:100%;max-height:260px;border-radius:var(--radius-lg);background:#000;object-fit:contain}
-.learn-setup .video-settings-section>.field-label{margin-top:var(--space-4)}
-.learn-setup input#learn-name{width:100%}
-.learn-focus{display:flex;flex-wrap:wrap;gap:6px}
-.learn-focus button{height:30px;padding:0 12px;border:0;border-radius:var(--radius-control);background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text-2);font:var(--type-small);cursor:pointer;transition:background-color var(--dur-fast),color var(--dur-fast)}
-.learn-focus button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--text)}
-.learn-setup .video-setting.is-off{opacity:.55;cursor:default}
-.panel-foot:has(#learn-remove){display:flex;align-items:center;gap:var(--space-2)}
-.panel-foot #learn-remove{padding-inline:var(--space-3)}
-.learn-choice img{width:40px;height:40px;flex:none;border-radius:var(--radius-sm);object-fit:cover}
-.pop:has(.learn-choice){max-width:min(360px,calc(100vw - 16px))}
-
-/* ---------- Learn: picked videos ---------- */
-/* The search row turns into one pill bar while videos are picked; same place, same height. */
-.learn-selbar{max-width:min(720px,100%);height:40px;padding:0 3px;gap:2px;border-radius:var(--radius-menu);background:color-mix(in srgb,var(--surface-2) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:var(--shadow-float);animation:selbar-in var(--dur-base) var(--ease) both}
-@keyframes selbar-in{from{opacity:0}to{opacity:1}}
-.learn-selbar .grow{flex:1}
-.learn-sel-clear{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:var(--radius-control);background:transparent;color:var(--text-2);cursor:pointer}
-.learn-sel-clear svg{width:16px;height:16px}
-.learn-sel-count{padding:0 6px;font:var(--type-small);font-weight:600;color:var(--text);white-space:nowrap}
-.learn-sel-act{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:var(--radius-control);background:transparent;color:var(--text-2);font:var(--type-small);white-space:nowrap;cursor:pointer}
-.learn-sel-act svg{width:16px;height:16px}
-.learn-sel-act:disabled{opacity:.4;cursor:default}
-.learn-sel-act.danger{color:var(--bad)}
-@media (max-width:700px){.learn-sel-act span{display:none}.learn-sel-act{padding:0 10px}}
-/* The corner mark takes the state pill's place while a card is pointed at or picked. */
-.taught-card .taught-state{transition:opacity var(--dur-fast)}
-.taught-card:is(:hover,:has(.upload-select[aria-pressed=true]),[data-marquee]) .taught-state{opacity:0}
-.taught-card .upload-select{z-index:1}
-.learn-grid .upload-card:has(.upload-select[aria-pressed=false]):not([data-marquee]) .upload-preview{opacity:1;filter:none}
-.learn-grid:has(.upload-select[aria-pressed=true]) .upload-card:has(.upload-select[aria-pressed=false]):not([data-marquee]) :is(.upload-preview,.taught-cover){opacity:.6;filter:saturate(.75)}
-.learn-grid .taught-cover{transition:opacity var(--dur-base) var(--ease),filter var(--dur-base) var(--ease)}
-
-
-/* Create and Learn share the same compact prompt mode tabs. */
+/* Compact prompt mode tabs. */
 .dock-switch{
  position:relative;display:grid;grid-template-columns:1fr 1fr;width:max-content;margin:0 auto var(--space-2);padding:3px;
  border-radius:var(--radius-menu);background:var(--surface-inset);border:1px solid var(--line)
@@ -1100,83 +990,6 @@ body .iconbtn.find-filter:hover{color:var(--text);background:var(--surface-hover
  background:var(--accent-soft);transition:transform 320ms var(--ease)}
 .dock-switch[data-on=learn] .dock-switch-pill{transform:translateX(100%)}
 @media (prefers-reduced-motion:reduce){.dock-switch-pill,.dock-switch a{transition:none}}
-/* Learn's expanded prompt: the setup, then what is being learned now. */
-.learn-now{margin-top:var(--space-5)}
-.learn-now h3{margin:0 0 var(--space-2);font:var(--type-small);font-weight:600;color:var(--text-3)}
-.learn-now ul{list-style:none;margin:0;padding:0}
-.learn-now li{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--line)}
-.learn-now a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);text-decoration:none;font:var(--type-small);font-weight:500}
-.learn-now li>span{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--text-3);font:var(--type-caption)}
-.learn-now .bad{color:var(--bad)}
-/* Learn's + popup: what is coming in, and the video in the prompt, on top. */
-.learn-pick-status{display:flex;align-items:center;gap:var(--space-2);margin:0 0 var(--space-4);color:var(--text-2);font:var(--type-small)}
-.learn-pick-current{margin-bottom:var(--space-4)}
-.learn-pick-current .field-label{margin-top:0}
-.learn-pick-current .pick{position:relative}
-.learn-pick-link input{width:100%}
-/* Learn: trim and crop, kept simple. The preview keeps the video's shape; a crop dims what is left out. */
-.learn-stage{position:relative;margin:0 auto;border-radius:var(--radius-lg);overflow:hidden;background:#000}
-.learn-setup .learn-stage .learn-preview{width:100%;height:100%;max-height:none;border-radius:0;object-fit:fill}
-.learn-crop-box[hidden]{display:none}
-
-/* Manual crop and trim, in the app's soft style: glass-like frame, accent only where it matters. */
-.learn-stage{box-shadow:0 0 0 1px var(--line),0 18px 40px -24px color-mix(in srgb,#000 70%,transparent)}
-.learn-crop-box{position:absolute;cursor:move;touch-action:none;border-radius:6px;
- border:1.5px solid color-mix(in srgb,#fff 88%,transparent);box-shadow:0 0 0 9999px color-mix(in srgb,#000 48%,transparent);transition:border-color var(--dur-fast)}
-.learn-crop-box::before,.learn-crop-box::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity var(--dur-base)}
-/* Thirds appear while the frame is held. */
-.learn-crop-box::before{border-left:1px solid color-mix(in srgb,#fff 35%,transparent);border-right:1px solid color-mix(in srgb,#fff 35%,transparent);left:33.33%;right:33.33%}
-.learn-crop-box::after{border-top:1px solid color-mix(in srgb,#fff 35%,transparent);border-bottom:1px solid color-mix(in srgb,#fff 35%,transparent);top:33.33%;bottom:33.33%}
-.learn-crop-box:active::before,.learn-crop-box:active::after{opacity:1}
-.learn-crop-box i{position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 4px color-mix(in srgb,#000 45%,transparent);transition:transform var(--dur-fast) var(--ease)}
-.learn-crop-box i:hover{transform:scale(1.2)}
-.learn-crop-box i[data-h=nw]{left:-7px;top:-7px;cursor:nwse-resize}.learn-crop-box i[data-h=se]{right:-7px;bottom:-7px;cursor:nwse-resize}
-.learn-crop-box i[data-h=ne]{right:-7px;top:-7px;cursor:nesw-resize}.learn-crop-box i[data-h=sw]{left:-7px;bottom:-7px;cursor:nesw-resize}
-.learn-controls{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-3);padding:4px 6px;border-radius:var(--radius-menu);background:color-mix(in srgb,var(--text) 5%,transparent)}
-.learn-controls .iconbtn.sm{width:30px;height:30px;min-width:30px;min-height:30px;border-radius:var(--radius-control)}
-.learn-controls .iconbtn.sm svg{width:15px;height:15px}
-.learn-time{flex:1;font:var(--type-caption);color:var(--text-2);font-variant-numeric:tabular-nums}
-/* Trim: a thin track, the kept part in accent, two soft round handles; everything lines up with
-   the native sliders (their thumbs are 18px, so positions run from 9px to the width minus 9px). */
-.learn-range{--a:0;--b:1;--t:0;--k:18px;position:relative;height:28px}
-.learn-range::before{content:"";position:absolute;left:calc(var(--k)/2);right:calc(var(--k)/2);top:50%;height:6px;margin-top:-3px;border-radius:3px;background:color-mix(in srgb,var(--text) 10%,transparent)}
-.learn-range-fill{position:absolute;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--accent);
- left:calc(var(--k)/2 + (100% - var(--k)) * var(--a));right:calc(var(--k)/2 + (100% - var(--k)) * (1 - var(--b)))}
-.learn-range-head{position:absolute;top:50%;width:2px;height:14px;margin:-7px 0 0 -1px;border-radius:1px;background:var(--text);pointer-events:none;
- left:calc(var(--k)/2 + (100% - var(--k)) * var(--t))}
-.learn-range input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
-.learn-range input:focus-visible{outline:none}
-.learn-range input::-webkit-slider-runnable-track{background:none;height:100%}
-.learn-range input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:var(--k);height:var(--k);margin-top:5px;border-radius:50%;cursor:ew-resize;
- background:#fff;box-shadow:0 0 0 1px color-mix(in srgb,#000 12%,transparent),0 2px 6px color-mix(in srgb,#000 35%,transparent);transition:transform var(--dur-fast) var(--ease)}
-.learn-range input:is(:hover,:focus-visible)::-webkit-slider-thumb{transform:scale(1.12)}
-.learn-range input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent),0 2px 6px color-mix(in srgb,#000 35%,transparent)}
-.learn-range input::-moz-range-thumb{pointer-events:auto;width:var(--k);height:var(--k);border:0;border-radius:50%;background:#fff;box-shadow:0 2px 6px color-mix(in srgb,#000 35%,transparent);cursor:ew-resize}
-.learn-range input::-moz-range-track{background:none}
-.learn-trim-note{margin:var(--space-2) 0 0;font:var(--type-caption);color:var(--text-3)}
-/* Crop: Apply or Cancel while placing it; once applied, a short note with Change and Remove. */
-.learn-crop-actions{display:flex;align-items:center;justify-content:flex-end;gap:var(--space-2);margin-top:var(--space-3)}
-.learn-crop-actions[hidden]{display:none}
-.learn-crop-actions .btn{border-radius:var(--radius-control)}
-.learn-crop-note{display:inline-flex;align-items:center;gap:6px;margin-right:auto;font:var(--type-small);color:var(--text-2)}
-.learn-crop-note svg{width:14px;height:14px;color:var(--good)}
-.learn-stage{transition:aspect-ratio var(--dur-base) var(--ease)}
-/* Name, with "Name it after learning" beside it (on by default). */
-.learn-name{display:flex;align-items:center;gap:var(--space-2)}
-.learn-name input{flex:1;min-width:0}
-.learn-name-auto{display:inline-flex;align-items:center;gap:6px;flex:none;height:var(--control-height,38px);padding:0 12px;border:0;border-radius:var(--radius-control);
- background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text-3);font:var(--type-small);white-space:nowrap;cursor:pointer;transition:background-color var(--dur-fast),color var(--dur-fast)}
-.learn-name-auto svg{width:15px;height:15px}
-.learn-name-auto[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--text)}
-.learn-name-auto[aria-pressed=true] svg{color:var(--accent)}
-/* Learn's uploaded videos in the + popup: click to select into the prompt (ring and check), 🗑 to delete. */
-.learn-pick-item{position:relative;padding:0;overflow:visible}
-.learn-pick-select{display:grid;gap:6px;width:100%;padding:0;border:0;background:none;color:inherit;text-align:start;cursor:pointer}
-.learn-pick-select .thumb{position:relative;display:block;border-radius:var(--radius-md);overflow:hidden;box-shadow:0 0 0 0 transparent;transition:box-shadow 220ms var(--ease)}
-.learn-pick-select[aria-pressed=true] .thumb{box-shadow:0 0 0 2px var(--accent)}
-.learn-pick-check{position:absolute;top:6px;left:6px;display:grid;place-items:center;width:22px;height:22px;border-radius:var(--radius-control);background:var(--accent);color:var(--on-accent)}
-.learn-pick-check svg{width:13px;height:13px}
-.learn-pick-item .pick-remove{position:absolute;top:6px;right:6px}
 /* Looks on Studio: a cover in the look's own colours, the same card as everything else. */
 .look-cover .look-cover-tag{position:absolute;top:var(--space-2);left:var(--space-2)}
 .look-cover .look-cover-tag svg{width:12px;height:12px}
@@ -1199,30 +1012,9 @@ body .iconbtn.find-filter:hover{color:var(--text);background:var(--surface-hover
 /* Library files: their kind sits where a project's state does. */
 .library-card .tile-state::before{display:none}
 .library-card:is(:hover,:has(.upload-select[aria-pressed=true])) .tile-state{opacity:0}
-/* The taught video page: a centred column; with no clip kept, a soft banner in the video's colours. */
-.video-page.taught-page{max-width:880px;margin-inline:auto}
-.taught-hero{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:var(--space-2);min-height:clamp(180px,26vh,240px);padding:var(--space-6);border-radius:var(--radius-xl);overflow:hidden;color:#fff;
- background:linear-gradient(0deg,color-mix(in srgb,#000 55%,transparent),transparent 70%),radial-gradient(120% 120% at 85% 0%,var(--h3),transparent 65%),linear-gradient(140deg,var(--h1),var(--h2));
- box-shadow:0 0 0 1px color-mix(in srgb,#fff 6%,transparent),0 24px 60px -30px color-mix(in srgb,#000 70%,transparent)}
-.taught-hero-tag{position:absolute;top:var(--space-4);left:var(--space-4)}
-.taught-hero-tag svg{width:13px;height:13px}
-.taught-hero h1{margin:0;font:var(--type-title-2);font-weight:700;letter-spacing:-.015em;line-height:1.2;max-width:28ch;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 12px color-mix(in srgb,#000 40%,transparent)}
-.taught-hero-facts{display:flex;flex-wrap:wrap;gap:6px;margin:0}
-
-.taught-page .taught-section{margin-top:var(--space-5)}
-.taught-page .taught-lessons li{padding:var(--space-4) 0}
-button.video-back{border:0;background:transparent;font:var(--type-small)}
 /* A question asked from inside a popup (delete, remove) shows above it. */
 .modal{z-index:calc(var(--z-dialog) + 5)}
 .video-act:disabled{opacity:.4;cursor:default}
-/* Refine: a small popup by the button that asked. */
-.pop:has(> .refine-pop){width:min(380px,calc(100vw - 16px));max-width:none;padding:var(--space-3)}
-.refine-pop{display:grid;gap:var(--space-2)}
-.refine-pop .field-label{margin:0}
-.refine-pop textarea{width:100%;resize:vertical;min-height:88px;border-radius:var(--radius-md)}
-.refine-pop p{margin:0}
-.refine-actions{display:flex;justify-content:flex-end;gap:var(--space-2)}
-
 /* ---------- Tools: the same square cards as Studio, each with a soft icon tile ---------- */
 .tool-tile{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:var(--space-2);padding:var(--space-3);text-align:start;cursor:pointer;color:var(--text);
  background:var(--surface-1);transition:background-color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
@@ -1248,14 +1040,6 @@ button.video-back{border:0;background:transparent;font:var(--type-small)}
 
 .tool-drawer .cmdline{margin-top:var(--space-2)}
 .panel-foot .tool-run{width:100%;justify-content:center;border-radius:var(--radius-control)}
-/* Learn's + popup: teaching a style. */
-.learn-style-list{display:grid;gap:var(--space-2);margin-bottom:var(--space-3)}
-.learn-style-row{display:flex;align-items:center;gap:var(--space-3);width:100%;padding:var(--space-3);border:0;border-radius:var(--radius-lg);background:color-mix(in srgb,var(--text) 5%,transparent);color:var(--text);text-align:start;cursor:pointer;transition:background-color var(--dur-fast)}
-.learn-style-row:hover{background:color-mix(in srgb,var(--text) 9%,transparent)}
-.learn-style-row>span:nth-child(2){flex:1;display:grid;gap:2px}
-.learn-style-row small{color:var(--text-3);font:var(--type-caption)}
-.learn-style-row>svg{width:16px;height:16px;color:var(--text-3);transform:rotate(-90deg)}
-
 /* ---------- a tool's own page: the same soft design for every tool ---------- */
 .tool-page{max-width:760px;margin:0 auto;display:grid;gap:var(--space-4);animation:create-rise var(--dur-slow) var(--ease) both}
 .tool-page>.video-back{justify-self:start}
@@ -1342,209 +1126,18 @@ button.video-back{border:0;background:transparent;font:var(--type-small)}
 .tool-row:hover .tool-row-go{color:var(--tone);transform:translateX(3px)}
 @media (prefers-reduced-motion:reduce){.tool-row,.tool-row-go{transition:none}.tool-row:hover{transform:none}}
 
-/* ---------- Brain: one page of what the studio knows ---------- */
-.brain{max-width:1040px;margin:0 auto;display:grid;gap:var(--space-5);animation:create-rise var(--dur-slow) var(--ease) both}
-.brain-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap}
-.brain-hero h1{margin:0;font:var(--type-display);font-weight:700;letter-spacing:-.025em}
-.brain-hero p{margin:6px 0 0;color:var(--text-2);max-width:56ch}
-.brain-hero-actions{display:flex;gap:var(--space-2)}
-.brain-hero-actions .btn{border-radius:var(--radius-control)}
-.brain-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--space-3)}
-.brain-stat{display:grid;gap:2px;padding:var(--space-4);border-radius:var(--radius-xl);background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 8%,var(--surface-1)),var(--surface-1) 70%);box-shadow:inset 0 0 0 1px var(--line)}
-.brain-stat span{font:var(--type-small);color:var(--text-3)}
-.brain-stat b{font:var(--type-title-1);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.brain-stat small{font:var(--type-caption);color:var(--text-3)}
-.brain-stats.small .brain-stat{background:color-mix(in srgb,var(--text) 4%,transparent);box-shadow:none}
-.brain-stats.small .brain-stat b{font:var(--type-title-3)}
-.brain-card{display:grid;align-content:start;gap:var(--space-4);padding:var(--space-5);border-radius:var(--radius-xl);background:color-mix(in srgb,var(--surface-1) 90%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
-.brain-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-3)}
-.brain-card-head h2{margin:0;font:var(--type-title-3);font-weight:650}
-.brain-card-head p{margin:3px 0 0;font:var(--type-small);color:var(--text-3)}
-.brain-card-head .btn{border-radius:var(--radius-control);flex:none}
-/* The knowledge map. */
-.brain-graph{width:100%;height:auto;display:block}
-.bg-spoke{stroke:color-mix(in srgb,var(--accent) 30%,transparent);stroke-width:1.5}
-.bg-link{stroke:color-mix(in srgb,var(--text) 6%,transparent);stroke-width:1;transition:stroke 200ms,stroke-width 200ms}
-.bg-link.hot,.bg-link.on{stroke:color-mix(in srgb,var(--accent) 75%,transparent);stroke-width:1.6}
-.has-sel .bg-link:not(.on),.has-sel .bg-spoke:not(.on){opacity:.35}
-.bg-video circle{fill:var(--surface-3);stroke:color-mix(in srgb,var(--text) 30%,transparent);stroke-width:1.5;transition:fill 200ms}
-.bg-video:hover circle,.bg-video.on circle{fill:var(--accent);stroke:var(--accent)}
-.bg-core-label{fill:#fff;font:600 12px var(--font-ui);text-anchor:middle}
-.bg-topic{cursor:pointer;outline:none}
-.bg-topic circle{fill:color-mix(in srgb,var(--accent) 22%,var(--surface-2));stroke:color-mix(in srgb,var(--accent) 55%,transparent);stroke-width:1.5;transition:fill 220ms,stroke-width 220ms}
-.bg-topic:hover circle,.bg-topic:focus-visible circle{fill:color-mix(in srgb,var(--accent) 40%,var(--surface-2))}
-.bg-topic.on circle{fill:var(--accent);stroke:#fff;stroke-width:2}
-.has-sel .bg-topic:not(.on){opacity:.55}
-.bg-n{fill:var(--text);font:700 12px var(--font-ui);text-anchor:middle;pointer-events:none}
-.bg-topic.on .bg-n{fill:#fff}
-.bg-label{fill:var(--text-2);font:500 12px var(--font-ui);text-anchor:middle;pointer-events:none}
-/* Lessons. */
-.brain-bar{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
-.brain-states{flex:none}
-.brain-search{flex:1;min-width:200px}
-.brain-lessons{display:grid;gap:var(--space-2)}
-.brain-lesson{display:grid;grid-template-columns:1fr auto;gap:var(--space-2) var(--space-4);align-items:center;padding:var(--space-4);border-radius:var(--radius-lg);background:color-mix(in srgb,var(--text) 3.5%,transparent);transition:background-color var(--dur-fast)}
-.brain-lesson[hidden]{display:none}
-.brain-lesson:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
-.brain-lesson.removed{opacity:.6}
-.brain-lesson.editing{background:color-mix(in srgb,var(--accent) 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
-.brain .brain-lesson textarea.brain-edit{grid-column:1;border-radius:0;box-shadow:none;width:100%;min-height:3lh;margin:0;padding:0;border:0;outline:none;resize:none;overflow:hidden;background:transparent;color:inherit;font:inherit;line-height:1.55;max-width:84ch}
-.brain-lesson>p{grid-column:1;margin:0;line-height:1.55;max-width:84ch}
-.brain-lesson .avoid{color:var(--bad)}
-.brain-lesson-meta{grid-column:1;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-.brain-lesson-actions{grid-column:2;grid-row:1/3;display:flex;gap:var(--space-2);flex-wrap:wrap;justify-content:flex-end}
-.brain-lesson-actions .btn{border-radius:var(--radius-control)}
-
-
-.brain-from{font:var(--type-caption);color:var(--text-3)}
-.brain-conf{width:54px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--text) 10%,transparent);overflow:hidden}
-.brain-conf i{display:block;height:100%;background:var(--accent);border-radius:2px}
-.brain-empty{margin:0;padding:var(--space-5);text-align:center;color:var(--text-3)}
-.brain-decide{display:grid;gap:var(--space-2)}
-.brain-decide-head{display:flex;align-items:baseline;gap:var(--space-2);flex-wrap:wrap}.brain-decide-head b{font:var(--type-body-strong);color:var(--warn)}.brain-decide-head span{font:var(--type-small);color:var(--text-3)}
-.brain-decide-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);padding:var(--space-4);border-radius:var(--radius-lg);background:color-mix(in srgb,var(--warn) 7%,transparent)}
-.brain-decide-pair small{font:var(--type-caption);color:var(--text-3)}.brain-decide-pair p{margin:4px 0 0}
-.brain-decide-pair .brain-lesson-actions{grid-column:1/-1;grid-row:auto;justify-content:flex-start}
-/* Targets and patterns. */
-.brain-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--space-5)}
-.brain-targets{display:grid;gap:var(--space-2)}
-.brain-target{display:grid;grid-template-columns:1fr auto;gap:2px var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--radius-lg);background:color-mix(in srgb,var(--text) 3.5%,transparent)}
-.brain-target b{font:var(--type-body-strong)}
-.brain-range{grid-row:1/3;grid-column:2;align-self:center;height:28px;display:inline-flex;align-items:center;padding:0 12px;border-radius:var(--radius-control);background:color-mix(in srgb,var(--accent) 14%,transparent);font:var(--type-small);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.brain-target small{grid-column:1;font:var(--type-caption);color:var(--text-3)}
-.brain-patterns{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-3)}
-.brain-patterns li{display:flex;gap:var(--space-3);align-items:flex-start}
-.brain-patterns b{display:block;font:var(--type-body-strong)}
-.brain-patterns small{font:var(--type-caption);color:var(--text-3)}
-.brain-dot{flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
-@media (max-width:700px){.brain-lesson{grid-template-columns:1fr}.brain-lesson-actions{grid-column:1;grid-row:auto;justify-content:flex-start}.brain-decide-pair{grid-template-columns:1fr}}
-/* Add rule: the Learn drawer's layout, with one writing box. */
-.add-rule-box{position:relative;border-radius:var(--radius-lg);background:color-mix(in srgb,var(--text) 5%,transparent);transition:box-shadow var(--dur-fast)}
-.add-rule-box:focus-within{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
-.add-rule .add-rule-box textarea#ar-text,.add-rule .add-rule-box textarea#ar-text:focus{display:block;width:100%;min-height:96px;padding:var(--space-3) var(--space-3) 26px;border:0;border-radius:inherit;outline:none;resize:none;background:transparent;box-shadow:none;color:var(--text);font:var(--type-body);line-height:1.55}
-.add-rule-count{position:absolute;right:12px;bottom:8px;font:var(--type-caption);color:var(--text-3);font-variant-numeric:tabular-nums;pointer-events:none}
-.add-rule-examples{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:var(--space-2)}
-.add-rule-examples span{font:var(--type-caption);color:var(--text-3)}
-.add-rule-examples button{height:26px;padding:0 10px;border:0;border-radius:var(--radius-control);background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--text-2);font:var(--type-caption);cursor:pointer;transition:background-color var(--dur-fast)}
-.add-rule-examples button:hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
-.add-rule-hint{margin:6px 0 0;font:var(--type-caption);color:var(--text-3)}
-/* Drawer footers: buttons side by side with room between them, so hovers never touch. */
-.shell .panel .panel-foot{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-3)}
-.shell .panel .panel-foot>.btn{flex:1 1 0;width:auto;min-width:0}
-.shell .panel .panel-foot>.btn.ghost,.shell .panel .panel-foot #learn-remove{flex:0 0 auto;padding-inline:var(--space-5)}
-.shell .panel .panel-foot>.grow{display:none}
-
-/* Benchmarks: one row per measured range, drawn over the examples it came from. */
-.bm-list{display:grid;gap:2px}
-.bm-row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(160px,1.4fr) auto;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-4);border-radius:var(--radius-lg);transition:background-color var(--dur-fast)}
-.bm-row:hover{background:color-mix(in srgb,var(--text) 3.5%,transparent)}
-.bm-row.editing{grid-template-columns:minmax(150px,1fr) auto auto;background:color-mix(in srgb,var(--accent) 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
-.bm-name{display:grid;gap:2px;min-width:0}.bm-name b{font:var(--type-body-strong)}.bm-name small{font:var(--type-caption);color:var(--text-3)}
-.bm-chart{position:relative;height:26px}
-.bm-track{position:absolute;left:0;right:0;top:11px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--text) 8%,transparent)}
-.bm-band{position:absolute;top:7px;height:12px;border-radius:6px;background:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent)}
-.bm-chart .bm-dot{position:absolute;top:9px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--text);opacity:.85;box-shadow:0 0 0 2px var(--surface-1)}
-.bm-chart .bm-dot.bm-far{background:transparent;box-shadow:inset 0 0 0 1.5px var(--text-3);opacity:.7}
-.bm-tick{position:absolute;top:22px;transform:translateX(-50%);font:var(--type-caption);font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.bm-tick.end{transform:translateX(-50%)}
-.bm-side{display:flex;align-items:center;justify-content:flex-end;gap:var(--space-2);flex-wrap:nowrap}
-.bm-list .bm-row:not(.editing) .bm-range{min-width:136px;justify-content:center}
-.bm-list .bm-row:not(.editing) .bm-src{min-width:78px;justify-content:center}
-.bm-range{height:28px;display:inline-flex;align-items:center;padding:0 12px;border-radius:var(--radius-control);background:color-mix(in srgb,var(--accent) 14%,transparent);font:var(--type-small);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.bm-src{height:24px;display:inline-flex;align-items:center;gap:4px;padding:0 9px;border-radius:var(--radius-control);font:var(--type-caption);font-weight:600;white-space:nowrap}
-.bm-src svg{width:12px;height:12px}
-.bm-src.auto{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
-.bm-src.custom{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text-2)}
-.bm-edit{display:flex;align-items:center;gap:var(--space-2);flex-wrap:nowrap}
-.bm-edit label{display:flex;align-items:center}.bm-edit label span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.bm-edit .number-field{margin:0;width:150px;flex:none}
-.bm-edit .number-field>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.bm-to,.bm-unit{font:var(--type-small);color:var(--text-3)}
-.bm-legend{display:flex;flex-wrap:wrap;gap:var(--space-4);padding:0 var(--space-4);font:var(--type-caption);color:var(--text-3)}
-.bm-legend span{display:inline-flex;align-items:center;gap:6px}
-.bm-legend .bm-band-key{display:inline-block;width:18px;height:8px;border-radius:4px;background:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent)}
-.bm-legend .bm-dot-key{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--text);opacity:.85}.bm-legend .bm-dot-key.bm-far{background:transparent;box-shadow:inset 0 0 0 1.5px var(--text-3)}
-.bm-off{border-top:1px solid var(--line);margin:0 calc(var(--space-5) * -1) calc(var(--space-5) * -1);padding:var(--space-2) var(--space-3) var(--space-3)}
-.bm-off summary{display:flex;align-items:center;gap:var(--space-2);height:40px;padding:0 var(--space-3);border-radius:var(--radius-md);cursor:pointer;font:var(--type-small);font-weight:600;color:var(--text-2);list-style:none;transition:background-color var(--dur-fast),color var(--dur-fast)}
-.bm-off summary:hover{background:color-mix(in srgb,var(--text) 4%,transparent);color:var(--text)}
-.bm-off summary::-webkit-details-marker{display:none}
-.bm-off summary .muted{height:20px;min-width:20px;display:inline-grid;place-items:center;padding:0 6px;border-radius:var(--radius-control);background:color-mix(in srgb,var(--text) 8%,transparent);font:var(--type-caption);font-weight:600}
-.bm-off summary::after{content:'';margin-left:auto;margin-right:4px;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform var(--dur-fast)}
-.bm-off[open] summary::after{transform:translateY(2px) rotate(225deg)}
-.bm-off ul{list-style:none;margin:var(--space-1) 0 0;padding:0;display:grid;gap:2px}
-.bm-off li{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);transition:background-color var(--dur-fast)}
-.bm-off li:hover{background:color-mix(in srgb,var(--text) 3.5%,transparent)}
-.bm-off li>div{display:grid;gap:2px}.bm-off li b{font:var(--type-small);font-weight:600}.bm-off li small{font:var(--type-caption);color:var(--text-3)}
-.bm-off .bm-row{margin:var(--space-1) 0}
-@media (max-width:900px){.bm-row{grid-template-columns:1fr}.bm-side{justify-content:flex-start}}
-
-/* Taste profile: the Brain's cards for notes, rules it follows and benchmarks. */
-.taste-switch{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 6px 0 14px;border-radius:var(--radius-control);background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text-2)}
-.taste-switch svg{width:16px;height:16px}
-.brain .taste-switch select{height:34px;border:0;background:transparent;box-shadow:none;color:var(--text);font:var(--type-small);font-weight:600;padding:0 8px;cursor:pointer}
-.taste-saved{display:inline-flex;align-items:center;gap:4px;font:var(--type-caption);font-weight:600;color:var(--good)}.taste-saved svg{width:14px;height:14px}
-.taste-saved[hidden]{display:none}
-.brain .taste-notes textarea#tl-notes,.brain .taste-notes textarea#tl-notes:focus{display:block;width:100%;min-height:84px;padding:var(--space-3);border:0;border-radius:inherit;outline:none;resize:none;background:transparent;box-shadow:none;color:var(--text);font:var(--type-body);line-height:1.55}
-.taste-add{display:flex;gap:var(--space-2);padding:6px;border-radius:var(--radius-menu);background:color-mix(in srgb,var(--text) 5%,transparent);transition:box-shadow var(--dur-fast)}
-.taste-add:focus-within{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
-.brain .taste-add select{flex:none;max-width:200px;height:36px;padding:0 12px;border:0;border-radius:var(--radius-control);background:color-mix(in srgb,var(--text) 7%,transparent);box-shadow:none;color:var(--text);font:var(--type-small);font-weight:600}
-.brain .taste-add input,.brain .taste-add input:focus{flex:1;min-width:0;height:36px;padding:0 6px;border:0;outline:none;background:transparent;box-shadow:none;color:var(--text);font:var(--type-body)}
-.taste-add .btn{flex:none;height:36px;border-radius:var(--radius-control)}
-.taste-group{display:grid;gap:2px}
-.taste-group+.taste-group{margin-top:var(--space-2)}
-.taste-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) var(--space-4) var(--space-1)}
-.taste-group-head b{font:var(--type-small);font-weight:650;color:var(--text-2);letter-spacing:.01em}
-.taste-group-head span{font:var(--type-caption);color:var(--text-3);font-variant-numeric:tabular-nums}
-.taste-line{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-4);border-radius:var(--radius-lg);background:color-mix(in srgb,var(--text) 3.5%,transparent);transition:background-color var(--dur-fast),opacity var(--dur-fast)}
-.taste-line:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
-.taste-line.off{opacity:.55}
-.taste-line-text{flex:1;min-width:0;display:grid;gap:6px}
-.taste-line-text p{margin:0;line-height:1.55;max-width:84ch}
-.taste-line-text .avoid{color:var(--bad)}
-.taste-line>input[type=checkbox],.taste-line>.iconbtn{flex:none}
-.taste-rejects{display:flex;flex-wrap:wrap;gap:6px}
-.taste-rejects .brain-chip b{margin-left:4px}
-.taste-videos{display:grid;gap:2px}
-.taste-video{display:flex;align-items:center;gap:var(--space-3);padding:10px var(--space-3);border-radius:var(--radius-md);cursor:pointer;transition:background-color var(--dur-fast)}
-.taste-video:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
-.taste-video span[dir]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--type-small)}
-@media (max-width:700px){.taste-add{flex-wrap:wrap;border-radius:var(--radius-lg)}.brain .taste-add select{max-width:none;flex:1}}
-
-/* Trash: Studio's tiles in one grid under a slim title row. */
-.trash{width:100%;max-width:1120px;margin-inline:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-4);animation:create-rise var(--dur-slow) var(--ease) both}
-.trash-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:40px}
-.trash-bar h1{display:flex;align-items:center;gap:8px;margin:0;font:var(--type-title-2);font-weight:700;letter-spacing:-.015em}
-.trash-bar h1 span{height:22px;min-width:22px;display:inline-grid;place-items:center;padding:0 7px;border-radius:var(--radius-control);background:color-mix(in srgb,var(--text) 8%,transparent);font:var(--type-caption);font-weight:600;color:var(--text-2)}
-.trash-bar .btn{border-radius:var(--radius-control)}
+/* Project title and empty states. */
+.project-list-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:40px}
+.project-list-bar h1{display:flex;align-items:center;gap:8px;margin:0;font:var(--type-title-2);font-weight:700;letter-spacing:-.015em}
+.project-list-bar h1 span{height:22px;min-width:22px;display:inline-grid;place-items:center;padding:0 7px;border-radius:var(--radius-control);background:color-mix(in srgb,var(--text) 8%,transparent);font:var(--type-caption);font-weight:600;color:var(--text-2)}
+.project-list-bar .btn{border-radius:var(--radius-control)}
 .ed-proj-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.trash-grid .upload-select{display:none}
-.trash-empty{display:grid;justify-items:center;gap:10px;padding:min(18vh,160px) var(--space-4);text-align:center}
-.trash-empty-icon{width:56px;height:56px;display:grid;place-items:center;border-radius:var(--radius-control);background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text-3)}
-.trash-empty-icon svg{width:24px;height:24px}
-.trash-empty h2{margin:0;font:var(--type-body-strong);color:var(--text-2)}
-.trash-grid .upload-name{opacity:1;transform:none}
+.history-empty{display:grid;justify-items:center;gap:10px;padding:min(18vh,160px) var(--space-4);text-align:center}
+.history-empty-icon{width:56px;height:56px;display:grid;place-items:center;border-radius:var(--radius-control);background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text-3)}
+.history-empty-icon svg{width:24px;height:24px}
+.history-empty h2{margin:0;font:var(--type-body-strong);color:var(--text-2)}
 
-/* Brain and its pages, flat: a title row, sections straight on the page, no boxes and no captions. */
-.brain{gap:var(--space-7,40px)}
-.brain .brain-hero{align-items:center;min-height:40px}
-.brain .brain-hero h1{display:flex;align-items:center;gap:8px;font:var(--type-title-2);font-weight:700;letter-spacing:-.015em}
-.brain :is(.brain-hero h1,.brain-card-head h2) span{height:22px;min-width:22px;display:inline-grid;place-items:center;padding:0 7px;border-radius:var(--radius-control);background:color-mix(in srgb,var(--text) 8%,transparent);font:var(--type-caption);font-weight:600;color:var(--text-2);letter-spacing:0}
-.brain .brain-stats{gap:var(--space-2) var(--space-7,40px);grid-template-columns:repeat(auto-fit,minmax(120px,max-content))}
-.brain .brain-stat{padding:0;background:none;box-shadow:none;border-radius:0;gap:0}
-.brain .brain-stat b{order:-1;font:var(--type-title-1);font-weight:700}
-.brain .brain-stat small{display:none}
-.brain .brain-card{padding:0;background:none;box-shadow:none;border-radius:0;gap:var(--space-3)}
-.brain .brain-card-head{align-items:center}
-.brain .brain-card-head h2{display:flex;align-items:center;gap:8px;font:var(--type-body-strong);font-size:15px}
-.brain .bm-off{margin:0;padding:var(--space-2) 0 0}
-.brain .bm-legend{padding:0}
-.brain .bm-row,.brain .bm-off summary,.brain .bm-off li{padding-inline:var(--space-2)}
-/* Results */
-.results .card{padding:0;background:none;border:0;box-shadow:none}
-.results .score-grid{gap:var(--space-7,40px)}
-.results h2,.results h3{font:var(--type-body-strong);font-size:15px}
-
-/* Settings, flat like the Brain: tabs, a title, sections straight on the page. */
+/* Settings: tabs, a title, sections straight on the page. */
 .view:is([data-screen=settings],[data-screen=appearance],[data-screen=history],[data-screen=backup]) :is(.card,section.card){padding:0;background:none;border:0;box-shadow:none;border-radius:0;max-width:none}
 .view:is([data-screen=settings],[data-screen=appearance],[data-screen=history],[data-screen=backup]) .teach-workspace{display:grid;gap:var(--space-7,40px)}
 .view:is([data-screen=settings],[data-screen=appearance],[data-screen=history],[data-screen=backup]) .teach-workspace>section+section{margin-top:0}
@@ -1618,30 +1211,6 @@ button.video-back{border:0;background:transparent;font:var(--type-small)}
 .dialog .connect-card .connect-actions .btn.ghost{border:1px solid var(--line);background:var(--selection-tint);color:var(--text)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* Notifications: a quiet list of what waits for you, in Studio's soft style. */
-.pop:has(.notif){width:min(340px,calc(100vw - 24px));padding:var(--space-2)}
-.notif{display:grid;gap:var(--space-1)}
-.notif-head{display:flex;align-items:center;gap:8px;padding:var(--space-2) var(--space-2) var(--space-1)}
-.notif-head b{font:var(--type-body-strong)}
-.notif-head span{height:20px;min-width:20px;display:inline-grid;place-items:center;padding:0 6px;border-radius:var(--radius-control);background:var(--accent-fill);color:var(--on-accent);font:var(--type-caption);font-weight:700}
-.notif-list{display:grid;gap:2px;max-height:min(60vh,420px);overflow:auto}
-.notif-item{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2);border-radius:var(--radius-lg);color:var(--text);text-decoration:none;transition:background-color var(--dur-fast)}
-.notif-item:hover,.notif-item:focus-visible{background:color-mix(in srgb,var(--text) 6%,transparent);outline:none}
-.notif-icon{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:var(--radius-control);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
-.notif-icon svg{width:17px;height:17px}
-.notif-text{flex:1;min-width:0;display:grid;gap:1px}
-.notif-text b{font:var(--type-small);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.notif-text small{font:var(--type-caption);color:var(--text-3)}
-.notif-go{flex:none;color:var(--text-3);display:grid}
-.notif-go svg{width:16px;height:16px;transform:rotate(-90deg)}
-[dir=rtl] .notif-go svg{transform:rotate(90deg)}
-.notif-empty{display:grid;justify-items:center;gap:var(--space-2);padding:var(--space-5) var(--space-3) var(--space-4);text-align:center}
-.notif-empty .notif-icon{width:44px;height:44px;background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text-3)}
-.notif-empty b{font:var(--type-small);font-weight:600;color:var(--text-2)}
-
-
-
-
 /* Editor, full screen: no sidebar or top bar while a project is open. */
 .shell[data-focus]{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr);grid-template-areas:"canvas"}
 .shell[data-focus] :is(.rail,.topbar,.rail-scrim){display:none!important}
@@ -1664,23 +1233,13 @@ button.video-back{border:0;background:transparent;font:var(--type-small)}
 .ed-project-more{position:absolute;right:0;bottom:2px;color:var(--text-3)}
 
 /* Editor controls and panels. The workspace grid lives in editor-studio.css. */
-.editor .ed-name{width:min(360px,50vw);height:32px;padding:0 var(--space-3);border:1px solid transparent;border-radius:8px;background:transparent;box-shadow:none;color:var(--text);font:var(--type-body-strong);outline:none}
-.editor .ed-name:hover{background:var(--ed-field)}.editor .ed-name:focus{border-color:var(--line);background:var(--ed-field)}
 .editor .btn{border-radius:8px}
 .ed-panel{min-width:0;min-height:0;display:flex;flex-direction:column;border-radius:10px;background:var(--ed-bg);border:1px solid var(--line);overflow:hidden;align-self:stretch}
 /* the library: categories as icons over labels, like the big editors */
 .ed-lib{grid-area:lib}
-.ed-cats{flex:none;display:flex;gap:2px;padding:6px 8px;background:var(--ed-head);border-bottom:1px solid var(--line)}
-.ed-cats button{min-width:58px;height:46px;display:grid;place-items:center;align-content:center;gap:3px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--text-2);font:var(--type-caption);font-size:11px;font-weight:600;cursor:pointer;transition:background-color var(--dur-fast),color var(--dur-fast)}
-.ed-cats button svg{width:18px;height:18px}
-.ed-cats button[aria-selected=true]{color:var(--accent)}
 .ed-lib-body{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
 .ed-lib-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ed-sub{font:var(--type-caption);color:var(--text-3)}
-.ed-drop{flex:1;min-height:180px;display:grid;place-content:center;justify-items:center;gap:8px;padding:var(--space-4);border-radius:8px;background:var(--ed-field);color:var(--text-3);font:var(--type-caption);text-align:center;cursor:pointer;transition:background-color var(--dur-fast)}
-.ed-drop:hover{background:color-mix(in srgb,var(--accent) 8%,var(--ed-field))}
-.ed-drop-btn{display:inline-flex;align-items:center;gap:6px;color:var(--text);font:var(--type-body-strong)}
-.ed-drop-btn svg{width:18px;height:18px;padding:2px;border-radius:var(--radius-control);background:var(--accent-fill);color:var(--on-accent)}
 .ed-media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .ed-media{display:grid;gap:4px;cursor:grab;min-width:0}
 .ed-media-thumb{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--ed-field);display:grid;place-items:center;transition:box-shadow var(--dur-fast)}
@@ -1740,7 +1299,6 @@ button.video-back{border:0;background:transparent;font:var(--type-small)}
 /* the player */
 .ed-view{grid-area:view}
 .ed-ph{flex:none;display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 12px;background:var(--ed-head);border-bottom:1px solid var(--line);font:var(--type-small);font-weight:650}
-.ed-ratio{font:var(--type-caption);font-weight:600;color:var(--text-3)}
 .ed-angles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:2px 0 10px}
 .ed-angle{display:grid;gap:4px;padding:3px;border:2px solid transparent;border-radius:8px;background:var(--ed-field);color:var(--text-2);font:var(--type-caption);cursor:pointer;text-align:left}
 .ed-angle canvas{display:block;width:100%;height:auto;border-radius:5px;background:var(--surface-2)}
@@ -1760,7 +1318,6 @@ button.video-back{border:0;background:transparent;font:var(--type-small)}
 .ed-time{font:var(--type-caption);color:var(--text-3);font-variant-numeric:tabular-nums}.ed-time b{color:var(--accent);font-weight:600}
 .ed-play{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:var(--radius-control);background:transparent;color:var(--text);cursor:pointer;transition:background-color var(--dur-fast)}
 .ed-play:hover{background:var(--ed-field)}.ed-play svg{width:18px;height:18px}
-.ed-controls .ed-ratio{justify-self:end}
 /* the timeline */
 .ed-tl{grid-area:tl}
 .ed-tools{flex:none;display:flex;align-items:center;gap:2px;height:40px;padding:0 8px;background:var(--ed-head);border-bottom:1px solid var(--line)}
@@ -1860,12 +1417,8 @@ button.video-back{border:0;background:transparent;font:var(--type-small)}
 
 /* ---------- Editor, batch 2: stickers, effects, transitions, keyframes, markers, voice-over ---------- */
 @font-face{font-family:Vazirmatn;src:url(/font-ar.ttf);font-display:swap}
-.ed-cats{overflow-x:auto;scrollbar-width:none}.ed-cats::-webkit-scrollbar{display:none}
-.ed-cats button{flex:none;min-width:52px}
 .ed-wide{width:100%;justify-content:center}
 .ed-rec.on{background:color-mix(in srgb,var(--bad) 18%,transparent);border-color:transparent;color:var(--text)}
-.ed-rec-dot{width:9px;height:9px;border-radius:50%;background:var(--bad);animation:ed-blink 1s infinite}
-@keyframes ed-blink{50%{opacity:.25}}
 .ed-stickers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .ed-stickers.small{grid-template-columns:repeat(8,minmax(0,1fr))}
 .ed-sticker{aspect-ratio:1;display:grid;place-items:center;padding:6px;border:0;border-radius:6px;background:var(--ed-field);color:var(--text);font-size:24px;line-height:1;cursor:pointer;transition:box-shadow var(--dur-fast)}
@@ -1954,12 +1507,7 @@ button.video-back{border:0;background:transparent;font:var(--type-small)}
 
 /* ---------- Editor, batch 3: resizable panels, right-click menus, shortcuts ---------- */
 .ed-rz{position:absolute;z-index:5;background:transparent;touch-action:none}
-.ed-rz.v{width:6px;margin-left:-1px;cursor:col-resize}.ed-rz.h{height:8px;cursor:row-resize}
-.ed-rz::before{content:'';position:absolute;background:var(--line-strong);opacity:0;pointer-events:none}
-.ed-rz.v::before{inset:0 auto 0 50%;width:1px}
-.ed-rz.h::before{inset:50% 0 auto;height:1px}
-.ed-rz:hover::before{opacity:.65}
-.ed-rz.on::before{opacity:1}
+.ed-rz.v{width:6px;margin-left:-1px}.ed-rz.h{height:8px}
 .ed-menu-anchor{position:fixed;width:1px;height:1px;pointer-events:none}
 .pop .pop-item kbd{margin-left:auto;padding:1px 6px;border-radius:5px;background:color-mix(in srgb,var(--text) 8%,transparent);font:var(--type-caption);font-size:11px;color:var(--text-3)}
 .pop .pop-item[disabled]{opacity:.45;cursor:default}

@@ -20,7 +20,7 @@ const Studio={N:{...blankBrief(),...store.get('studio-brief',{})},busy:null,send
   if(N.id&&Array.isArray(s?.requests)&&!s.requests.some(r=>r.id===N.id)){N.id=null;N.files=[];N.instructionFiles=[];Studio.save();}
   return s;
  },
- get S(){const here=App.screens[App.route];return here?.data?.reasons?here.data:['studio/new','studio/videos','studio/scores'].map(r=>App.screens[r]?.data).find(Boolean);},
+ get S(){const here=App.screens[App.route];return here?.data?.reasons?here.data:['studio/new','studio/videos'].map(r=>App.screens[r]?.data).find(Boolean);},
  save(){store.set('studio-brief',Studio.N);},
  form(job,task){return Studio.F[job+'|'+task]??=({open:false,reasons:new Set(),parts:[],note:''});}};
 const AGENT_LINE=`<b>Waiting for your agent.</b> Tell it “check the studio inbox” <button class="iconbtn" style="vertical-align:middle" title="Copy the command" aria-label="Copy the command" onclick="copyText('pnpm tempoloom studio inbox')">${I.copy}</button>`;
@@ -75,22 +75,19 @@ App.register('studio/new',{
     ${art?`<label class="f" for="shape">Shape</label>${sel('shape',[['','Studio decides'],['vertical','Portrait'],['horizontal','Landscape'],['square','Square']],N.shape)}`:`<div class="two"><div><label class="f" for="seconds">Length</label>${sel('seconds',[['','Studio decides'],['15','15 seconds'],['30','30 seconds'],['45','45 seconds'],['60','1 minute'],['90','1.5 minutes'],['120','2 minutes']],N.seconds)}</div>
      <div><label class="f" for="shape">Shape</label>${sel('shape',[['','Studio decides'],['vertical','Vertical 9:16'],['horizontal','Horizontal 16:9'],['square','Square 1:1']],N.shape)}</div></div>
     <label class="f" for="language">Language</label>${sel('language',LANGS,N.language)}`}
-    ${(S.profiles||[]).length>1?`<label class="f" for="profile">Taste profile</label>${sel('profile',S.profiles.map(p=>[p.id==='main'?'':p.id,esc(p.name)]),N.profile)}`:''}
     ${art?'':m?`<label class="check" style="margin-top:12px"><input type="checkbox" id="voice" ${N.voice?'checked':''}> Add a voice-over (uses your ElevenLabs account)</label>
      <label class="check" style="margin-top:6px"><input type="checkbox" id="pick" ${N.pick?'checked':''}> Show me two looks and let me pick</label>`
     :`<label class="check" style="margin-top:12px"><input type="checkbox" id="captions" ${N.captions?'checked':''}> Captions</label>
      <label class="check" style="margin-top:6px"><input type="checkbox" id="visuals" ${N.visuals?'checked':''}> Designed visuals over the footage, where they help</label>`}
-    <label class="check" style="margin-top:6px"><input type="checkbox" id="second" ${N.second!==false?'checked':''}> A second opinion: another reviewer with a different taste</label>
-    ${N.second!==false?`<label class="f" for="secondProfile">Their taste</label>${sel('secondProfile',[['','A general viewer (none of your own lines)'],...(S.profiles||[]).filter(p=>p.id!==(N.profile||'main')).map(p=>[p.id,esc(p.name)])],N.secondProfile||'')}`:''}
+    <label class="check" style="margin-top:6px"><input type="checkbox" id="second" ${N.second!==false?'checked':''}> Get a second opinion</label>
     ${art?'':`${fileRow('logo','Logo','(optional)','image/*,.svg',false)}
     <label class="check" style="margin-top:12px"><input type="checkbox" id="useColors" ${N.useColors?'checked':''}> Use these colours for this video</label>
     <div class="colors" style="margin-top:8px"${N.useColors?'':' hidden'}>${[['primary','Main'],['accent','Accent'],['background','Background']].map(([k,l])=>`<label><input type="color" id="c-${k}" value="${esc(N[k])}"> ${l}</label>`).join('')}</div>`}
     ${art?fileRow('reference','Your photos','(to paint from or study: your own photos, never another artist\'s work)','image/*',true):fileRow('reference','Reference','(a video or image to study, never copied)','video/*,image/*',true)}
     ${!art&&N.files.some(f=>f.kind==='reference')?`<label class="check" style="margin-top:8px"><input type="checkbox" id="same" ${N.same?'checked':''}> ${m?'Same design, my content: recreate its design scene by scene with my script, logo and colours':'Edit my footage the same way as this reference: its pace, zooms, captions and colour'}</label>
      ${N.same?`<p class="muted small" style="margin:4px 0 0">Only the ${m?'design':'editing style'} is taken, never its ${m?'artwork, logo or words':'footage or words'}.${m?' The two looks to pick from are skipped: the look is the reference\'s.':''}</p>`:''}`:''}
-    ${m&&S.taught.length?`<label class="f" for="like">In the spirit of a video you taught</label>${sel('like',[['','None'],...S.taught.map(v=>[v.id,esc(v.title.slice(0,60))])],N.like)}`:''}
-    ${m&&((S.looks||[]).length+S.taught.length)>=2?(()=>{const opts=[['','Choose a style'],...(S.looks||[]).map(l=>[l.name,esc(l.name+(l.summary?' ('+l.summary+')':''))]),...S.taught.map(v=>[v.id,esc('Taught: '+v.title.slice(0,50))])],w=N.mixWeight??70;
-     return `<label class="check" style="margin-top:12px"><input type="checkbox" id="useMix" ${N.useMix?'checked':''}> Mix two styles I taught</label>
+    ${m&&(S.looks||[]).length>=2?(()=>{const opts=[['','Choose a style'],...(S.looks||[]).map(l=>[l.name,esc(l.name+(l.summary?' ('+l.summary+')':''))])],w=N.mixWeight??70;
+     return `<label class="check" style="margin-top:12px"><input type="checkbox" id="useMix" ${N.useMix?'checked':''}> Mix two styles</label>
      <div class="mix"${N.useMix?'':' hidden'}><div class="two"><div><label class="f" for="mixA">Style A</label>${sel('mixA',opts,N.mixA||'')}</div><div><label class="f" for="mixB">Style B</label>${sel('mixB',opts,N.mixB||'')}</div></div>
      <label class="f" for="mixWeight">How much of each: <b id="mixLabel">${w}% A, ${100-w}% B</b></label><input type="range" id="mixWeight" min="0" max="100" step="5" value="${w}" aria-valuetext="${w}% of style A"></div>`;})():''}
     ${art?'':fileRow('asset','Other files','(photos, screenshots, music, a PDF)','image/*,video/*,audio/*,.pdf,.txt,.md',true)}
@@ -146,7 +143,7 @@ async function sendBrief(){
  const blend=N.mode==='motion'&&!same&&N.useMix;
  const body={mode:N.mode,text:N.text.trim(),script:N.mode==='motion'&&N.script,link:N.mode==='motion'?N.link.trim():'',voice:N.mode==='motion'&&N.voice,captions:N.captions,visuals:N.visuals,pick:!fromCreate&&N.mode==='motion'&&N.pick,same,
   colors:!fromCreate&&N.useColors?{primary:N.primary,accent:N.accent,background:N.background}:{},notes:N.notes.trim(),
-  ...(N.mode==='art'&&N.medium?{medium:N.medium}:{}),...(!fromCreate&&N.seconds&&N.mode!=='art'?{seconds:Number(N.seconds)}:{}),...(N.shape?{shape:N.shape}:{}),...(!fromCreate&&N.language?{language:N.language}:{}),...(N.mode==='motion'&&!same&&!blend&&N.like?{like:N.like}:{}),...(N.mode==='motion'&&!same&&!blend&&!N.like&&N.look?{look:N.look}:{}),...(blend&&N.mixA&&N.mixB?{mix:{a:N.mixA,b:N.mixB,weight:(N.mixWeight??70)/100}}:{}),...(N.profile?{profile:N.profile}:{}),second:N.second!==false,...(!fromCreate&&N.second!==false&&N.secondProfile?{secondProfile:N.secondProfile}:{})};
+  ...(N.mode==='art'&&N.medium?{medium:N.medium}:{}),...(!fromCreate&&N.seconds&&N.mode!=='art'?{seconds:Number(N.seconds)}:{}),...(N.shape?{shape:N.shape}:{}),...(!fromCreate&&N.language?{language:N.language}:{}),...(N.mode==='motion'&&!same&&!blend&&N.like?{like:N.like}:{}),...(N.mode==='motion'&&!same&&!blend&&!N.like&&N.look?{look:N.look}:{}),...(blend&&N.mixA&&N.mixB?{mix:{a:N.mixA,b:N.mixB,weight:(N.mixWeight??70)/100}}:{}),second:N.second!==false};
  if(N.mode==='motion'&&!body.text&&!body.link)return toast('Write a script, a prompt or a topic, or give a link.',true);
  if(N.mode==='edit'&&!attachments.some(f=>f.kind==='footage'))return toast('Choose the footage to edit.',true);
  if(blend&&(!N.mixA||!N.mixB||N.mixA===N.mixB))return toast('Choose two different styles to mix.',true);
@@ -197,7 +194,7 @@ App.register('studio/videos',{
  title:a=>{const j=a&&Studio.S?.jobs.find(x=>x.job===a);return j?jobTitle(j):'Videos';},sub:a=>a?'':'Every video the studio made or is making',
  load:async()=>{const S=await Studio.load(),a=App.arg;const [live,list]=await Promise.all([a?api('/api/studio/live/'+encodeURIComponent(a)).catch(()=>null):null,a?null:api('/api/studio/live').catch(()=>({jobs:[]}))]);S.live=live;S.liveList=list?.jobs||[];return S;},
  hold:()=>{const f=$('#live-feed');return !!f&&f.matches(':hover')&&f.scrollHeight-f.scrollTop-f.clientHeight>40;},
- actions:a=>{const j=a&&Studio.S?.jobs.find(x=>x.job===a);return j?`<a class="btn small ghost" href="#/studio/videos">All videos</a><button class="btn small" onclick="tellStudio('${esc(j.job)}')">Tell the studio something</button><button class="btn small ghost" onclick="archiveJob('${esc(j.job)}',${!j.archived})">${j.archived?'Bring back':'Archive'}</button><button class="btn small danger-text" onclick="deleteStudioJob('${esc(j.job)}')">Delete</button>`:`<a class="btn small primary" href="#/studio/new">New video</a>`;},
+ actions:a=>{const j=a&&Studio.S?.jobs.find(x=>x.job===a);return j?`<a class="btn small ghost" href="#/studio/videos">All videos</a><button class="btn small" onclick="tellStudio('${esc(j.job)}')">Tell the studio something</button><button class="btn small danger-text" onclick="deleteStudioJob('${esc(j.job)}')">Delete</button>`:`<a class="btn small primary" href="#/studio/new">New video</a>`;},
  render(el,arg){
   const S=this.data;
   if(arg){const j=S.jobs.find(x=>x.job===arg);const old=$('#live-feed'),keep=old?{top:old.scrollTop,end:old.scrollHeight-old.scrollTop-old.clientHeight<40}:{end:true};
@@ -231,7 +228,6 @@ window.deleteStudioJob=async job=>{
  if(await ask('Delete this studio job?','This removes its plan from the studio and closes future steps. Any render already running can finish. Saved project files, exports and lessons are kept.','Delete job',true))
   await act(async()=>{await api('/api/studio/jobs/'+job,{method:'DELETE'});if(App.arg===job)App.go('studio/videos');},'Job deleted');
 };
-window.archiveJob=(job,on)=>act(async()=>{await api(`/api/studio/jobs/${job}/archive`,{method:'POST',body:JSON.stringify({on})});if(on&&App.arg===job)App.go('studio/videos');},on?'Moved to the trash. Nothing was deleted.':'Restored');
 window.tellStudio=job=>{
  dialog(`<h2>Tell the studio something</h2><p class="muted">Feedback becomes a rule and reopens affected steps.</p>
   <textarea id="ts" dir="auto" maxlength="800" placeholder="For example: the music is too loud under the voice, and the captions should be bigger."></textarea>
@@ -298,9 +294,9 @@ function stepHtml(j,t,final){
   ${t.output!==null?(isScript?`<div class="out" dir="auto">${t.output.split('\n').map((l,n)=>l.trim()?`<span class="ln ${flagged('line '+(n+1))?'flag':''}" ${rateable?`onclick="flagPart('${J}','${t.id}','line ${n+1}')"`:''} title="${rateable?'Click to flag this line':''}">${esc(l)}</span>`:'<br>').join('')}</div><div class="row" style="margin-top:6px">${rateable?'<span class="muted small">Click a line to flag it.</span>':''}<button class="btn small ghost" style="margin-left:auto" onclick="copyText(${esc(JSON.stringify(t.output))})">${I.copy} Copy the script</button></div>`
    :`<details ${vids.length||imgs.length||t.choices.length||t.opinion?'':'open'}><summary>${esc(t.outputName||'What was decided')}</summary><div class="out" dir="auto">${esc(t.output)}</div></details>`):''}
   ${t.opinion?`<div class="opinion">${t.opinion.points.length?`<b>Where the second reviewer disagrees with the first</b><ul>${t.opinion.points.map(x=>`<li dir="auto">${esc(x)}</li>`).join('')}</ul>${t.opinion.agree.length?`<details><summary>Where they agree (${t.opinion.agree.length})</summary><ul>${t.opinion.agree.map(x=>`<li dir="auto">${esc(x)}</li>`).join('')}</ul></details>`:''}`:'<b>The second reviewer agrees with the first review.</b>'}</div>`:''}
-  ${t.selfcheck?`<details ${t.selfcheck.off?'open':''}><summary>${I.eye} The studio checked its own video against your taste (${esc(t.selfcheck.profile)}): ${t.selfcheck.passed} match${t.selfcheck.near?`, ${t.selfcheck.near} close`:''}${t.selfcheck.off?`, ${t.selfcheck.off} off`:''}${t.selfcheck.attempt>1?`, after ${t.selfcheck.attempt} tries`:''}</summary>
+  ${t.selfcheck?`<details ${t.selfcheck.off?'open':''}><summary>${I.eye} Preview check ${t.selfcheck.passed} match${t.selfcheck.near?`, ${t.selfcheck.near} close`:''}${t.selfcheck.off?`, ${t.selfcheck.off} off`:''}${t.selfcheck.attempt>1?`, after ${t.selfcheck.attempt} tries`:''}</summary>
     ${t.selfcheck.accepted?`<div class="muted small" style="margin-top:6px">Kept as it is because: ${esc(t.selfcheck.accepted)}</div>`:''}
-    <div class="cmp" style="grid-template-columns:max-content max-content 1fr;margin-top:8px">${t.selfcheck.checks.map(c=>`<span class="k">${esc(c.label)}</span><span><span class="badge ${c.verdict==='pass'?'good':c.verdict==='near'?'wait':'bad'}">${c.verdict==='pass'?'matches':c.verdict==='near'?'close':'off'}</span></span><span class="muted small">${c.value}${c.unit?' '+esc(c.unit):''}, you like ${c.lo} to ${c.hi}</span>`).join('')}</div></details>`:''}
+    <div class="cmp" style="grid-template-columns:max-content max-content 1fr;margin-top:8px">${t.selfcheck.checks.map(c=>`<span class="k">${esc(c.label)}</span><span><span class="badge ${c.verdict==='pass'?'good':c.verdict==='near'?'wait':'bad'}">${c.verdict==='pass'?'matches':c.verdict==='near'?'close':'off'}</span></span><span class="muted small">${c.value}${c.unit?' '+esc(c.unit):''}, target ${c.lo} to ${c.hi}</span>`).join('')}</div></details>`:''}
   ${t.expected&&!t.rating?`<div class="muted small" style="margin-top:8px">The studio's guess: you will rate this ${t.expected.good>=.5?'good':'bad'} (${Math.round(t.expected.good*100)}% good, from ${t.expected.basis} earlier ratings of this step).</div>`:''}
   ${t.lessons.length?`<details><summary>${t.lessons.length} lesson${t.lessons.length>1?'s':''} this step used (your rating scores these)</summary>${t.lessons.map(l=>`<div class="lesson"><span class="badge ${l.status==='trial'?'wait':'st'}">${l.status==='trial'?'on trial':esc(l.status)}</span> <span dir="auto">${esc(l.title)}</span></div>`).join('')}</details>`:''}
   ${t.rating?`<div class="ratebar"><span class="badge ${t.rating.rating==='bad'?'bad':t.rating.rating==='good'?'good':'st'}">You rated it ${t.rating.rating==='ok'?'not bad':t.rating.rating}</span>${t.rating.rule?`<span class="muted small" dir="auto">Rule saved: ${esc(t.rating.rule)}</span>`:''}</div>`:''}
@@ -415,46 +411,3 @@ window.rateNow=async(job,task,rating,isFinal)=>{
 };
 
 // ---------- scores ----------
-function scoreTrend(trend){
- if(!trend.length)return '<p class="muted">Rate a first version to see its score here.</p>';
- const points=trend.map((t,i)=>({x:44+(trend.length===1?168:i*336/(trend.length-1)),y:101-85*t.good/t.rated,percent:Math.round(100*t.good/t.rated),...t}));
- const date=t=>new Date(t.created).toLocaleDateString(undefined,{month:'short',day:'numeric'});
- return `<svg class="score-line" viewBox="0 0 400 126" role="img" aria-label="First-pass approval from ${points[0].percent}% to ${points.at(-1).percent}%">
- ${[0,50,100].map(n=>`<line x1="44" x2="381" y1="${101-n*.85}" y2="${101-n*.85}"/><text x="35" y="${105-n*.85}" text-anchor="end">${n}%</text>`).join('')}
- <polyline points="${points.map(p=>p.x+','+p.y).join(' ')}"/>${points.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="3"><title>${esc(p.job)} · ${p.good}/${p.rated} good</title></circle>`).join('')}
- <text x="44" y="123">${esc(date(points[0]))}</text>${points.length>1?`<text x="380" y="123" text-anchor="end">${esc(date(points.at(-1)))}</text>`:''}</svg>
- <details><summary>View chart data</summary>${points.map(p=>`<div class="chart-row"><a href="#/studio/videos/${encodeURIComponent(p.job)}">${esc(p.job)}</a><span>${p.good}/${p.rated} · ${p.percent}%</span></div>`).join('')}</details>`;
-}
-App.register('studio/scores',{
- title:()=>'Scores',sub:()=>'Is it getting better?',load:Studio.load,
- render(el){
-  const s=this.data.scores;s.guesses=s.guesses||{judged:0};
-  if(!s.ratings){el.innerHTML=`<div class="no-head brain results"><header class="brain-hero"><h1>Results</h1></header><div class="trash-empty"><span class="trash-empty-icon" aria-hidden="true">${I.chart}</span><h2>No ratings yet</h2></div></div>`;return;}
-  const row=l=>`<div class="lesson"><div class="row"><span class="badge ${l.status==='trial'?'wait':l.status==='retired'?'st':'good'}">${l.status==='trial'?'on trial':esc(l.status)}</span><span class="muted small" style="margin-left:auto">${l.wins} good, ${l.losses} bad, confidence ${l.confidence}%</span></div><div dir="auto" style="margin-top:4px">${esc(l.title)}</div></div>`;
-  const ok=s.ratings-s.good-s.bad;
-  const mix=[['Good',s.good,'var(--good)'],['Not bad',ok,'var(--warn)'],['Bad',s.bad,'var(--bad)']];
-  let offset=0;
-  const stops=mix.map(([,count,color])=>{const start=offset;offset+=count/s.ratings*100;return color+' '+start+'% '+offset+'%';});
-  el.innerHTML=`<div class="no-head brain results"><header class="brain-hero"><h1>Results <span>${s.ratings}</span></h1></header><div class="score-grid"><section class="card"><h2>Rating distribution</h2><div class="rating-summary"><div class="rating-ring" style="background:conic-gradient(${stops.join(',')})"><div><strong>${s.ratings}</strong><span>ratings</span></div></div><div class="rating-key">${mix.map(([label,count,color])=>`<div><i style="background:${color}"></i><span>${label}</span><b>${count}</b></div>`).join('')}</div></div></section>
-   <section class="card"><h2>First-pass approval</h2>${scoreTrend(s.trend)}</section></div>
-  <div class="grid">   <div class="card"><h3 style="margin-bottom:12px">By step</h3><div class="bars">${s.steps.map(x=>{const n=x.good+x.ok+x.bad;return `<span>${esc(x.step)}</span><span class="barx" role="img" aria-label="${x.good} good, ${x.ok} not bad, ${x.bad} bad"><i style="width:${x.good/n*100}%;background:var(--good)"></i><i style="width:${x.ok/n*100}%;background:var(--line)"></i><i style="width:${x.bad/n*100}%;background:var(--bad)"></i></span><span class="muted small">${x.good} good, ${x.bad} bad</span>`;}).join('')}</div></div></div>
-  <section class="card" style="margin-top:16px"><h2>Does the studio guess your ratings?</h2>
-   ${s.guesses.judged?`<div class="meter" style="margin:14px 0 8px"><i style="width:${s.guesses.share}%"></i></div><div>${s.guesses.matched} of ${s.guesses.judged} guesses matched your rating (${s.guesses.share}%).</div>
-`
-    :'<p class="muted">No guesses judged yet.</p>'}</section>
-  <div class="cols"><div><h2 style="margin:8px 0 4px">Rules that are working</h2>${s.best.length?s.best.map(row).join(''):'<div class="muted">None yet.</div>'}</div>
-   <div><h2 style="margin:8px 0 4px">Rules that are failing</h2>${s.worst.length?s.worst.map(row).join(''):'<div class="muted">None. Good.</div>'}</div></div>
-  ${s.rules.length?`<h2 style="margin:22px 0 6px">Rules from your ratings</h2>${s.rules.map(r=>`<div class="lesson" dir="auto">${esc(r)}</div>`).join('')}`:''}</div>`;
- }});
-
-/** Who works on a job: the page's own agents (with the model, the step and what they spent), or the
- *  terminal agent; the page's agents stop at every approval and ask before spending past your amount. */
-const DRIVE_STATE={running:'Working',asking:'Waiting for your OK to spend more',waiting:'Waiting for you',stopped:'Stopped',failed:'Stopped by a problem',finished:'Finished'};
-function driveHtml(j){const d=j.drive,money=n=>'$'+(n||0).toFixed(2);
- if(!d)return `<section class="card drive"><div class="row"><div><b>Who works on it</b><p class="muted small" style="margin:2px 0 0">Your terminal agent, when you tell it to. Or this page, with the main model from Settings, within your budgets.</p></div><button class="btn" style="margin-left:auto" onclick="driveDo('${j.job}','start')">Run it here</button></div></section>`;
- return `<section class="card drive ${d.state}" aria-live="polite"><div class="row"><div><b>${DRIVE_STATE[d.state]||d.state}${d.state==='running'&&d.task?`: ${esc(d.task)}`:''}</b>
-  <p class="muted small" style="margin:2px 0 0">This page, with ${esc(d.model||'the main model')}. ${money(d.spent)} spent on this video.${d.why?' '+esc(d.why):''}</p></div>
-  <span class="row" style="margin-left:auto">${d.state==='running'?`<span class="spin"></span><button class="btn" onclick="driveDo('${j.job}','stop')">Stop</button>`
-   :d.state==='asking'?`<button class="btn primary" onclick="driveDo('${j.job}','go-ahead')">Go ahead</button><button class="btn" onclick="driveDo('${j.job}','stop')">Stop</button>`
-   :d.state==='waiting'?'':`<button class="btn" onclick="driveDo('${j.job}','start')">Run it again</button>`}</span></div></section>`;}
-window.driveDo=(job,action)=>act(()=>api(`/api/studio/jobs/${job}/drive`,{method:'POST',body:JSON.stringify({action})}),action==='stop'?'Stopping':action==='go-ahead'?'Going ahead':'Working on it');

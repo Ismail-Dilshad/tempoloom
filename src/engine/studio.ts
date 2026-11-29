@@ -150,7 +150,7 @@ export function start(job:string,taskId:string){
  // The second reviewer watches with a different taste: another of the user's profiles, or a general
  // viewer who knows none of the user's own lines (only the brain's general principles).
  const second=r.id==='critic',other=second&&p.secondProfile&&p.secondProfile!==(p.profile??'main')?p.secondProfile:null,
-  taste=second?(other?forTopics(other,r.topics as string[])??{profile:other,lines:[] as string[],targets:[] as string[],full:`pnpm tempoloom taste show ${other}`}:null):forTopics(p.profile??'main',r.topics as string[]);
+  taste=second?(other?forTopics(other,r.topics as string[])??{profile:other,lines:[] as string[],targets:[] as string[],full:`pnpm tempoloom taste show ${other}`}:null):p.profile?forTopics(p.profile,r.topics as string[]):null;
  const fb=p.feedback.filter(f=>f.roles.includes(r.id)||r.id==='director');
  return {job,task:t.id,title:t.title,request:p.request,...(t.rounds?{round:t.rounds+1}:{}),
   role:{id:r.id,title:r.title,department:r.department,mission:r.mission,steps:r.steps,guides:r.guides,commands:r.commands,checks:r.checks},
@@ -158,7 +158,7 @@ export function start(job:string,taskId:string){
    ...(fs.existsSync(scriptOf(job))&&!t.needs.some(n=>taskOf(p,n).output===scriptOf(job))&&t.id!=='script'?[{from:'the script',by:'the user',file:scriptOf(job),note:'The script to use, word for word. Read this file, not the request: the user may have kept improved lines.'}]:[])],
   ...(fb.length?{feedbackOnThisJob:fb.map(f=>({said:f.said,rule:f.rule,verdict:f.verdict}))}:{}),
   ...(taste?{taste:{note:second?`Your taste for this review: the "${p.secondProfile}" profile, not the one the video was made for. Judge with it.`:'What this user likes. Start from it; a line the brief contradicts gives way to the brief.',...taste}}:{}),
-  ...(second&&!taste?{lens:'You are a general viewer: you know none of this user\'s own taste lines. Judge by the general principles in your lessons and by what someone seeing it for the first time on a phone feels. Where the user\'s taste and a general viewer would differ, say so: that is the point of your review.'}:{}),
+  ...(second&&!taste?{lens:'Review as a general viewer seeing the video for the first time on a phone. Judge readability, pacing and what the video communicates.'}:{}),
   ...(CHECKED.has(t.id)&&hasTargets(p)?{checkYourOwnVideo:`Before you finish: pnpm tempoloom studio check ${job} ${t.id} VIDEO.mp4. It measures your video against the user's taste and gives frame sheets to look at. Fix what is off, render again, check again; then studio done.`}:{}),
   ...(t.scope?{onlyScenes:{note:`The user commented on ${t.scope.scenes.length===1?'one scene':`${t.scope.scenes.length} scenes`} of the last version. Change ${t.scope.scenes.length===1?'that scene':'those scenes'} only, for what they said; keep every other scene exactly as it is (its words, timing, look and motion). The render reuses nothing that changed, so keep the rest untouched.${t.scope.keep?' studio done checks that the other scenes are unchanged.':''}`,
    scenes:t.scope.scenes.map(s=>({scene:s.n,...(s.id?{id:s.id}:{}),from:s.start,to:s.end,shows:s.label,userSaid:s.comments}))}}:{}),
@@ -339,20 +339,22 @@ async function feedbackNow(job:string,said:string,o:{rule?:string;verdict?:Verdi
 // ---------- the agent's own check, and what it expects the user to say ----------
 /** The steps that make a video the agent checks itself. */
 const CHECKED=new Set(['build']);
-const hasTargets=(p:Plan)=>{try{return buildTaste(p.profile??'main').targets.length>0;}catch{return false;}};
+const hasTargets=(p:Plan)=>{try{return !!p.profile&&buildTaste(p.profile).targets.length>0;}catch{return false;}};
 /** The agent checks the video a step made against the user's taste, before the user sees it. */
 export async function check(job:string,taskId:string,file:string,o:{accept?:string}={}){
  const p=readPlan(job),t=taskOf(p,taskId);if(t.gate)throw new Error(`"${taskId}" is an approval, not a step`);
  if(t.status!=='doing')throw new Error(`Start the step first: pnpm tempoloom studio start ${job} ${taskId}`);
  const attempt=(t.selfcheck?.attempt??0)+1;
- const {result,measured}=await selfCheck(file,path.join(jobDir(job),'selfcheck',taskId),{profile:p.profile??'main',attempt});
+ const {result,measured}=await selfCheck(file,path.join(jobDir(job),'selfcheck',taskId),{
+  ...(p.profile?{profile:p.profile}:{}),attempt,lessons:lessonsFor(t.role!,p.request).map(l=>l.use),
+ });
  if(o.accept?.trim())result.accepted=o.accept.trim().slice(0,300);
  const q=readPlan(job);taskOf(q,taskId).selfcheck=result;save(q);
- emit(job,{type:'step.checked',task:taskId,role:t.role??'',face:result.verdict==='pass'?'excited':'confused',text:`Checked its own video against your taste: ${result.passed} match, ${result.near} close, ${result.off} off`,data:{verdict:result.verdict,attempt}});
+ emit(job,{type:'step.checked',task:taskId,role:t.role??'',face:result.verdict==='pass'?'excited':'confused',text:`Prepared preview checks and frame sheets. ${result.passed} match, ${result.near} close, ${result.off} off.`,data:{verdict:result.verdict,attempt}});
  const off=result.checks.filter(c=>c.verdict==='off');
  return {job,task:taskId,verdict:result.verdict,attempt,profile:result.profile,passed:result.passed,near:result.near,off:result.off,checks:result.checks,measured,
   look:{note:'Open every sheet. Hold the frames against these lines: anything that breaks one is a problem even when the numbers pass.',sheets:result.sheets,lines:result.look},
-  next:result.verdict==='pass'||result.accepted?`It matches the user's taste${result.accepted?' (accepted: '+result.accepted+')':''}. If the frames look right too: pnpm tempoloom studio done ${job} ${taskId} --show ${result.file} ...`
+  next:result.verdict==='pass'||result.accepted?`Review the frame sheets${result.accepted?' (accepted: '+result.accepted+')':''}, then run pnpm tempoloom studio done ${job} ${taskId} --show ${result.file} ...`
    :`Fix first, then render and check again: ${off.map(c=>`${c.fix} (${c.role})`).join(' ')}`};
 }
 function history(){

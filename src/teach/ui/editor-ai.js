@@ -11,7 +11,7 @@ const edAiDraftKey=id=>'ed-ai-draft:'+id,edAiLogKey=id=>'ed-ai-chat:'+id;
 /** Shares a project with the AI and agents as soon as it opens: no switch, no copy to make. */
 async function edAutoShare(localId){
  try{await edLinkShared(localId);}
- catch(error){const status=Ed.dom.root?.querySelector('[data-shared-sync]');if(status&&Ed.p?.id===localId){status.hidden=false;status.textContent='Not shared yet · '+error.message;}}
+ catch(error){const status=Ed.dom.sharedSync;if(status&&Ed.p?.id===localId){status.hidden=false;status.textContent='Not shared yet · '+error.message;}}
 }
 
 function edAiLog(id){
@@ -20,61 +20,36 @@ function edAiLog(id){
   <div class="ai-msg ${entry.error?'error':'ai'}" dir="auto">${esc(entry.ai)}</div>`).join('');
  const busy=edAiBusy===id?`${edAiPending?`<div class="ai-msg you" dir="auto">${esc(edAiPending)}</div>`:''}<div class="ai-msg ai working"><span class="spin"></span> Working on it…</div>`:'';
  return bubbles||busy?bubbles+busy:`<div class="ai-empty">
-  <span class="ai-empty-icon" aria-hidden="true">${I.spark}</span>
   <h3>${Ed.p?.clips.some(c=>c.media)?'How should we edit it?':'What should we make?'}</h3>
   <p>It can use your timeline and everything in Media.</p></div>`;
 }
-/** The assist drawer beside the editor: Ask AI (the conversation for this project) and Brain (what it knows, to
-    search and feed while you edit). It stays open, on its tab, across reloads and sheets. */
-const edAssistTabKey='ed-assist-tab';
-function edAiDrawer(keepOpen=false,tab=store.get(edAssistTabKey,'ai')){
- const id=Ed.p?.id;if(!id)return;
- tab=tab==='brain'?'brain':'ai';
- if(Panel.id==='ai-drawer'&&!keepOpen&&store.get(edAssistTabKey,'ai')===tab){Panel.close();return;}
- store.set(edAiOpenKey,true);store.set(edAssistTabKey,tab);
- const tabs=`<div class="assist-tabs" role="tablist" aria-label="Assist">${[['ai','Ask AI','spark'],['brain','Brain','brain']].map(([t,l,icon])=>`<button type="button" role="tab" data-assist="${t}" aria-selected="${tab===t}">${I[icon]}<span>${l}</span></button>`).join('')}</div>`;
- const ai=tab==='ai';
- const el=Panel.open({id:'ai-drawer',title:ai?'Ask AI':'Brain',focus:!keepOpen&&ai,tabs,
+/** The Ask AI drawer keeps its conversation with the current project. */
+function edAiDrawer(keepOpen=false){
+ const id=Ed.p?.id,host=Ed.dom.root?.querySelector('.ed-editor-body');if(!id||!host?.isConnected)return;
+ if(Panel.id==='ai-drawer'){if(!keepOpen)Panel.close();return;}
+ const button=Ed.dom.root.querySelector('[data-editor-ai]');
+ store.set(edAiOpenKey,true);
+ const el=Panel.open({id:'ai-drawer',title:'Ask AI',host,focus:!keepOpen,
   // Closed by you (not by leaving the project): it stays closed next time.
   onclose:()=>{if(App.route==='editor'&&App.arg===id)store.set(edAiOpenKey,false);},
-  body:ai?`<div class="ai-chat" data-ai-log aria-live="polite">${edAiLog(id)}</div>`:`<div class="assist-brain" data-assist-brain><div class="assist-wait"><span class="spin"></span></div></div>`,
-  foot:ai?`<form class="dock ai-compose" data-ai-form>
-   <div class="dock-text"><textarea data-ai-prompt rows="1" maxlength="4000" dir="auto" aria-label="Tell the AI what to do" placeholder="${Ed.p.clips.some(c=>c.media)?'Say how to edit this video…':'Describe the video to make…'}" ${edAiBusy===id?'disabled':''}>${esc(store.get(edAiDraftKey(id),''))}</textarea></div>
-   <div class="dock-tools"><span class="grow"></span><button type="submit" class="iconbtn primary" data-ai-go aria-label="Send to the AI" ${edAiBusy===id?'disabled':''}>${I.send}</button></div>
-  </form>`:`<div class="assist-brain-foot"><button type="button" class="btn ghost" data-brain-full>Open full Brain</button><span class="grow"></span><button type="button" class="btn primary" data-brain-feed>${I.upload} Feed the brain</button></div>`});
- el.querySelectorAll('[data-assist]').forEach(b=>b.onclick=()=>edAiDrawer(true,b.dataset.assist));
- if(!ai){edAssistBrain(el);return;}
+  body:`<div class="ai-chat" data-ai-log aria-live="polite">${edAiLog(id)}</div>`,
+  foot:`<form class="ai-compose" data-ai-form>
+   <textarea data-ai-prompt rows="1" maxlength="4000" dir="auto" aria-label="Tell the AI what to do" placeholder="${Ed.p.clips.some(c=>c.media)?'Say how to edit this video…':'Describe the video to make…'}" ${edAiBusy===id?'disabled':''}>${esc(store.get(edAiDraftKey(id),''))}</textarea>
+   <button type="submit" class="iconbtn sm" data-ai-go aria-label="Send to the AI" ${edAiBusy===id?'disabled':''}>${I.send}</button>
+  </form>`});
+ button.setAttribute('aria-expanded','true');
+ document.addEventListener('panel',()=>button.setAttribute('aria-expanded','false'),{once:true});
  const form=el.querySelector('[data-ai-form]'),input=form.querySelector('[data-ai-prompt]');
  autoGrow(input);input.oninput=()=>{store.set(edAiDraftKey(id),input.value);autoGrow(input);};
- input.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}});
+ input.addEventListener('keydown',e=>{if(e.key==='Escape')return;e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}});
  form.onsubmit=e=>{e.preventDefault();const prompt=input.value.trim();
   if(prompt.length<3){input.focus();return toast('Say what the AI should do.',true);}edRunAi(prompt);};
  edAiScroll();
 }
-/** The Brain tab: how much it knows, its rules to search, and the way to teach it more. The full view is a sheet. */
-async function edAssistBrain(el){
- const box=el.querySelector('[data-assist-brain]');
- el.querySelector('[data-brain-full]').onclick=()=>{location.hash='#/brain';};
- el.querySelector('[data-brain-feed]').onclick=()=>{Brain.feedOnOpen=true;location.hash='#/brain';};
- let S;try{S=await api('/api/state');}catch(error){if(box.isConnected)box.innerHTML=`<p class="assist-note">${esc(error.message)}</p>`;return;}
- if(!box.isConnected)return;
- const label=id=>S.topics.find(t=>t.id===id)?.label||id;
- const lessons=(S.lessons||[]).filter(l=>brainState(l)!=='removed');
- const review=lessons.filter(l=>brainState(l)==='trial').length,sources=(S.videos||[]).filter(v=>v.status==='learned').length;
- box.innerHTML=`<div class="assist-stats"><span><b>${lessons.length}</b> rules</span><span><b>${sources}</b> videos learned</span>${review?`<span class="assist-review"><b>${review}</b> to review</span>`:''}</div>
-  <label class="create-find-box assist-search">${I.search}<input type="search" data-brain-q placeholder="Search what it knows" aria-label="Search the rules" autocomplete="off"></label>
-  <ul class="assist-rules">${lessons.map(l=>`<li data-find="${esc((l.body+' '+l.topics.map(label).join(' ')).toLowerCase())}"><p dir="auto">${esc(l.body)}</p>
-   <span class="assist-meta">${brainState(l)==='trial'?'<span class="tag-review">Needs review</span>':''}${l.topics.slice(0,2).map(t=>`<span>${esc(label(t))}</span>`).join('')}</span></li>`).join('')}</ul>
-  <p class="assist-note" data-brain-none hidden>No rule matches.</p>
-  ${lessons.length?'':'<p class="assist-note">No rules yet. Feed it a video to start.</p>'}`;
- const q=box.querySelector('[data-brain-q]'),none=box.querySelector('[data-brain-none]');
- q.addEventListener('keydown',e=>e.stopPropagation());
- q.oninput=()=>{const t=q.value.trim().toLowerCase();let shown=0;box.querySelectorAll('.assist-rules li').forEach(li=>{const ok=!t||li.dataset.find.includes(t);li.hidden=!ok;if(ok)shown++;});none.hidden=!!shown||!lessons.length;};
-}
 /** Back from a sheet to the same project: the drawer as you left it. */
 window.edAfterSheet=()=>{if(Ed.p&&store.get(edAiOpenKey,false)&&Panel.id!=='ai-drawer')edAiDrawer(true);};
 function edAiRefresh(id){
- if(Panel.id!=='ai-drawer'||Ed.p?.id!==id||store.get(edAssistTabKey,'ai')!=='ai')return;
+ if(Panel.id!=='ai-drawer'||Ed.p?.id!==id)return;
  const panel=$('#panel'),log=panel.querySelector('[data-ai-log]');if(log)log.innerHTML=edAiLog(id);
  const busy=edAiBusy===id;panel.querySelectorAll('[data-ai-prompt],[data-ai-go]').forEach(x=>x.disabled=busy);
  edAiScroll();

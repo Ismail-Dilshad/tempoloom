@@ -218,13 +218,6 @@ function edHandleAt(c,g,W,H,px,py){
 }
 function edWirePreview(){
  const cv=Ed.dom.canvas;
- // the pointer shows what a drag would do
- cv.addEventListener('pointermove',e=>{if(e.buttons||Ed.picking)return;const [W,H]=Ed.size(),r=cv.getBoundingClientRect(),one=Ed.sel&&Ed.clip(Ed.sel);
-  const g=cv.getContext('2d'),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
-  const h=Ed.sels.size===1&&edHandleAt(one,g,W,H,x,y);
-  const track=one&&Ed.trackOf(one),t=Ed.time;
-  const movable=one&&!one.adjustment&&!one.positionLocked&&!track?.locked&&!track?.hidden&&t>=one.start&&t<one.start+one.dur&&Ed.kindOf(one)!=='audio'&&edPreviewHit(one,g,W,H,x,y);
-  cv.style.cursor=h==='scale'?'nwse-resize':h==='rotate'||movable?'grab':'';});
  cv.onpointerdown=e=>{
   if(e.button!==0||Ed.exporting||cv.onpointerup)return;
   if(Ed.picking){const c=Ed.clip(Ed.picking);const [W,H]=Ed.size(),r=cv.getBoundingClientRect(),px=Math.floor((e.clientX-r.left)*W/r.width),py=Math.floor((e.clientY-r.top)*H/r.height);
@@ -253,12 +246,12 @@ function edWirePreview(){
   const x0=Ed.val(target,'x'),y0=Ed.val(target,'y');let moved=false;cv.setPointerCapture(e.pointerId);
   cv.onpointermove=ev=>{if(ev.pointerId!==e.pointerId||target.positionLocked)return;
    const dx=ev.clientX-e.clientX,dy=ev.clientY-e.clientY;
-   if(!moved){if(Math.hypot(dx,dy)<3)return;Ed.select(target.id);Ed.snapshot();moved=true;cv.style.cursor='grabbing';}
+   if(!moved){if(Math.hypot(dx,dy)<3)return;Ed.select(target.id);Ed.snapshot();moved=true;}
    let x=Math.round((x0+dx*sx/W)*1000)/1000,y=Math.round((y0+dy*sy/H)*1000)/1000;
    if(Math.abs(x)<.015)x=0;if(Math.abs(y)<.015)y=0;Ed.setVal(target,'x',x);Ed.setVal(target,'y',y);Ed.draw();};
   cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=ev=>{
    if(ev.pointerId!==e.pointerId)return;
-   cv.onpointermove=cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=null;cv.style.cursor='';
+   cv.onpointermove=cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=null;
    if(moved){Ed.save();Ed.drawProps();Ed.drawTimeline();}
    else if(ev.type==='pointerup'&&Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<3&&Ed.sel!==top.id)Ed.select(top.id);
   };
@@ -267,9 +260,8 @@ function edWirePreview(){
 window.addEventListener('keydown',e=>{
  if(App.route!=='editor'||!Ed.p||!Ed.dom.root?.isConnected||e.isComposing||Ed.exporting||Pop.el)return;
  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable||e.target.closest?.('[role="combobox"], [role="listbox"]')||$('#modal')?.innerHTML)return;
- if((e.key==='Home'||e.key==='End')&&e.target.closest?.('.ed-cats [role="tab"]'))return;
- if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)&&e.target.closest?.('.ed-ptabs [role="tab"]')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)return;
- if(e.key==='Escape'&&e.target.closest?.('.ed-player-menu[open]'))return;
+ if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)&&e.target.closest?.(':is(.ed-cats, .ed-ptabs) [role="tab"]')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)return;
+ if(e.key==='Escape'&&e.target.closest?.('.ed-preview-menu[open]'))return;
  const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;let done=true;
  if(k===' '&&mod&&e.shiftKey)Ed.playRange();
  else if(k===' '&&!mod){

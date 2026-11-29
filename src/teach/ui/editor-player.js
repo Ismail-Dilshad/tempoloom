@@ -1,17 +1,71 @@
 'use strict';
 // Preview, playback controls, and their overlays.
+const ED_METER_SEGMENTS=[
+ {db:-60,colour:'#35c46a'},
+ {db:-32,colour:'#35c46a'},
+ {db:-12,colour:'#f2c037'},
+ {db:-3,colour:'#ef4444'},
+];
+const ED_RATIO_GROUPS=[['original','custom'],['16:9','4:3','2.35:1','2:1','1.85:1'],['9:16','3:4','5.8-inch','1:1','4:5']];
+const edRatioLabel=ratio=>ratio==='original'?'Original':ratio==='custom'?'Custom':ratio;
+function edRatioShape(ratio){
+ const [w,h]=ED_RATIOS[ratio],scale=16/Math.max(w,h);
+ return `<i class="ed-ratio-shape" aria-hidden="true" style="width:${Math.round(w*scale)}px;height:${Math.round(h*scale)}px"></i>`;
+}
+function edOpenRatios(anchor){
+ const pop=Pop.open(anchor,ED_RATIO_GROUPS.map(group=>group.map(ratio=>
+  `<button type="button" class="pop-item" role="menuitemradio" data-preview-ratio="${ratio}" aria-checked="${ratio===Ed.p.ratio}">
+   <span>${edRatioLabel(ratio)}</span>${Object.hasOwn(ED_RATIOS,ratio)?edRatioShape(ratio):''}
+  </button>`).join('')).join('<hr role="separator">'),{label:'Aspect ratio options',className:'ed-ratio-pop'});
+ if(!pop)return;
+ pop.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();Pop.close(true);}});
+ pop.querySelectorAll('[data-preview-ratio]').forEach(button=>button.onclick=()=>{
+  const ratio=button.dataset.previewRatio;
+  Pop.close(true);
+  if(ratio==='custom'){edCustomRatio();return;}
+  Ed.setRatio(ratio,ratio==='original'?Ed.originalCanvasSize():undefined);
+ });
+}
+function edCustomRatio(){
+ const [width,height]=Ed.base();
+ dialog(`<form class="ed-custom-ratio"><div data-dialog-header><h2>Custom aspect ratio</h2></div>
+  <label for="ed-custom-width">Width (px)</label><input id="ed-custom-width" name="width" type="number" min="16" max="4096" step="1" required value="${width}">
+  <label for="ed-custom-height">Height (px)</label><input id="ed-custom-height" name="height" type="number" min="16" max="4096" step="1" required value="${height}">
+  <button type="submit" class="btn small primary">Apply</button>
+ </form>`);
+ const form=document.querySelector('#modal .ed-custom-ratio');
+ form.onsubmit=event=>{event.preventDefault();const size=[form.elements.width.valueAsNumber,form.elements.height.valueAsNumber];if(edCanvasSize(size)){Ed.setRatio('custom',size);closeDialog();}};
+}
 function edPlayerPanel(){
  return `<section class="ed-panel ed-view" aria-label="Player">
-   <header class="ed-ph"><h2>Preview</h2><span class="ed-crumb" data-crumb hidden></span><span class="ed-ratio">${esc(Ed.p.ratio)}</span></header>
-   <div class="ed-stage"><output class="ed-rotation-readout" hidden></output><div class="ed-frame"><canvas class="ed-preview-canvas" aria-label="Preview"></canvas><div class="ed-scopes" ${Ed.scopesOn?'':'hidden'}><canvas data-scope="wave" width="256" height="128" title="Waveform: brightness across the picture"></canvas><canvas data-scope="vector" width="128" height="128" title="Vectorscope: colour and saturation"></canvas><canvas data-scope="hist" width="256" height="128" title="Histogram: red, green, blue levels"></canvas></div><div class="ed-guides" aria-hidden="true"><i class="g-top"></i><i class="g-right"></i><i class="g-bottom"></i></div></div>
-    <div class="ed-export" hidden><span class="spin"></span><b>Recording…</b><span>Keep this tab open.</span><button type="button" class="btn small" data-cancel-export>Cancel</button></div></div>
-   <div class="ed-controls"><span class="ed-time"></span><button type="button" class="ed-play" data-play></button><button type="button" class="iconbtn sm ed-loop" data-loop aria-pressed="false" aria-label="Loop" data-tooltip="Loop (Shift+L)">${I.refresh}</button>
-    <span class="ed-ctl-right"><canvas class="ed-meter" width="72" height="14" role="img" aria-label="Sound level"></canvas><button type="button" class="iconbtn sm" data-preview-audio aria-label="Preview volume" data-tooltip="Preview volume and mute" aria-haspopup="dialog" aria-expanded="false"></button><details class="ed-player-menu"><summary aria-label="Preview options" title="Preview options">${I.sliders}</summary><div class="ed-player-actions dropdown-surface" role="group" aria-label="Preview actions">
-     <button type="button" class="pop-item" data-fit>${I.expand}<span>Fit preview</span></button>
+   <header class="ed-ph"><h2>Player-Timeline 01</h2><span class="ed-crumb" data-crumb hidden></span>
+    <div class="ed-preview-clip-actions" role="group" aria-label="Selected clip actions" hidden>
+     <button type="button" class="ed-preview-control ed-position-lock" data-position-lock aria-label="Lock position" hidden></button>
+     <button type="button" class="ed-preview-control" data-reset-video aria-label="Reset video settings" data-tooltip="Reset video settings" hidden>${I.restore}</button>
+    </div>
+    <details class="ed-preview-menu ed-player-menu"><summary class="ed-preview-control" aria-label="Preview options" title="Preview options">${I.menu}</summary><div class="ed-player-actions dropdown-surface" role="group" aria-label="Preview actions">
+     <button type="button" class="pop-item" data-fit>${I.safe}<span>Fit preview</span></button>
      <button type="button" class="pop-item" data-scopes aria-pressed="${!!Ed.scopesOn}">${I.chart}<span>Scopes</span></button>
      <button type="button" class="pop-item" data-frame>${I.image}<span>Save frame</span></button>
      <button type="button" class="pop-item" data-guides aria-pressed="${Ed.guides}">${I.safe}<span>Safe areas</span></button>
-    </div></details><button type="button" class="iconbtn sm" data-full aria-label="Full screen" data-tooltip="Full screen">${I.expand}</button></span></div>
+    </div></details></header>
+   <div class="ed-stage"><output class="ed-rotation-readout" hidden></output><div class="ed-frame"><canvas class="ed-preview-canvas" aria-label="Preview"></canvas><div class="ed-scopes" ${Ed.scopesOn?'':'hidden'}><canvas data-scope="wave" width="256" height="128" title="Waveform: brightness across the picture"></canvas><canvas data-scope="vector" width="128" height="128" title="Vectorscope: colour and saturation"></canvas><canvas data-scope="hist" width="256" height="128" title="Histogram: red, green, blue levels"></canvas></div><div class="ed-guides" aria-hidden="true"><i class="g-top"></i><i class="g-right"></i><i class="g-bottom"></i></div></div>
+    <div class="ed-export" hidden><span class="spin"></span><b>Recording…</b><span>Keep this tab open.</span><button type="button" class="btn small" data-cancel-export>Cancel</button></div></div>
+   <div class="ed-controls">
+    <div class="ed-preview-info">
+     <span class="ed-time" dir="ltr"><b></b><span class="ed-time-divider">/</span><span></span></span>
+     <canvas class="ed-meter" width="40" height="32" role="img" aria-label="Sound level"></canvas>
+     <span class="ed-rate" hidden></span>
+    </div>
+    <button type="button" class="ed-play ed-preview-control" data-play></button>
+    <div class="ed-ctl-right">
+     <button type="button" class="ed-preview-control" data-preview-audio aria-label="Preview volume" data-tooltip="Preview volume and mute" aria-haspopup="dialog" aria-expanded="false"></button>
+     <button type="button" class="ed-preview-control" data-loop aria-pressed="false" aria-label="Loop" data-tooltip="Loop (Shift+L)">${I.refresh}</button>
+     <button type="button" class="ed-preview-control" data-preview-fit aria-label="Fit preview" data-tooltip="Fit preview">${I.safe}</button>
+     <button type="button" class="ed-preview-control ed-player-ratio" data-ratio-menu aria-label="Aspect ratio" aria-haspopup="menu" aria-expanded="false"><span>Ratio</span></button>
+     <button type="button" class="ed-preview-control" data-full aria-label="Full screen" data-tooltip="Full screen">${I.expand}</button>
+    </div>
+   </div>
   </section>`;
 }
 
@@ -19,7 +73,10 @@ function edBindPlayer(panel){
  const q=selector=>panel.querySelector(selector);
  q('[data-cancel-export]').onclick=()=>Ed.cancelExport();
  q('[data-play]').onclick=()=>Ed.play();q('[data-loop]').onclick=()=>Ed.toggleLoop();
+ q('[data-position-lock]').onclick=()=>Ed.togglePositionLock(Ed.sel&&Ed.clip(Ed.sel));
+ q('[data-reset-video]').onclick=()=>{const clip=Ed.sel&&Ed.clip(Ed.sel);if(clip)Ed.resetVideoSettings(clip);};
  const playerMenu=q('.ed-player-menu');
+ const ratio=q('[data-ratio-menu]');
  const audio=q('[data-preview-audio]');
  const updateAudio=()=>{audio.innerHTML=Ed.previewLevel()?I.sound:I.mute;};
  updateAudio();
@@ -29,11 +86,14 @@ function edBindPlayer(panel){
    setVolume:value=>{Ed.previewVolume=value;Ed.updatePreviewAudio();updateAudio();},
    toggleMute:()=>{Ed.previewMuted=!Ed.previewMuted;Ed.updatePreviewAudio();updateAudio();},target:'preview'});
  };
+ const closeMenu=menu=>{menu.open=false;menu.querySelector('summary').focus();};
  playerMenu.ontoggle=()=>{if(playerMenu.open&&Pop.anchor===audio)Pop.close();};
- const closeOptions=()=>{playerMenu.open=false;playerMenu.querySelector('summary').focus();};
- playerMenu.onkeydown=e=>{if(e.key==='Escape'&&playerMenu.open){e.stopPropagation();closeOptions();}};
- q('[data-fit]').onclick=()=>{Ed.fit();closeOptions();};
- q('[data-frame]').onclick=()=>{closeOptions();Ed.saveFrame();};
+ playerMenu.onkeydown=e=>{if(e.key==='Escape'&&playerMenu.open){e.stopPropagation();closeMenu(playerMenu);}};
+ panel.addEventListener('click',event=>{if(!playerMenu.contains(event.target))playerMenu.open=false;});
+ q('[data-fit]').onclick=()=>{Ed.fit();closeMenu(playerMenu);};
+ q('[data-preview-fit]').onclick=()=>Ed.fit();
+ q('[data-frame]').onclick=()=>{closeMenu(playerMenu);Ed.saveFrame();};
+ ratio.onclick=()=>edOpenRatios(ratio);
  q('[data-scopes]').onclick=e=>{Ed.scopesOn=!Ed.scopesOn;e.currentTarget.setAttribute('aria-pressed',String(Ed.scopesOn));q('.ed-scopes').hidden=!Ed.scopesOn;Ed.draw();};
  q('[data-guides]').onclick=e=>{Ed.guides=!Ed.guides;e.currentTarget.setAttribute('aria-pressed',String(Ed.guides));Ed.dom.frame.classList.toggle('guides',Ed.guides);};
  Ed.dom.frame.classList.toggle('guides',Ed.guides);
@@ -51,7 +111,7 @@ function edAudioPopover(anchor,{label,max,volume,muted,setVolume,toggleMute,targ
  const slider=pop.querySelector('input'),output=pop.querySelector('output'),button=pop.querySelector('[data-audio-mute]');
  const showVolume=()=>{output.textContent=`${slider.value}%`;slider.setAttribute('aria-valuetext',output.textContent);};
  const refresh=()=>{
-  slider.value=Math.round(volume()*100);showVolume();
+  slider.value=Math.round(volume()*100);Controls.syncValue(slider);showVolume();
   const off=muted();button.innerHTML=`${off?I.mute:I.sound}<span>${off?'Unmute':'Mute'} ${target}</span>`;
  };
  refresh();
@@ -63,14 +123,63 @@ function edAudioPopover(anchor,{label,max,volume,muted,setVolume,toggleMute,targ
 }
 
 Object.assign(Ed,{
- drawTime(){const t=this.dom.time;if(t)t.innerHTML=`<b>${edTimecode(this.time,this.fps())}</b> / ${edTimecode(this.end(),this.fps())}${this.playing&&this.rate!==1?` <span class="ed-rate">${this.rate<0?'◀ ':''}${Math.abs(this.rate)}×</span>`:''}`;const p=this.dom.play,label=this.playing?'Pause':'Play';if(p&&p.getAttribute('aria-label')!==label){p.innerHTML=this.playing?I.pause:I.play;p.setAttribute('aria-label',label);}this.dom.loop?.setAttribute('aria-pressed',String(!!this.loop));},
- /** The level meter: left and right, -60 to 0 dBFS, green, yellow from -12, red from -3, with a peak line. */
+ drawPreviewSelection(clip,kind,video){
+  const root=this.dom.root;
+  if(!root)return;
+  const name=root.querySelector('[data-selected-video]');
+  const actions=root.querySelector('.ed-preview-clip-actions');
+  const reset=root.querySelector('[data-reset-video]');
+  const lock=root.querySelector('[data-position-lock]');
+  const locked=!!(clip&&this.trackOf(clip)?.locked),positionLocked=!!clip?.positionLocked;
+  if(name){
+   const label=video?.name||'';
+   if(name.textContent!==label){name.textContent=label;name.title=label;}
+   name.hidden=!label;
+  }
+  if(reset){
+   reset.hidden=!video;
+   reset.disabled=!!(locked||positionLocked||this.exporting||(clip&&this.toolJobs[clip.id]));
+  }
+  if(lock){
+   const label=positionLocked?'Unlock position':'Lock position';
+   lock.hidden=!clip||kind==='audio'||!!clip.adjustment;
+   lock.disabled=locked||!!this.exporting;
+   if(lock.getAttribute('aria-label')!==label||!lock.firstElementChild){
+    lock.setAttribute('aria-label',label);lock.dataset.tooltip=label;
+    lock.setAttribute('aria-pressed',String(positionLocked));lock.innerHTML=positionLocked?I.lock:I.unlock;
+   }
+  }
+  if(actions)actions.hidden=reset?.hidden!==false&&lock?.hidden!==false;
+ },
+ drawTime(){
+  const {time:t,rate,play:p,loop}=this.dom;
+  if(t){
+   const fps=this.fps(),current=edTimecode(this.time,fps),duration=edTimecode(this.end(),fps);
+   if(t.firstElementChild.textContent!==current)t.firstElementChild.textContent=current;
+   if(t.lastElementChild.textContent!==duration)t.lastElementChild.textContent=duration;
+  }
+  if(rate){
+   const speed=this.playing&&this.rate!==1?`${this.rate<0?'◀ ':''}${Math.abs(this.rate)}×`:'';
+   if(rate.textContent!==speed)rate.textContent=speed;
+   rate.hidden=!speed;
+  }
+  const label=this.playing?'Pause':'Play';
+  if(p&&p.getAttribute('aria-label')!==label){p.innerHTML=this.playing?I.pause:I.play;p.setAttribute('aria-label',label);}
+  loop?.setAttribute('aria-pressed',String(!!this.loop));
+ },
+ /** Left and right levels from -60 to 0 dBFS, with a peak line. */
  drawMeter(){const cv=this.dom.meter;if(!cv)return;const g=cv.getContext('2d'),W=cv.width,H=cv.height,live=this.playing&&this.meters;g.clearRect(0,0,W,H);
   const lv=[0,1].map(i=>{if(!live)return 0;const a=this.meters[i],d=this._mbuf||(this._mbuf=new Float32Array(a.fftSize));a.getFloatTimeDomainData(d);let p=0;for(let j=0;j<d.length;j++){const x=Math.abs(d[j]);if(x>p)p=x;}return p;});
-  const pk=this._mpk||(this._mpk=[0,0]),gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#35c46a');gr.addColorStop(.8,'#35c46a');gr.addColorStop(.8,'#f2c037');gr.addColorStop(.95,'#f2c037');gr.addColorStop(.95,'#ef4444');gr.addColorStop(1,'#ef4444');
-  lv.forEach((p,i)=>{const db=p>0?20*Math.log10(p):-90,x=edClamp((db+60)/60,0,1)*W,y=i*H/2+1,h=H/2-2;
-   g.fillStyle='rgba(128,128,128,.22)';g.fillRect(0,y,W,h);g.fillStyle=gr;g.fillRect(0,y,x,h);
-   pk[i]=live?Math.max(x,pk[i]-W*.006):0;if(pk[i]>1){g.fillStyle=pk[i]>=W*.95?'#ef4444':'rgba(255,255,255,.85)';g.fillRect(Math.min(W-2,pk[i]-1),y,2,h);}});
+  const pk=this._mpk||(this._mpk=[0,0]),channel=W/2,step=H/ED_METER_SEGMENTS.length;
+  lv.forEach((p,i)=>{
+   const db=p>0?20*Math.log10(p):-90,level=edClamp((db+60)/60,0,1);
+   pk[i]=live?Math.max(level,pk[i]-.006):0;
+   const peak=pk[i]>0?ED_METER_SEGMENTS.findLastIndex(segment=>segment.db<=pk[i]*60-60):-1;
+   ED_METER_SEGMENTS.forEach((segment,index)=>{
+    g.fillStyle=level>0&&db>=segment.db?segment.colour:index===peak?'#777777':'#3d3d3d';
+    g.fillRect(i*channel+1,H-(index+1)*step+1,channel-2,step-2);
+   });
+  });
   const top=Math.max(...lv);cv.title=live&&top>0?`Peak ${(20*Math.log10(top)).toFixed(1)} dBFS`:'Sound level';},
  /** Scopes of the frame in the player: luma waveform, vectorscope (Cb/Cr) and RGB histogram. */
  drawScopes(){const box=this.dom.root?.querySelector('.ed-scopes');if(!box||box.hidden||!this.dom.canvas)return;
@@ -94,5 +203,21 @@ Object.assign(Ed,{
   for(const button of [this.dom.play,this.dom.loop])if(button)button.disabled=busy;
   const b=o.querySelector('b');if(b&&msg)b.textContent=msg;
  },
- fit(){const st=this.dom.stage,wrap=this.dom.frame;if(!st||!wrap)return;const [W,H]=this.base(),r=st.getBoundingClientRect(),s=Math.min((r.width-16)/W,(r.height-16)/H);wrap.style.width=Math.max(10,W*s)+'px';wrap.style.height=Math.max(10,H*s)+'px';},
+ originalCanvasSize(){
+  const source=edAll([...this.p.clips].sort((a,b)=>a.start-b.start)).map(clip=>this.mediaOf(clip)).find(media=>media?.w>0&&media.h>0);
+  if(!source)return ED_RATIOS['16:9'];
+  const scale=Math.min(1,4096/Math.max(source.w,source.h));
+  return [source.w,source.h].map(value=>Math.max(16,Math.round(value*scale)));
+ },
+ setRatio(ratio,size){
+  const custom=ratio==='original'||ratio==='custom';
+  if(custom?!edCanvasSize(size):!Object.hasOwn(ED_RATIOS,ratio))return;
+  if(this.p.ratio===ratio&&(!custom||size.every((value,i)=>value===this.p.canvasSize?.[i])))return;
+  this.snapshot();this.p.ratio=ratio;
+  if(custom)this.p.canvasSize=size;else delete this.p.canvasSize;
+  this.save();this.drawProps();this.fit();this.draw();
+ },
+ fit(){const st=this.dom.stage,wrap=this.dom.frame;if(!st||!wrap)return;const [W,H]=this.base(),r=st.getBoundingClientRect(),s=Math.min((r.width-12)/W,(r.height-12)/H);wrap.style.width=Math.max(10,W*s)+'px';wrap.style.height=Math.max(10,H*s)+'px';
+  const ratio=this.dom.root?.querySelector('[data-ratio-menu]');if(ratio)ratio.dataset.tooltip=`Aspect ratio (${edRatioLabel(this.p.ratio)})`;
+ },
 });

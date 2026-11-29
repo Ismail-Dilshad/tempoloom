@@ -1,11 +1,11 @@
 'use strict';
 // Editor, the properties panel: every tab of the selected clip (basic, adjust, colour, effects, mask, animation, audio, speed, text), a transition, or the project.
-function edDetailsPanel(){return '<section class="ed-panel ed-props" aria-label="Details and clip properties"></section>';}
+function edDetailsPanel(){return '<section class="ed-panel ed-props ed-compact-controls" aria-label="Details and clip properties"></section>';}
 
 const ED_PROP_ICONS={
  basic:'crop',adjust:'sliders',colour:'palette',effects:'spark',mask:'shapes',anim:'live',audio:'sound',speed:'trend',
  caption:'captions',text:'text',title:'text',sticker:'shapes',
- Transform:'crop','Opacity and blend':'trans',Crop:'crop','Smart tools':'wand','Motion tracking':'flag',Fade:'wave',
+ Transform:'crop',Blend:'trans',Stabilise:'wand','Remove background':'image',Crop:'crop','Smart tools':'wand','Motion tracking':'flag',Fade:'wave',
  Filter:'filter',Adjust:'sliders','Green screen':'key',Effects:'spark',Look:'eye',Frame:'safe',
  'Colour wheels':'palette',Curves:'live','HSL: one colour':'sliders','Look (LUT)':'image',Shape:'shapes',Mask:'shapes',
  Caption:'captions',Text:'text',Style:'brush','Text effects':'spark','Outline and shadow':'box',Title:'text',Emoji:'heart',
@@ -15,7 +15,7 @@ const ED_PROP_ICONS={
  'Caption settings':'captions','Type and alignment':'brush',
 };
 const edPropsIcon=key=>`<span class="ed-prop-icon" aria-hidden="true">${I[ED_PROP_ICONS[key]]||I.gear}</span>`;
-const edPropsHead=(label,action='')=>`<header class="ed-ph ed-props-head"><h2>Details</h2><span class="ed-props-context" dir="auto" data-tooltip="${esc(label)}">${esc(label)}</span>${action}</header>`;
+const edPropsHead=(label,actions='')=>`<header class="ed-ph ed-props-head"><h2 dir="auto" title="${esc(label)}">${esc(label)}</h2>${actions}</header>`;
 const ED_VIDEO_OPTIONAL_SETTINGS={
  flipH:false,flipV:false,blend:'normal',animIn:'none',animOut:'none',animDur:.5,muted:false,gainDb:0,frameBlend:false,
  crop:undefined,adj:undefined,grade:undefined,key:undefined,mask:undefined,fx:undefined,afx:undefined,duck:undefined,
@@ -41,10 +41,15 @@ Object.assign(Ed,{
   if(this.picking===c.id){this.picking=null;this.dom.frame?.classList.remove('picking');}
   this.after(true);toast('Video settings reset');
  },
- drawProps(){
+ drawProps(projectView){
   const el=this.dom.props;if(!el)return;const [W,H]=this.base(),n=this.sels.size;
+  const c=this.sel&&this.clip(this.sel),m=c&&this.mediaOf(c);
+  const kind=!c?'':c.title?'title':c.nest?'nest':c.adjustment?'adjustment':c.text!==undefined?'text':c.sticker?'sticker':this.kindOf(c)==='audio'?'audio':m?.type||'video';
+  const video=kind==='video'&&m?.type==='video'?m:null;
+  const transition=this.junction&&this.clip(this.junction);
+  if(transition||n>1)this.drawPreviewSelection();else this.drawPreviewSelection(c,kind,video);
   // A transition between two clips.
-  if(this.junction&&this.clip(this.junction)){const c=this.clip(this.junction),tr=c.trans;
+  if(transition){const c=transition,tr=c.trans;
    el.innerHTML=`${edPropsHead('Transition',tr?`<button type="button" class="iconbtn sm" data-remove aria-label="Remove transition" data-tooltip="Remove transition">${I.trash}</button>`:'')}
     <div class="ed-pbody"><section class="ed-sec"><header><h3>${edPropsIcon('Transition')}<span>Transition</span></h3></header><div class="ed-filters trans">${[['none','None'],...(this.kindOf(c)==='audio'?ED_ATRANS:ED_TRANS)].map(([id,l])=>`<button type="button" class="ed-filter" data-tr="${id}" aria-pressed="${(tr?.type||'none')===id}"><span class="ed-trans-swatch t-${id}"></span><span>${l}</span></button>`).join('')}</div></section>
     ${tr?`<section class="ed-sec"><div class="ed-row"><label for="ed-trd">Length</label><div class="ed-ctl"><input type="range" id="ed-trd" min=".2" max="2" step=".1" value="${tr.dur}"><span class="ed-num"><b data-trd>${tr.dur.toFixed(1)}</b><i>s</i></span></div></div>
@@ -53,7 +58,6 @@ Object.assign(Ed,{
    const d=$('#ed-trd',el);if(d){d.onpointerdown=d.onfocus=()=>{if(!d._s){this.snapshot();d._s=true;}};d.oninput=()=>{c.trans.dur=Number(d.value);$('[data-trd]',el).textContent=c.trans.dur.toFixed(1);this.draw();};d.onchange=()=>{d._s=false;this.save();};}
    const all=$('[data-tr-all]',el);if(all)all.onclick=()=>{const count=this.transAll(tr.type,tr.dur,this.kindOf(c));edTransitionFeedback(tr.type,count);if(count)this.selectJoin(c.id);};
    const rm=$('[data-remove]',el);if(rm)rm.onclick=()=>{this.setTrans(c,'none');this.selectJoin(c.id);};return;}
-  const c=this.sel&&this.clip(this.sel),m=c&&this.mediaOf(c);
   if(n>1){el.innerHTML=`${edPropsHead(`${n} clips selected`)}
    <div class="ed-pbody"><section class="ed-sec"><header><h3>${I.layers}<span>Selection</span></h3></header><div class="ed-tools-row"><button type="button" class="ed-tool" data-act="copy">${I.copy} Copy</button><button type="button" class="ed-tool" data-act="dup">${I.layers} Duplicate</button><button type="button" class="ed-tool danger-text" data-act="del">${I.trash} Delete</button></div></section></div>`;
    el.querySelector('[data-act=del]').onclick=()=>this.remove();el.querySelector('[data-act=dup]').onclick=()=>this.duplicate();el.querySelector('[data-act=copy]').onclick=()=>this.copy();return;}
@@ -64,30 +68,54 @@ Object.assign(Ed,{
    return `<div class="ed-row"><label for="ed-${key}">${label}</label><div class="ed-ctl">${slider?`<input type="range" data-k="${key}" data-u="${unit}" min="${min}" max="${max}" step="${step}" value="${show(val)}" aria-label="${label}">`:''}
     <span class="ed-num"><input type="number" id="ed-${key}" data-k="${key}" data-u="${unit}" min="${min}" max="${max}" step="${step}" value="${show(val)}">${suffix?`<i>${suffix}</i>`:''}</span>${kfBtn(key,label)}</div></div>`;};
   const sec=(title,body,reset)=>`<section class="ed-sec"><header><h3>${edPropsIcon(title)}<span>${title}</span></h3>${reset?`<button type="button" class="iconbtn sm" data-reset="${reset}" aria-label="Reset ${title}" data-tooltip="Reset ${title}">${I.refresh}</button>`:''}</header>${body}</section>`;
-  const edFold=(label,body,busy=false)=>`<details class="ed-fold" data-fold="${label}" ${busy||this.foldState?.[label]?'open':''}><summary>${edPropsIcon(label)}<span>${label}</span>${I.chevron}</summary>${body}</details>`;
+  const edFold=(label,body,{open=false,busy=false}={})=>`<details class="ed-fold" data-fold="${label}" ${busy||(this.foldState?.[label]??open)?'open':''}><summary>${edPropsIcon(label)}<span>${label}</span>${I.chevron}</summary>${body}</details>`;
   const pair=(...rows)=>`<div class="ed-prop-pair">${rows.join('')}</div>`;
   const alignments=[['left','Left',I.alignStart],['center','Center',I.alignCenter],['right','Right',I.alignEnd],['top','Top',I.alignStart],['middle','Middle',I.alignCenter],['bottom','Bottom',I.alignEnd]];
   const visualClipAlignment=media=>media?`<div class="ed-row"><label>Align</label><div class="ed-ctl ed-seg ed-prop-icons" role="group" aria-label="Align to canvas">${alignments.map(([key,label,icon],i)=>`<button type="button" data-frame-align="${key}" ${i>=3?'class="ed-align-vertical"':''} aria-label="Align ${label.toLowerCase()}" data-tooltip="Align ${label.toLowerCase()}">${icon}</button>`).join('')}</div></div>`:'';
   const seg=(attr,list,val)=>`<div class="ed-seg">${list.map(([v,l])=>`<button type="button" data-${attr}="${v}" aria-pressed="${val===v}">${l}</button>`).join('')}</div>`;
-  const kind=!c?'':c.title?'title':c.nest?'nest':c.adjustment?'adjustment':c.text!==undefined?'text':c.sticker?'sticker':this.kindOf(c)==='audio'?'audio':m?.type||'video';
-  const tabs=!c?[['details','Details']]:kind==='title'?[['title','Title'],['anim','Animation'],['basic','Basic']]:(c?.words||c?.cap)?[['caption','Caption'],['text','Style'],['anim','Animation'],['basic','Basic']]:kind==='text'?[['text','Text'],['anim','Animation'],['basic','Basic']]:kind==='sticker'?[['sticker','Sticker'],['anim','Animation'],['basic','Basic']]:kind==='audio'?[['audio','Audio'],['speed','Speed']]:kind==='adjustment'?[['adjust','Adjust'],['colour','Colour'],['effects','Effects'],['mask','Mask'],['basic','Basic']]:kind==='nest'?[...(c.nest.multi?[]:[['scenes','Scenes']]),['basic','Basic'],['adjust','Adjust'],['colour','Colour'],['effects','Effects'],['mask','Mask']]:kind==='image'?[['basic','Basic'],['adjust','Adjust'],['colour','Colour'],['effects','Effects'],['mask','Mask'],['anim','Animation']]:[['basic','Basic'],['adjust','Adjust'],['colour','Colour'],['effects','Effects'],['mask','Mask'],['anim','Animation'],['audio','Audio'],['speed','Speed']];
+  const tabs=!c?[['details','Details']]:kind==='title'?[['title','Title'],['anim','Animation'],['basic','Basic']]:(c?.words||c?.cap)?[['caption','Caption'],['text','Style'],['anim','Animation'],['basic','Basic']]:kind==='text'?[['text','Text'],['anim','Animation'],['basic','Basic']]:kind==='sticker'?[['sticker','Sticker'],['anim','Animation'],['basic','Basic']]:kind==='audio'?[['audio','Audio'],['speed','Speed']]:kind==='adjustment'?[['adjust','Adjust'],['colour','Colour'],['effects','Effects'],['mask','Mask'],['basic','Basic']]:kind==='nest'?[...(c.nest.multi?[]:[['scenes','Scenes']]),['basic','Basic'],['adjust','Adjust'],['colour','Colour'],['effects','Effects'],['mask','Mask']]:kind==='image'?[['basic','Basic'],['adjust','Adjust'],['colour','Colour'],['effects','Effects'],['mask','Mask'],['anim','Animation']]:[['basic','Basic'],['audio','Audio'],['speed','Speed'],['anim','Animation'],['adjust','Adjust'],['colour','Colour'],['effects','Effects'],['mask','Mask']];
+  if(video)tabs.push(['cutout','Remove background']);
   // A different kind of clip opens on its own first tab (a title on Title, a composition on Scenes).
   if(c&&this.propsKind!==kind)this.ptab=tabs[0][0];this.propsKind=c?kind:'';
   if(!tabs.some(([id])=>id===this.ptab))this.ptab=tabs[0][0];
   const t=this.ptab,locked=c&&this.trackOf(c)?.locked;let body='';
+  const job=c&&this.toolJobs[c.id];
+  const toolStatus=job?`<div class="ed-note"><span class="spin"></span> ${esc(job.label)}.${job.progress!=null?` ${Math.round(job.progress*100)}%`:''}${job.note?`<br><small>${esc(job.note)}</small>`:''}</div>`:'';
+  const videoSections=[['basic','Basic'],['cutout','Remove background'],['mask','Mask']];
+  const adjustSections=[['adjust','Basic'],['colour','Colour']];
+  const primaryTab=video?(videoSections.some(([id])=>id===t)?'basic':t==='colour'?'adjust':t):t;
+  const subtabs=video&&(primaryTab==='basic'?videoSections:primaryTab==='adjust'?adjustSections:null);
+  const previous=el.querySelector('.ed-pbody');
+  const ratioFocused=previous?.contains(document.activeElement)&&document.activeElement.id==='ed-project-ratio';
+  const settingsKey=`project-settings:${this.p.id}`;
+  const editingProject=!c&&(projectView??previous?.dataset.propsView)===settingsKey;
   const fades=()=>sec('Fade',`${row('fadeIn','Fade in',c.fadeIn||0,{min:0,max:Math.min(5,+(c.dur/2).toFixed(1)),step:.1,suffix:'s'})}${row('fadeOut','Fade out',c.fadeOut||0,{min:0,max:Math.min(5,+(c.dur/2).toFixed(1)),step:.1,suffix:'s'})}`);
-  if(!c){
-   const stat=(label,value,icon)=>`<div><dt>${edPropsIcon(icon)}${label}</dt><dd>${value}</dd></div>`;
+  if(!c&&!editingProject){
+   const group=rows=>`<dl class="ed-project-stats">${rows.map(([label,value])=>`<div><dt>${label}</dt><dd dir="auto">${esc(String(value))}</dd></div>`).join('')}</dl>`;
+   const proxy=this.media.some(media=>media.proxy)&&this.p.useProxy!==false;
+   body=group([['Name',this.p.name],['Media library',this.media.length],['Clips',this.p.clips.length],['Tracks',this.p.tracks.length],['Proxy playback',proxy?'On':'Off']])+
+    group([['Aspect ratio',edRatioLabel(this.p.ratio)],['Resolution',`${W} × ${H}`],['Frame rate',`${this.fps()} fps`],['Duration',edTimecode(this.end(),this.fps())]]);
+  }
+  else if(!c){
    const hasProxy=this.media.some(media=>media.proxy);
    const canMakeProxy=this.p.clips.some(clip=>{const media=this.mediaOf(clip);return media?.type==='video'&&!media.proxy&&Math.max(media.w||0,media.h||0)>1280;});
-   body=`<dl class="ed-project-stats">${stat('Resolution',W+' × '+H,'Canvas')}${stat('Duration',edTimecode(this.end(),this.fps()),'Timing')}${stat('Clips',this.p.clips.length,'Video')}${stat('Tracks',this.p.tracks.length,'Tracks')}</dl>`+
-    pair(sec('Canvas',`<div class="ed-row"><label>Aspect ratio</label><div class="ed-ctl">${seg('ratio',Object.keys(ED_RATIOS).map(r=>[r,r]),this.p.ratio)}</div></div>
-     <div class="ed-row"><label for="ed-fps">Frame rate</label><div class="ed-ctl"><select id="ed-fps">${[24,25,30,60].map(fps=>`<option value="${fps}" ${fps===this.fps()?'selected':''}>${fps} fps</option>`).join('')}</select></div></div>`),
-    sec('Background',`${seg('bgmode',[['color','Colour'],['gradient','Gradient'],['image','Picture'],['blur','Blur']],this.p.bgMode)}
-     ${this.p.bgMode==='color'||this.p.bgMode==='gradient'?`<div class="ed-row"><label for="ed-bg">Colour</label><div class="ed-ctl"><input type="color" id="ed-bg" data-bg value="${esc(this.p.bg||'#000000')}" aria-label="Background colour">${this.p.bgMode==='gradient'?`<input type="color" data-bg2 value="${esc(this.p.bg2||'#3a1c71')}" aria-label="Second background colour">`:''}</div></div>`:''}
-     ${this.p.bgMode==='image'?`<div class="ed-row"><label for="ed-bgimg">Picture</label><div class="ed-ctl"><select id="ed-bgimg" data-bgimg aria-label="Background picture"><option value="">Choose from Media</option>${this.media.filter(media=>media.type==='image').map(media=>`<option value="${esc(media.id)}" ${this.p.bgImage===media.id?'selected':''}>${esc(media.name)}</option>`).join('')}</select></div></div>`:''}`))+
-    ((hasProxy||canMakeProxy)?sec('Playback',`<div class="ed-tools-row">${hasProxy?`<label class="ed-xopt"><input type="checkbox" data-useproxy ${this.p.useProxy===false?'':'checked'}> Play with proxies</label>`:''}${canMakeProxy?`<button type="button" class="ed-tool" data-proxies>${I.film} Make proxies</button>`:''}</div>`):'')+
-    (this.p.markers.length?sec('Markers',`<div class="ed-mlist">${this.p.markers.map((marker,i)=>`<button type="button" class="ed-mrow" data-mgo="${i}"><i class="ed-swatch" style="background:${marker.color?edLabel(marker.color):'var(--warn)'}"></i><span>${edFmt(edMt(marker))}</span><b dir="auto">${esc(marker.name||'Marker')}</b>${marker.note?`<small dir="auto">${esc(marker.note)}</small>`:''}</button>`).join('')}</div><button type="button" class="ed-tool" data-clear-markers>${I.trash} Clear markers</button>`):'');
+   const field=(id,label,controls)=>`<div class="ed-project-field">${id?`<label for="${id}">${label}</label>`:`<span>${label}</span>`}<div class="ed-project-controls">${controls}</div></div>`;
+   const mode=this.p.bgMode||'color';
+   const modes=[['color','Colour'],['gradient','Gradient'],['image','Picture'],['blur','Blur']];
+   const ratioLabel=esc(edRatioLabel(this.p.ratio));
+   const colour=`<input type="color" id="ed-bg" data-bg value="${esc(this.p.bg||'#000000')}" aria-label="${mode==='gradient'?'Start colour':'Background colour'}">`;
+   body=sec('Canvas',
+    field('ed-project-ratio','Aspect ratio',`<button type="button" id="ed-project-ratio" class="select-trigger" aria-haspopup="menu" aria-label="Aspect ratio: ${ratioLabel}"><span>${ratioLabel}</span>${I.chevron}</button>`)+
+    field('ed-fps','Frame rate',`<select id="ed-fps">${[24,25,30,60].map(fps=>`<option value="${fps}" ${fps===this.fps()?'selected':''}>${fps} fps</option>`).join('')}</select>`))+
+    sec('Background',
+     field('ed-bgmode','Fill type',`<select id="ed-bgmode">${modes.map(([id,label])=>`<option value="${id}" ${mode===id?'selected':''}>${label}</option>`).join('')}</select>`)+
+     (mode==='color'?field('ed-bg','Colour',colour):'')+
+     (mode==='gradient'?field('','Colours',colour+`<input type="color" data-bg2 value="${esc(this.p.bg2||'#3a1c71')}" aria-label="End colour">`):'')+
+     (mode==='image'?field('ed-bgimg','Background picture',`<select id="ed-bgimg" data-bgimg><option value="">Choose from Media</option>${this.media.filter(media=>media.type==='image').map(media=>`<option value="${esc(media.id)}" ${this.p.bgImage===media.id?'selected':''}>${esc(media.name)}</option>`).join('')}</select>`):''))+
+    ((hasProxy||canMakeProxy)?sec('Playback',field(hasProxy?'ed-project-proxy':'',hasProxy?'Play with proxies':'Proxies',
+     (hasProxy?`<input type="checkbox" id="ed-project-proxy" role="switch" data-useproxy ${this.p.useProxy===false?'':'checked'}>`:'')+
+     (canMakeProxy?edLibraryButton('Make proxies','data-proxies',{icon:I.film}):''))):'')+
+    (this.p.markers.length?sec('Markers',`<div class="ed-mlist">${this.p.markers.map((marker,i)=>`<button type="button" class="ed-mrow" data-mgo="${i}"><i class="ed-swatch" style="background:${marker.color?edLabel(marker.color):'var(--warn)'}"></i><span>${edFmt(edMt(marker))}</span><b dir="auto">${esc(marker.name||'Marker')}</b>${marker.note?`<small dir="auto">${esc(marker.note)}</small>`:''}</button>`).join('')}</div>${edLibraryButton('Clear markers','data-clear-markers',{icon:I.trash})}`):'');
   }
   else if(t==='caption'||t==='text'){
    const caption=t==='caption'?sec('Caption settings',`<div class="ed-seg wrap">${ED_CAPS.map(([v,l])=>`<button type="button" data-caplook="${v}" aria-pressed="${(c.capLook||'clean')===v}">${l}</button>`).join('')}</div>
@@ -108,7 +136,7 @@ Object.assign(Ed,{
    const outline=sec('Outline and shadow',`${row('stroke','Outline',c.stroke||0,{min:0,max:12})}<div class="ed-row"><label>Outline colour</label><div class="ed-ctl"><input type="color" data-k="strokeColor" value="${esc(c.strokeColor||'#000000')}" aria-label="Outline colour"></div></div>
      <div class="ed-row"><label>Shadow</label><div class="ed-ctl"><input type="checkbox" role="switch" data-k="shadow" ${c.shadow?'checked':''} aria-label="Shadow"></div></div>
      <div class="ed-row"><label>Background</label><div class="ed-ctl"><input type="checkbox" role="switch" data-k="box" ${c.box?'checked':''} aria-label="Background box">${c.box?`<input type="color" data-k="boxColor" value="${esc(c.boxColor||'#000000')}" aria-label="Box colour">`:''}</div></div>`);
-   body=t==='caption'?content+caption:((c.words||c.cap)?'':content)+style+outline+effects;
+   body=t==='caption'?content+caption:((c.words||c.cap)?'':content)+style+edFold('Outline and shadow',outline)+(effects?edFold('Text effects',effects):'');
   }
   else if(t==='sticker'){
    const shape=c.sticker.shape??c.sticker.id;
@@ -121,17 +149,20 @@ Object.assign(Ed,{
     row('depth3d','Depth',cur('depth3d'),{min:10,max:100,unit:'pct',suffix:'%'}));
   }
   else if(t==='anim'){const AN=c.text!==undefined?ED_ANIMS:ED_CLIP_ANIMS;body=pair(sec('In',seg('animIn',AN,c.animIn||'none')),sec('Out',seg('animOut',AN.filter(a=>a[0]!=='type'&&a[0]!=='words'),c.animOut||'none')))+sec('Timing',row('animDur','Duration',c.animDur||.5,{min:.1,max:2,step:.1,suffix:'s'}));}
+  else if(t==='cutout'){
+   body=sec('Remove background',toolStatus||`<button type="button" class="ed-tool" data-tool="cutout">${I.image} Remove background</button>`);
+  }
   else if(t==='basic'){const cr=c.crop||{},media=kind!=='text'&&kind!=='sticker';
-   body=sec('Transform',`${row('scale','Scale',cur('scale'),{min:1,max:500,unit:'pct',suffix:'%'})}
+   body=edFold('Transform',sec('Transform',`${row('scale','Scale',cur('scale'),{min:1,max:500,unit:'pct',suffix:'%'})}
      <div class="ed-row"><label>Position</label><div class="ed-ctl two"><span class="ed-num"><b>X</b><input type="number" data-k="x" data-u="pxx" step="1" value="${Math.round(cur('x')*W)}" aria-label="Position X"></span><span class="ed-num"><b>Y</b><input type="number" data-k="y" data-u="pxy" step="1" value="${Math.round(cur('y')*H)}" aria-label="Position Y"></span>${kfBtn('x','Position')}</div></div>
      ${row('rotate','Rotate',cur('rotate'),{min:-180,max:180,suffix:'°',slider:false})}
      ${visualClipAlignment(media)}
-     ${media?`<div class="ed-row"><label>Flip</label><div class="ed-ctl ed-seg ed-prop-icons" role="group" aria-label="Flip clip">${[['flipH','Flip horizontally'],['flipV','Flip vertically']].map(([key,label])=>`<button type="button" data-flip="${key}" aria-pressed="${!!c[key]}" aria-label="${label}" data-tooltip="${label}">${I[key]}</button>`).join('')}</div></div>`:''}`,'transform')+
-    sec('Opacity and blend',row('opacity','Opacity',cur('opacity'),{min:0,max:100,unit:'pct',suffix:'%'})+`<div class="ed-row"><label for="ed-blend">Blend</label><div class="ed-ctl"><select id="ed-blend" data-k="blend" aria-label="Blend mode">${ED_BLENDS.map(([v,l])=>`<option value="${v}" ${(c.blend||'normal')===v?'selected':''}>${l}</option>`).join('')}</select></div></div>`)+
+     ${media?`<div class="ed-row"><label>Flip</label><div class="ed-ctl ed-seg ed-prop-icons" role="group" aria-label="Flip clip">${[['flipH','Flip horizontally'],['flipV','Flip vertically']].map(([key,label])=>`<button type="button" data-flip="${key}" aria-pressed="${!!c[key]}" aria-label="${label}" data-tooltip="${label}">${I[key]}</button>`).join('')}</div></div>`:''}`,'transform'),{open:true})+
+    edFold('Blend',sec('Blend',row('opacity','Opacity',cur('opacity'),{min:0,max:100,unit:'pct',suffix:'%'})+`<div class="ed-row"><label for="ed-blend">Blend</label><div class="ed-ctl"><select id="ed-blend" data-k="blend" aria-label="Blend mode">${ED_BLENDS.map(([v,l])=>`<option value="${v}" ${(c.blend||'normal')===v?'selected':''}>${l}</option>`).join('')}</select></div></div>`))+
+    (video?edFold('Stabilise',sec('Stabilise',job?.kind==='stabilize'?toolStatus:`<button type="button" class="ed-tool" data-tool="stabilize" ${job?'disabled':''}>${I.wand} Stabilise clip</button>`),{busy:job?.kind==='stabilize'}):'')+
     (media?edFold('Crop',sec('Crop',`${['l','t','r','b'].map(s=>row('crop'+s,{l:'Left',t:'Top',r:'Right',b:'Bottom'}[s],cr[s]||0,{min:0,max:45,unit:'pct',suffix:'%'})).join('')}`,'crop')):'')+
-    (media&&c.media?edFold('Smart tools',sec('Smart tools',this.toolJobs[c.id]?`<div class="ed-note"><span class="spin"></span> ${esc(this.toolJobs[c.id].label)}…${this.toolJobs[c.id].progress!=null?` ${Math.round(this.toolJobs[c.id].progress*100)}%`:''}<br><small>${esc(this.toolJobs[c.id].note||'Working on this computer; you can keep editing.')}</small></div>`:
-     `<div class="ed-tools-row">${m?.type==='video'?`<button type="button" class="ed-tool" data-tool="stabilize">${I.wand} Stabilise</button>`:''}<button type="button" class="ed-tool" data-tool="cutout">${I.image} Remove background</button>${m?.type==='video'?`<button type="button" class="ed-tool" data-reverse>${I.undo} Reverse</button>`:''}${this.trackOf(c)&&!this.trackOf(c).main?`<button type="button" class="ed-tool" data-trackmo>${I.flag} Track motion</button>`:''}${m?.type==='video'?`<button type="button" class="ed-tool" data-tool="reframe">${I.crop} Auto reframe</button>`:''}</div>
-     <p class="ed-hint">Stabilise steadies shaky footage. Remove background cuts out the person or object. Auto reframe fills the ${esc(this.p.ratio)} frame and follows the face.</p>`),!!this.toolJobs[c.id]):'')+
+    (media&&c.media?edFold('Smart tools',sec('Smart tools',toolStatus||
+     `<div class="ed-tools-row">${video?'':`<button type="button" class="ed-tool" data-tool="cutout">${I.image} Remove background</button>`}${m?.type==='video'?`<button type="button" class="ed-tool" data-reverse>${I.undo} Reverse</button>`:''}${this.trackOf(c)&&!this.trackOf(c).main?`<button type="button" class="ed-tool" data-trackmo>${I.flag} Track motion</button>`:''}${m?.type==='video'?`<button type="button" class="ed-tool" data-tool="reframe">${I.crop} Auto reframe</button>`:''}</div>`),{busy:!!job&&job.kind!=='stabilize'}):'')+
     (!c.media&&!c.adjustment?sec('Motion tracking',this.toolJobs[c.id]?`<div class="ed-note"><span class="spin"></span> ${esc(this.toolJobs[c.id].label)}…</div>`:`<div class="ed-tools-row"><button type="button" class="ed-tool" data-trackmo>${I.flag} Track motion</button></div><p class="ed-hint">Place this over the thing to follow at the clip's start, then press: it moves with it in the video below.</p>`):'')+
     (media?fades():'')+
     `<p class="ed-hint">${I.diamond} Keyframes: move the playhead, press the diamond, change the value. It animates between them.</p>`;}
@@ -189,7 +220,7 @@ Object.assign(Ed,{
      <div class="ed-row"><label></label><div class="ed-ctl"><div class="ed-tools-row"><button type="button" class="ed-tool" data-tool="voice">${I.mic} Clean voice (noise, hum)</button><button type="button" class="ed-tool" data-tool="beats">${I.flag} Beat markers</button></div></div></div>
      ${this.toolJobs[c.id]?`<div class="ed-note"><span class="spin"></span> ${esc(this.toolJobs[c.id].label)}…</div>`:''}`,'afx'):'';
    body=(kind==='video'?sec('Sound',c.detached?`<div class="ed-note">${I.detach} The sound is on its own audio track.</div>`:`${row('volume','Volume',cur('volume'),{min:0,max:200,unit:'pct',suffix:'%'})}<div class="ed-row"><label></label><div class="ed-ctl"><button type="button" class="ed-tool" data-detach>${I.detach} Detach audio</button></div></div>`)
-    :sec('Volume',row('volume','Volume',cur('volume'),{min:0,max:200,unit:'pct',suffix:'%'})))+(kind==='audio'?fades():'')+(snd?pair(loud,duck):'')+sfx;}
+    :sec('Volume',row('volume','Volume',cur('volume'),{min:0,max:200,unit:'pct',suffix:'%'})))+(kind==='audio'?fades():'')+(snd?edFold('Loudness',loud)+edFold('Ducking',duck)+edFold('Equaliser and effects',sfx):'');}
   else if(t==='speed')body=sec('Speed',`${row('speed','Speed',c.speed||1,{min:.25,max:4,step:.05,suffix:'×'})}<div class="ed-chips">${[.5,1,1.5,2,3].map(s=>`<button type="button" data-speed="${s}" aria-pressed="${(c.speed||1)===s}">${s}×</button>`).join('')}</div>
      <div class="ed-row"><label>Length</label><div class="ed-ctl"><span class="ed-val">${edFmt(c.dur)}</span></div></div>`,'speed')+
     sec('Smooth slow motion',`<div class="ed-row"><label for="ed-fb">Frame blending</label><div class="ed-ctl"><input type="checkbox" id="ed-fb" data-k="frameBlend" ${c.frameBlend?'checked':''}></div></div><p class="ed-hint">Below 1×, mixes each frame into the next so slow motion glides instead of stepping. No AI: two frames, blended.</p>`)+
@@ -204,24 +235,25 @@ Object.assign(Ed,{
   if(ke)body=sec('Keyframe at the playhead',`<div class="ed-row"><label>To the next</label><div class="ed-ctl"><div class="ed-seg wrap">${[...ED_EASES,...(Array.isArray(ke)?[['custom','Custom']]:[])].map(([v,l])=>`<button type="button" data-ease="${v}" aria-pressed="${Array.isArray(ke)?v==='custom':ke===v}">${l}</button>`).join('')}</div></div></div>
    ${ke!=='hold'?`<div class="ed-ecurve">${edEaseSvg(Array.isArray(ke)?ke:ED_EASE_BZ[ke]||ED_EASE_BZ.smooth)}</div><p class="ed-hint">Drag the two handles to shape the move to the next keyframe: steep is fast, flat is slow.</p>`:''}`)+body;
   const clipName=m?.name||c?.title?.name||c?.nest?.name||c?.adjustmentName||(c?.sticker&&this.timelineClipName(c))||(c?.text!==undefined?c.text:'')||{adjustment:'Adjustment layer',sticker:'Sticker',caption:'Caption',audio:'Audio clip'}[kind]||'Clip';
-  const propsTabs=tabs.map(([id,label])=>[id,id==='basic'&&kind==='video'?'Video':id==='basic'&&kind==='image'?'Image':label]);
-  const viewKey=c?`${c.id}:${t}`:'project',previous=el.querySelector('.ed-pbody');
+  const propsTabs=tabs.filter(([id])=>!video||!['cutout','mask','colour'].includes(id)).map(([id,label])=>[id,id==='basic'&&kind==='video'?'Video':id==='basic'&&kind==='image'?'Image':label]);
+  const viewKey=c?`${c.id}:${t}`:editingProject?settingsKey:'project';
   const scrollTop=previous?.dataset.propsView===viewKey?previous.scrollTop:0;
-  const resetVideo=kind==='video'&&m?.type==='video'?`<button type="button" class="ed-tool ed-reset-video" data-reset-video aria-label="Reset video settings" data-tooltip="Reset video settings" ${locked||c.positionLocked||this.exporting||this.toolJobs[c.id]?'disabled':''}>${I.restore} Reset</button>`:'';
-  const lockLabel=c?.positionLocked?'Unlock position':'Lock position';
-  const positionLock=c&&kind!=='audio'&&!c.adjustment?`<button type="button" class="iconbtn sm ed-position-lock" data-position-lock aria-label="${lockLabel}" data-tooltip="${lockLabel}" aria-pressed="${!!c.positionLocked}" ${locked||this.exporting?'disabled':''}>${c.positionLocked?I.lock:I.unlock}</button>`:'';
-  el.innerHTML=`${edPropsHead(c?clipName:'Project',positionLock+resetVideo)}${c?`<nav class="ed-ptabs" role="tablist" aria-label="Clip properties">${propsTabs.map(([id,label])=>`<button type="button" role="tab" id="ed-prop-tab-${id}" aria-controls="ed-prop-panel" aria-selected="${t===id}" tabindex="${t===id?0:-1}" data-ptab="${id}" aria-label="${label}" data-tooltip="${label}">${edPropsIcon(id)}<span class="ed-ptab-label">${label}</span></button>`).join('')}</nav>`:''}
-   <div class="ed-pbody${locked?' locked':''}" data-props-view="${esc(viewKey)}" ${c?`id="ed-prop-panel" role="tabpanel" aria-labelledby="ed-prop-tab-${t}"`:''}>${locked?`<div class="ed-note">${I.lock} This track is locked.</div>`:''}${body}</div>`;
+  el.innerHTML=`${c?`<nav class="ed-ptabs" role="tablist" aria-label="Clip properties">${propsTabs.map(([id,label])=>`<button type="button" role="tab" id="ed-prop-tab-${id}" aria-controls="ed-prop-panel" aria-selected="${primaryTab===id}" tabindex="${primaryTab===id?0:-1}" data-ptab="${id}">${label}</button>`).join('')}</nav>`:''}
+   ${video?'':edPropsHead(c?clipName:editingProject?'Project settings':'Details')}
+   <div class="ed-pbody${locked?' locked':''}${editingProject?' ed-project-settings':''}" data-props-view="${esc(viewKey)}" ${c?`id="ed-prop-panel" role="tabpanel" aria-labelledby="ed-prop-tab-${primaryTab}"`:''}>${subtabs?`<div class="ed-seg ed-prop-subtabs" role="group" aria-label="Property sections">${subtabs.map(([id,label])=>`<button type="button" data-prop-section="${id}" aria-pressed="${t===id}">${label}</button>`).join('')}</div>`:''}${locked?`<div class="ed-note">${I.lock} This track is locked.</div>`:''}${body}</div>
+   ${c?'':`<footer class="ed-props-footer">${edLibraryButton(editingProject?'Done':'Modify','data-project-view',{icon:editingProject?I.check:I.sliders})}</footer>`}`;
   el.querySelector('.ed-pbody').scrollTop=scrollTop;
-  const resetButton=el.querySelector('[data-reset-video]');
-  if(resetButton)resetButton.onclick=()=>{this.resetVideoSettings(c);el.querySelector('[data-reset-video]')?.focus({preventScroll:true});};
-  const pin=el.querySelector('[data-position-lock]');
-  if(pin)pin.onclick=()=>{this.togglePositionLock(c);el.querySelector('[data-position-lock]')?.focus({preventScroll:true});};
   if(c?.positionLocked){
    for(const control of el.querySelectorAll('[data-k],[data-kf]'))if(ED_POSITION_KEYS.has(control.dataset.k||control.dataset.kf))control.disabled=true;
    for(const button of el.querySelectorAll('[data-frame-align],[data-reset="transform"],[data-trackmo],[data-tool="reframe"]'))button.disabled=true;
   }
   const selectTab=id=>{this.ptab=id;this.drawProps();el.querySelector(`[data-ptab="${id}"]`)?.focus({preventScroll:true});};
+  el.querySelectorAll('[data-prop-section]').forEach(button=>button.onclick=()=>{
+   const id=button.dataset.propSection;
+   if(id===t)return;
+   this.ptab=id;this.drawProps();
+   el.querySelector(`[data-prop-section="${id}"]`)?.focus({preventScroll:true});
+  });
   el.querySelectorAll('[data-ptab]').forEach((button,index)=>{
    button.onclick=()=>selectTab(button.dataset.ptab);
    button.onkeydown=e=>{
@@ -233,9 +265,19 @@ Object.assign(Ed,{
   });
   el.querySelectorAll('details.ed-fold').forEach(details=>details.ontoggle=()=>{this.foldState??={};this.foldState[details.dataset.fold]=details.open;});
   if(!c){
+   const projectButton=el.querySelector('[data-project-view]');
+   projectButton.onclick=()=>{
+    this.drawProps(editingProject?'project':settingsKey);
+    el.querySelector(editingProject?'[data-project-view]':'#ed-project-ratio').focus({preventScroll:true});
+   };
+   if(!editingProject)return;
    el.querySelector('#ed-fps').onchange=e=>{this.root().fps=Number(e.target.value);this.save();this.drawTimeline();this.drawTime();};
-   el.querySelectorAll('[data-ratio]').forEach(b=>b.onclick=()=>{this.snapshot();this.p.ratio=b.dataset.ratio;this.save();this.drawProps();this.fit();this.draw();const lb=this.dom.root?.querySelector('.ed-ratio');if(lb)lb.textContent=this.p.ratio;});
-   el.querySelectorAll('[data-bgmode]').forEach(b=>b.onclick=()=>{this.snapshot();this.p.bgMode=b.dataset.bgmode;this.save();this.drawProps();this.draw();});
+   const ratio=$('#ed-project-ratio',el);ratio.onclick=()=>edOpenRatios(ratio);
+   if(ratioFocused)ratio.focus({preventScroll:true});
+   $('#ed-bgmode',el).onchange=e=>{
+    this.snapshot();this.p.bgMode=e.target.value;this.save();this.drawProps();this.draw();
+    queueMicrotask(()=>$('#ed-bgmode',el)?.closest('.select-control')?.querySelector('.select-trigger')?.focus({preventScroll:true}));
+   };
    const bg=$('[data-bg]',el);if(bg){bg.onfocus=()=>this.snapshot();bg.oninput=()=>{this.p.bg=bg.value;this.save();this.draw();};}
    const bg2=$('[data-bg2]',el);if(bg2){bg2.onfocus=()=>this.snapshot();bg2.oninput=()=>{this.p.bg2=bg2.value;this.save();this.draw();};}
    const bgi=$('[data-bgimg]',el);if(bgi)bgi.onchange=()=>{this.snapshot();this.p.bgImage=bgi.value||undefined;this.save();this.draw();};

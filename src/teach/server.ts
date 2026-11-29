@@ -18,10 +18,9 @@ import {ROOT} from '../engine/config.js';
 import * as T from '../engine/teach/teach.js';
 import {hasApiKey} from '../engine/transcribe.js';
 import * as R from '../engine/studio-requests.js';
-import {deleteJob,readPlan,rate,pick,approve,archive,feedback as jobFeedback} from '../engine/studio.js';
+import {deleteJob,readPlan,rate,pick,approve,feedback as jobFeedback} from '../engine/studio.js';
 import {carryOn} from '../engine/driver.js';
 import {home} from '../engine/home.js';
-import * as Taste from '../engine/taste.js';
 import * as G from '../engine/gallery.js';
 import {live,liveJobs} from '../engine/studio-live.js';
 import {events,FACES} from '../engine/studio-events.js';
@@ -52,23 +51,21 @@ const MAX_MB=Number(process.env.TEACH_MAX_MB||'2048');
 const runCover=promisify(execFile);
 const uploadKind=z.enum(R.FILE_KINDS);
 const uploadName=z.string().min(1).max(160);
-const UI=new Set(['tokens.css','shell.css','components.css','editor-studio.css','shell.js','create.js','learn.js','brain.js','editor.js','editor-ui.js','editor-media.js','editor-player.js','editor-timeline.js','editor-sound.js','editor-colour.js','editor-export.js','editor-captions.js','editor-smart.js','editor-files.js','editor-ai.js','workspace.js','editor-widgets.js','editor-dialogs.js','editor-pitch.js','editor-title.js','editor-edit.js','editor-nest.js','editor-text.js','editor-props.js','editor-input.js','places.js','icons.js','app.css','core.js','taste.js','teach.js','learned.js','studio.js','gallery.js','live.js','settings.js','backup.js','script.js','ideas.js','history.js','text.js','find.js']);
+const UI=new Set(['tokens.css','shell.css','components.css','editor-studio.css','shell.js','create.js','learn.js','editor.js','editor-ui.js','editor-media.js','editor-player.js','editor-timeline.js','editor-sound.js','editor-colour.js','editor-export.js','editor-captions.js','editor-smart.js','editor-files.js','editor-ai.js','workspace.js','editor-widgets.js','editor-dialogs.js','editor-pitch.js','editor-title.js','editor-edit.js','editor-nest.js','editor-text.js','editor-props.js','editor-input.js','places.js','icons.js','app.css','core.js','studio.js','gallery.js','live.js','settings.js','backup.js','script.js','ideas.js','history.js','text.js','find.js']);
 const TYPES:Record<string,string>={'.js':'text/javascript; charset=utf-8','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mp4':'video/mp4','.jpg':'image/jpeg','.svg':'image/svg+xml','.ttf':'font/ttf','.json':'application/json; charset=utf-8',
  '.png':'image/png','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.webm':'video/webm','.mov':'video/quicktime','.m4v':'video/mp4','.mp3':'audio/mpeg','.wav':'audio/wav','.m4a':'audio/mp4'};
 class HttpError extends Error{constructor(public status:number,message:string){super(message);}}
 
 export async function serve(o:{port?:number;fetcher?:typeof fetch;trendSearch?:Trends.Search;renderOnly?:boolean}={}){
  const key=randomBytes(12).toString('hex');
- const cropping=new Set<string>();
  const published=new Map<string,{folder:string;files:Set<string>}>();
- const linkPreviews=new Map<string,{url:string;expires:number;busy:boolean;choices:{id:string;item:number}[]}>();
- const linkInput=z.object({url:z.string().url(),confirm:z.boolean().default(false),previewToken:z.string().optional(),selection:z.object({id:z.string().min(1),item:z.number().int().positive()}).optional()}).strict();
  // A video left "measuring" by a server that stopped is marked failed, so it can be sent again or removed.
  if(!o.renderOnly){T.recover();await Settings.loadKeys().catch(()=>0);}
  const fetcher=o.fetcher??fetch;
  const uploads=new Map<string,{bytes:Uint8Array;expires:number}>();
  let busy=Promise.resolve();
  const queue=(job:()=>Promise<unknown>)=>{busy=busy.then(job).then(()=>undefined,()=>undefined);};
+ if(!o.renderOnly)for(const v of T.videos().filter(v=>v.automatic&&v.status==='draft'))queue(()=>T.learnFromUpload(v.id,o.fetcher));
 
  const json=(res:http.ServerResponse,body:unknown,status=200)=>{const b=JSON.stringify(body);res.writeHead(status,{'content-type':TYPES['.json']!,'cache-control':'no-store'});res.end(b);};
  const body=async(req:http.IncomingMessage,limit=200_000)=>{const chunks:Buffer[]=[];let n=0;for await(const c of req){n+=(c as Buffer).length;if(n>limit)throw new HttpError(413,'Too much data');chunks.push(c as Buffer);}
@@ -452,27 +449,26 @@ export async function serve(o:{port?:number;fetcher?:typeof fetch;trendSearch?:T
     return json(res,{scenes:out});
    }
    // ---------- find and tidy: one search over everything, the same thing kept once, space ----------
-   if(m==='GET'&&p==='/api/find'){const F=await import('../engine/find.js'),ks=(url.searchParams.get('kinds')||'').split(',').filter((k):k is import('../engine/find.js').FindKind=>F.kinds.includes(k as never));
+   if(m==='GET'&&p==='/api/find'){const F=await import('../engine/find.js'),requested=url.searchParams.get('kinds')?.split(',');
+    const ks=F.kinds.filter(k=>k!=='lesson'&&k!=='taught'&&(!requested||requested.includes(k)));
+    if(!ks.length)return json(res,{query:url.searchParams.get('q')||'',hits:[],counts:{}});
     return json(res,await F.find(url.searchParams.get('q')||'',{kinds:ks,limit:60}));}
    if(m==='GET'&&p==='/api/find/unseen-count'){const G=await import('../engine/gallery.js');return json(res,{count:(await G.gallery()).items.filter(i=>!i.shows).length});}
    if(m==='GET'&&p==='/api/find/listen')return json(res,await (await import('../engine/find.js')).listen({}));
    if(m==='POST'&&p==='/api/find/listen'){const b=await body(req);try{return json(res,await (await import('../engine/find.js')).listen({go:true,approved:b.approved===true}));}catch(e){throw new HttpError(409,(e as Error).message);}}
    const gs=/^\/api\/gallery\/([a-f0-9]{16})\/shows$/.exec(p);
    if(m==='POST'&&gs){const b=await body(req);try{return json(res,await (await import('../engine/find.js')).describe(gs[1]!,String(b.text??''),'you'));}catch(e){throw new HttpError(400,(e as Error).message);}}
-   if(m==='GET'&&p==='/api/tidy/duplicates')return json(res,await (await import('../engine/tidy.js')).duplicates());
+   if(m==='GET'&&p==='/api/tidy/duplicates')return json(res,{videos:(await (await import('../engine/tidy.js')).duplicates()).videos});
    if(m==='GET'&&p==='/api/tidy/storage')return json(res,await (await import('../engine/tidy.js')).storagePlan());
    if(m==='POST'&&(p==='/api/tidy/keep'||p==='/api/tidy/clear')){const b=await body(req),T=await import('../engine/tidy.js');
-    try{if(p==='/api/tidy/keep'){const g=String(b.group);if(g!=='videos'&&g!=='lessons')throw new Error('Say videos or lessons');
+    try{if(p==='/api/tidy/keep'){const g=String(b.group);if(g!=='videos')return json(res,{error:'Choose duplicate videos'},409);
       return json(res,await T.keepOne(g,String(b.keep??''),Array.isArray(b.others)?b.others.map(String):[]));}
      return json(res,await T.clearStorage(String(b.token??''),{only:Array.isArray(b.only)?b.only.map(String):undefined}));}
     catch(e){throw new HttpError(/changed since|No such|No lesson|Name the|Say videos|starred|rated good/.test((e as Error).message)?409:400,(e as Error).message);}}
    // ---------- the gallery: every video the agent made ----------
    if(m==='GET'&&p==='/api/gallery')return json(res,await G.gallery({hidden:url.searchParams.get('hidden')==='1'}));
-   const gt=/^\/api\/gallery\/([a-f0-9]{16})\/teach$/.exec(p);
-   if(m==='POST'&&gt){let f:string;try{f=await G.galleryFile(gt[1]!);}catch{throw new HttpError(404,'Not found');}return json(res,await T.draftFromFile(f));}
    const gf=/^\/gallery\/(file|thumb)\/([a-f0-9]{16})$/.exec(p);
    if(m==='GET'&&gf){let f:string;try{f=gf[1]==='thumb'?await G.galleryThumb(gf[2]!):await G.galleryFile(gf[2]!);}catch{throw new HttpError(404,'Not found');}return await file(req,res,f,gf[1]==='thumb'?'max-age=3600':'no-store');}
-   // ---------- the publish kit: covers to choose from and a post package, beside the video ----------
    const gp=/^\/api\/gallery\/([a-f0-9]{16})\/(covers|package|check)$/.exec(p);
    if(m==='POST'&&gp){const b=await body(req),P=await import('../editor/publish.js'),[,gid,what]=gp;let f:string;try{f=await G.galleryFile(gid!);}catch{throw new HttpError(404,'Not found');}
     const strs=(k:string)=>Array.isArray(b[k])?(b[k] as unknown[]).map(x=>String(x).trim()).filter(Boolean):[];
@@ -488,124 +484,37 @@ export async function serve(o:{port?:number;fetcher?:typeof fetch;trendSearch?:T
    const pf=/^\/publish-file\/([a-f0-9-]{12})\/([^/]{1,120})$/.exec(p);
    if(m==='GET'&&pf){const set=published.get(pf[1]!),name=decodeURIComponent(pf[2]!);if(!set||!set.files.has(name))throw new HttpError(404,'Not found');
     if(url.searchParams.get('dl')==='1')res.setHeader('content-disposition',`attachment; filename*=UTF-8''${encodeURIComponent(name)}`);return await file(req,res,path.join(set.folder,name));}
-   const ga=/^\/api\/gallery\/([a-f0-9]{16})\/(star|hide|teach|rate)$/.exec(p);
+   const ga=/^\/api\/gallery\/([a-f0-9]{16})\/(star|hide|rate)$/.exec(p);
    const gd=/^\/api\/gallery\/([a-f0-9]{16})$/.exec(p);
    if(m==='DELETE'&&gd){try{return json(res,await G.deleteVideo(gd[1]!));}catch(e){throw new HttpError(/No such video/.test((e as Error).message)?404:400,(e as Error).message);}}
    if(m==='POST'&&ga){const b=await body(req),[,gid,action]=ga;
     if(action==='star')return json(res,G.star(gid!,b.on!==false));
     if(action==='hide')return json(res,G.hide(gid!,b.on!==false));
     if(action==='rate'){if(b.rating===null)return json(res,G.clearRating(gid!));try{return json(res,await G.rateVideo(gid!,String(b.rating) as 'good',String(b.note??'')));}catch(e){throw new HttpError(/No such video/.test((e as Error).message)?404:400,(e as Error).message);}}
-    // Teach from your own video: it becomes a draft on the Teach page, like any upload.
-    let f:string;try{f=await G.galleryFile(gid!);}catch{throw new HttpError(404,'Not found');}
-    return json(res,await T.draftFromFile(f));}
-   if(m==='GET'&&p==='/api/taste')return json(res,Taste.build(url.searchParams.get('profile')||'main'));
-   if(m==='POST'&&p==='/api/taste'){const b=await body(req),pid=String(b.profile??'main'),str=(k:string)=>String(b[k]??'');
-    switch(String(b.action)){
-     case 'create':return json(res,Taste.create(str('name'),{videos:Array.isArray(b.videos)?b.videos.map(String):null}));
-     case 'remove':return json(res,Taste.remove(pid));
-     case 'rename':return json(res,Taste.rename(pid,str('name')));
-     case 'videos':return json(res,Taste.setVideos(pid,Array.isArray(b.videos)?b.videos.map(String):null));
-     case 'line':return json(res,Taste.setLine(pid,str('ref'),b.on===true));
-     case 'add':{const topic=str('topic');if(!(T.TEACH_TOPICS as readonly string[]).includes(topic))throw new HttpError(400,'Choose a topic');return json(res,Taste.addLine(pid,topic as T.Topic,str('text')));}
-     case 'drop':return json(res,Taste.dropLine(pid,str('id')));
-     case 'target':{if(b.lo===null||b.lo===undefined)return json(res,Taste.setTarget(pid,str('metric'),null));const lo=Number(b.lo),hi=Number(b.hi);if(!Number.isFinite(lo)||!Number.isFinite(hi))throw new HttpError(400,'Give two numbers');return json(res,Taste.setTarget(pid,str('metric'),{lo,hi}));}
-     case 'notes':return json(res,Taste.setNotes(pid,str('notes').slice(0,2000)));
-    }
-    throw new HttpError(400,'Unknown action');}
-   if(m==='POST'&&p==='/api/lessons'){const b=await body(req);return json(res,T.addLesson({text:String(b.text??''),topics:Array.isArray(b.topics)?b.topics.map(String):[],avoid:b.avoid===true}));}
-   if(m==='GET'&&p==='/api/state')return json(res,{...T.overview(),can:{speech:hasApiKey(),maxMB:MAX_MB}});
+   }
 
-   const media=/^\/media\/([a-z0-9-]+)\/(crop-[a-f0-9]{16}\.mp4|playback\.mp4|preview\.mp4|thumb\.jpg|sheets\/[a-z0-9-]+\.jpg)$/.exec(p);
-   if(m==='GET'&&media){const [,id,name]=media;return await file(req,res,name==='playback.mp4'?T.playbackFile(id!):name==='thumb.jpg'?T.thumbFile(id!):path.join(T.studyDir(id!),name!));}
-
-   if(m==='POST'&&p==='/api/upload'){
+   if(m==='POST'&&p==='/api/learn'){
+    const encoded=z.base64().max(8000).parse(req.headers['x-learning-prompt']);
+    const prompt=T.learningPrompt.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.from(encoded,'base64')));
     const name=path.basename(url.searchParams.get('name')||'video.mp4').slice(0,120),ext=(path.extname(name).toLowerCase().match(/^\.[a-z0-9]{2,5}$/)?.[0])??'.mp4';
     const length=Number(req.headers['content-length']??0);if(length>MAX_MB*1048576)throw new HttpError(413,`The video is over ${MAX_MB} MB. Trim it first, or raise TEACH_MAX_MB.`);
     const id=T.newId(name),dir=T.studyDir(id);await fsp.mkdir(dir,{recursive:true});let size=0;
     const limit=new Transform({transform(c:Buffer,_e,cb){size+=c.length;size>MAX_MB*1048576?cb(new HttpError(413,`The video is over ${MAX_MB} MB`)):cb(null,c);}});
-    try{await pipeline(req,limit,fs.createWriteStream(path.join(dir,'source'+ext)));if(!size)throw new HttpError(400,'The upload was empty');return json(res,await T.draft(id,{kind:'upload',name}));}
+    try{await pipeline(req,limit,fs.createWriteStream(path.join(dir,'source'+ext)));if(!size)throw new HttpError(400,'The upload was empty');await T.draft(id,{kind:'upload',name},prompt);}
     catch(e){await fsp.rm(dir,{recursive:true,force:true});throw e instanceof HttpError?e:new HttpError(400,(e as Error).message);}
+    queue(()=>T.learnFromUpload(id,o.fetcher));
+    return json(res,{id},202);
    }
-   if(m==='POST'&&p==='/api/link'){
-    const input=linkInput.parse(await body(req));
-    if(!input.confirm){
-     const result=await T.draftFromLink(input.url,false);
-     if(result.status!=='needs-confirmation')throw new HttpError(400,'Preview unavailable');
-     for(const [token,v] of linkPreviews)if(v.expires<Date.now())linkPreviews.delete(token);
-     if(linkPreviews.size>=64)linkPreviews.delete(linkPreviews.keys().next().value!);
-     const token=randomBytes(16).toString('hex');
-     linkPreviews.set(token,{url:input.url,expires:Date.now()+20*60*1000,busy:false,choices:result.info.choices.map(v=>({id:v.id,item:v.item}))});
-     return json(res,{...result,previewToken:token});
-    }
-    const preview=linkPreviews.get(input.previewToken??'');
-    if(!preview||preview.expires<Date.now()||preview.url!==input.url)throw new HttpError(400,'Preview the link again before downloading');
-    const selected=preview.choices.find(v=>v.id===input.selection?.id&&v.item===input.selection.item);
-    if(!selected)throw new HttpError(400,'Choose a video from the preview');
-    if(preview.busy)throw new HttpError(409,'This video is already downloading');
-    preview.busy=true;
-    try{const result=await T.draftFromLink(input.url,true,selected);linkPreviews.delete(input.previewToken!);return json(res,result);}
-    catch(e){preview.busy=false;throw e;}
+   const learning=/^\/api\/learn\/([a-z0-9][a-z0-9-]{0,70})$/.exec(p);
+   if(m==='GET'&&learning){
+    const v=T.video(learning[1]!);
+    if(!v.automatic)throw new HttpError(404,'No learning request found');
+    return json(res,{status:v.status,error:v.error,missing:v.unlearnedTopics?.map(t=>T.TOPIC_LABEL[t])??[]});
    }
-
-   // Better names for taught videos, written by the main model. With none set, the page asks your terminal agent.
-   if(m==='POST'&&p==='/api/videos/names'){
-    const b=await body(req),ids=(Array.isArray(b.ids)?b.ids:[]).map(String).slice(0,40);if(!ids.length)throw new HttpError(400,'Choose videos to name');
-    const {readSettings}=await import('../engine/models/settings.js'),pick=readSettings().model;const names:Record<string,string>={};
-    if(!pick)return json(res,{by:'agent',renamed:[]});
-    {
-     const {chat}=await import('../engine/models/chat.js'),{record}=await import('../engine/models/spend.js');
-     const about=ids.map(id=>{const v=T.show(id);return {id,now:v.title,lessons:v.lessons.slice(0,4).map(l=>l.title),looks:(v as {style?:string[]}).style??[]};});
-     try{const r=await chat(pick,[{role:'system',content:'You name reference videos in a motion design library. Give each a short, clear name (2 to 6 words) that says what it teaches or how it looks. Plain words, no quotes, no emoji, no hashtags. Answer only JSON: {"names":{"ID":"Name"}}.'},{role:'user',content:JSON.stringify(about)}],[],{max:600});
-      if(r.usd)record({usd:r.usd,what:'Better names for taught videos',service:pick.provider});
-      const j=JSON.parse(r.text.slice(r.text.indexOf('{'),r.text.lastIndexOf('}')+1)) as {names?:Record<string,unknown>};
-      for(const [id,n] of Object.entries(j.names??{}))if(ids.includes(id)&&typeof n==='string'&&n.trim())names[id]=n.trim().slice(0,120);}
-     catch(e){throw new HttpError(502,'The model could not name them: '+(e as Error).message);}
-    }
-    const done:{id:string;title:string}[]=[];for(const [id,title] of Object.entries(names)){try{done.push({id,...T.renameVideo(id,title)});}catch{/* not learned yet */}}
-    return json(res,{by:'model',renamed:done});
-   }
-   const one=/^\/api\/videos\/([a-z0-9-]+)(\/teach|\/finish|\/crop|\/again|\/refine)?$/.exec(p);
-   if(one){const [,id,action]=one;
-    if(cropping.has(id!))throw new HttpError(409,'A crop is being prepared for this video. Wait a moment.');
-    if(m==='POST'&&action==='/crop'){
-     const input=T.cropInput.parse(await body(req));
-     if(cropping.has(id!))throw new HttpError(409,'A crop is already being prepared');
-     cropping.add(id!);
-     try{return json(res,await T.previewCrop(id!,input));}finally{cropping.delete(id!);}
-    }
-    if(m==='PATCH'&&!action)return json(res,T.renameVideo(id!,(await body(req)).title));
-    if(m==='POST'&&action==='/teach'){const input=T.teachInput.safeParse(await body(req));if(!input.success)throw new HttpError(400,input.error.issues[0]?.message??'Check the form');
-     if(cropping.has(id!))throw new HttpError(409,'Wait for the crop to finish');
-     const v=T.video(id!);if(!['draft','failed'].includes(v.status))throw new HttpError(409,'This video was already sent');
-     queue(()=>T.teach(id!,input.data,o.fetcher?{fetcher:o.fetcher}:{}));return json(res,{ok:true});}
-    if(m==='POST'&&action==='/finish')return json(res,await T.finish(id!));
-    if(m==='POST'&&action==='/again')return json(res,await T.again(id!));
-    if(m==='POST'&&action==='/refine')return json(res,T.refine(id!,(await body(req)).prompt));
-    if(m==='DELETE'&&!action){const v=T.video(id!);return json(res,v.status==='learned'?await T.forget(id!,{keepLessons:url.searchParams.get('keep')==='lessons'}):await T.discard(id!));}
-   }
-   const lesson=/^\/api\/lessons\/([\w.:-]+)$/.exec(p);
-   if(m==='POST'&&lesson){const b=await body(req),action=String(b.action);if(!['keep','remove','edit','both'].includes(action))throw new HttpError(400,'Unknown action');
-    return json(res,T.review(lesson[1]!,action as 'keep',{...(typeof b.title==='string'?{title:b.title}:{}),...(typeof b.body==='string'?{body:b.body}:{})}));}
    // ---------- the Studio page ----------
    if(m==='GET'&&p==='/studio'){res.setHeader('content-security-policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src https://www.youtube-nocookie.com https://www.instagram.com https://www.tiktok.com https://player.vimeo.com; frame-ancestors 'none'");return await file(req,res,path.join(here,'ui','index.html'));}
-   if(m==='GET'&&p==='/api/studio/state')return json(res,{...R.overview(),taught:T.videos().filter(v=>v.status==='learned').map(v=>({id:v.id,title:v.title,palette:(v.measured?.color?.palette??[]).slice(0,4).map(c=>c.hex)})),looks:(await (await import('../engine/looks.js')).listLooks()).map(l=>({name:l.name,summary:l.summary.slice(0,2).join(', '),colors:{bgHue:l.measured.backgroundHue,bgSat:l.measured.backgroundSaturation,light:l.measured.brightness,accentHue:l.measured.accentHue}})),profiles:Taste.profiles(),can:{maxMB:MAX_MB,fileLimits:R.fileLimits}});
-   if(m==='POST'&&p==='/api/studio/trash/empty'){
-    const input=z.object({projects:z.array(z.string().regex(/^[a-z0-9-]+$/)),uploads:z.array(z.object({request:z.string().regex(/^r-[a-f0-9]{8}$/),trashId:z.string().regex(/^[a-f0-9]{24}$/)}))}).strict().parse(await body(req));
-    let removed=0,failed=0;
-    for(const job of new Set(input.projects)){
-     try{if(readPlan(job).archived){deleteJob(job);removed++;}}catch{failed++;}
-    }
-    for(const file of input.uploads){
-     try{if(R.purgeTrashedFile(file.request,file.trashId))removed++;}catch{failed++;}
-    }
-    return json(res,{removed,failed});
-   }
+   if(m==='GET'&&p==='/api/studio/state'){const {trashedUploads:_trash,scores:_scores,...state}=R.overview();return json(res,{...state,looks:(await (await import('../engine/looks.js')).listLooks()).map(l=>({name:l.name,summary:l.summary.slice(0,2).join(', '),colors:{bgHue:l.measured.backgroundHue,bgSat:l.measured.backgroundSaturation,light:l.measured.brightness,accentHue:l.measured.accentHue}})),can:{maxMB:MAX_MB,fileLimits:R.fileLimits}});}
    if(m==='POST'&&p==='/api/studio/requests')return json(res,R.newRequest());
-   const trashed=/^\/api\/studio\/requests\/(r-[a-f0-9]{8})\/trashed-files\/([a-f0-9]{24})$/.exec(p);
-   if(trashed&&m==='POST'){
-    const input=z.object({destination:z.string().regex(/^r-[a-f0-9]{8}$/)}).parse(await body(req));
-    return json(res,R.restoreFile(trashed[1]!,trashed[2]!,input.destination));
-   }
    const rq=/^\/api\/studio\/requests\/(r-[a-f0-9]{8})(\/files|\/submit)?$/.exec(p);
    if(rq){const [,id,action]=rq;
     if(m==='POST'&&action==='/files'){
@@ -620,11 +529,10 @@ export async function serve(o:{port?:number;fetcher?:typeof fetch;trendSearch?:T
     if(m==='PATCH'&&action==='/files'){
      const input=z.discriminatedUnion('action',[
       z.object({action:z.literal('rename'),kind:uploadKind,name:uploadName,label:uploadName}),
-      z.object({action:z.literal('trash'),kind:uploadKind,name:uploadName}),
       z.object({action:z.literal('attach'),kind:uploadKind,name:uploadName,attached:z.boolean()})
      ]).parse(await body(req));
      if(input.action==='attach')return json(res,R.setFileAttachment(id!,input.kind,input.name,input.attached));
-     return json(res,input.action==='rename'?R.renameFile(id!,input.kind,input.name,input.label):R.trashFile(id!,input.kind,input.name));
+     return json(res,R.renameFile(id!,input.kind,input.name,input.label));
     }
     if(m==='POST'&&action==='/submit'){const raw=await body(req),input=R.requestInput.safeParse(raw);if(!input.success)throw new HttpError(400,input.error.issues[0]?.message??'Check the form');
      const r=R.submit(id!,input.data),{readSettings}=await import('../engine/models/settings.js'),st=readSettings();
@@ -708,16 +616,19 @@ export async function serve(o:{port?:number;fetcher?:typeof fetch;trendSearch?:T
    if(bs&&m==='DELETE'&&!bs[2])return json(res,BR.removeClip(bs[1]!));
    const sh=/^\/broll-sheet\/(clip-[a-f0-9]{10})\/(\d+)$/.exec(p);
    if(m==='GET'&&sh){let f:string;try{f=BR.sheetFile(sh[1]!,Number(sh[2]));}catch{throw new HttpError(404,'Not found');}return await file(req,res,f,'max-age=600');}
-   // ---------- the change history: every change to lessons, taste and ratings, with Undo ----------
-   if(m==='GET'&&p==='/api/history'){const kind=url.searchParams.get('kind'),job=url.searchParams.get('job');
-    return json(res,H.history({...(kind&&(H.KINDS as string[]).includes(kind)?{kind:kind as H.Kind}:{}),...(job?{job}:{}),limit:Number(url.searchParams.get('limit'))||200}));}
+   // ---------- Rating history ----------
+   if(m==='GET'&&p==='/api/history'){const job=url.searchParams.get('job');
+    return json(res,H.history({kind:'ratings',...(job?{job}:{}),limit:Number(url.searchParams.get('limit'))||200}));}
    const hu=/^\/api\/history\/(h-[a-z0-9]+)\/undo$/.exec(p);
-   if(m==='POST'&&hu)return json(res,await H.undo(hu[1]!));
-   const uploadPreview=/^\/studio-file\/upload\/(r-[a-f0-9]{8})\/(logo|footage|reference|asset|trash)\/([^/]+)$/.exec(p);
+   if(m==='POST'&&hu){
+    if(!H.history({kind:'ratings',limit:1000}).entries.some(e=>e.id===hu[1]))throw new HttpError(404,'No rating change found');
+    return json(res,await H.undo(hu[1]!));
+   }
+   const uploadPreview=/^\/studio-file\/upload\/(r-[a-f0-9]{8})\/(logo|footage|reference|asset)\/([^/]+)$/.exec(p);
    if(m==='GET'&&uploadPreview){
     const [,id,kind,name]=uploadPreview;
     let source:string;
-    try{source=kind==='trash'?R.trashedUpload(id!,name!):R.uploadFile(id!,uploadKind.parse(kind),decodeURIComponent(name!));}
+    try{source=R.uploadFile(id!,uploadKind.parse(kind),decodeURIComponent(name!));}
     catch{throw new HttpError(404,'No such upload');}
     if(/\.(png|jpe?g|webp|svg)$/i.test(source)){
      res.setHeader('content-security-policy',"default-src 'none'; style-src 'unsafe-inline'; sandbox");
@@ -799,7 +710,7 @@ export async function serve(o:{port?:number;fetcher?:typeof fetch;trendSearch?:T
     try{if(b.action==='stop')return json(res,D.stopDrive(job));
      return json(res,await D.drive(job,{...(pk?{model:{provider:String(pk.provider),model:String(pk.model)}}:{}),approveSpend:b.action==='go-ahead'}));}
     catch(e){throw new HttpError(409,(e as Error).message);}}
-   const jb=/^\/api\/studio\/jobs\/([a-z0-9-]+)\/(rate|pick|approve|final|feedback|archive)(?:\/([a-z-]+))?$/.exec(p);
+   const jb=/^\/api\/studio\/jobs\/([a-z0-9-]+)\/(rate|pick|approve|final|feedback)(?:\/([a-z-]+))?$/.exec(p);
    if(m==='POST'&&jb){const [,job,action,task]=jb,b=await body(req);
     const input={rating:String(b.rating) as 'good',reasons:Array.isArray(b.reasons)?b.reasons.map(String):[],note:typeof b.note==='string'?b.note:'',
      parts:Array.isArray(b.parts)?(b.parts as Record<string,unknown>[]).map(x=>({part:String(x.part??''),rating:x.rating==='good'?'good' as const:'bad' as const,note:String(x.note??'')})):[]};
@@ -807,7 +718,6 @@ export async function serve(o:{port?:number;fetcher?:typeof fetch;trendSearch?:T
     if(action==='final')return json(res,await R.finalRating(job!,input));
     if(action==='pick'&&task){const r=pick(job!,task,String(b.label??''));void carryOn(job!).catch(()=>{});return json(res,r);}
     if(action==='approve'&&task){const r=approve(job!,task);void carryOn(job!).catch(()=>{});return json(res,r);}
-    if(action==='archive')return json(res,archive(job!,b.on!==false));
     if(action==='feedback'){const said=String(b.said??'').trim();if(said.length<4)throw new HttpError(400,'Say what should change');return json(res,await jobFeedback(job!,said,{verdict:b.praise===true?'approve':'revise'}));}
    }
    throw new HttpError(404,'Not found');
