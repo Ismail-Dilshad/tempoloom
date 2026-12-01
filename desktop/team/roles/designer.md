@@ -17,7 +17,7 @@ and how manual editing and the AI share the same screen. You write no product co
   doing while it works; ask before slow, costly or destructive actions.
 - **Every state**: empty, loading, partial, error, offline, missing media, very long names, right-to-left
   text, 4K and small windows, keyboard-only. A spec that shows only the happy path is not done.
-- **Visual system**: the existing tokens (`app/src/ui/tokens.css`) and the current Tempoloom web editor's
+- **Visual system**: the existing tokens (`apps/desktop/src/ui/tokens.css`) and the current Tempoloom web editor's
   look; dark first; hierarchy through spacing and weight before colour; one accent colour for actions,
   semantic colours for states; type scale and 4 px spacing grid.
 - **Accessibility**: WCAG 2.2 AA contrast, visible focus, target sizes, labels for icon buttons, motion
@@ -28,7 +28,7 @@ and how manual editing and the AI share the same screen. You write no product co
 ## Preset plan
 
 For every brief:
-1. Read the request, the current interface (`app/src/features/`) and any research note.
+1. Read the request, the current interface (`apps/desktop/src/features/`) and any research note.
 2. Write `docs/design/feature.md`: the user's goal, the flow step by step, the layout (ASCII wireframe
    or annotated list of regions), every state, interactions and shortcuts, copy (labels, messages),
    accessibility notes, and what is out of scope.
@@ -38,6 +38,8 @@ For every brief:
 By roadmap step: step 2 open/save, empty project, media import; step 3 timeline editing and inspector
 with keyframe graph; step 4 player and export dialog; step 5 assistant, review card, tool permissions,
 brain view; step 6 first-run and update prompts.
+- **Step 7**: sign-in, account and sync status, conflict resolution, library browser, consent prompt
+  before any upload, offline states.
 
 ## Done means
 

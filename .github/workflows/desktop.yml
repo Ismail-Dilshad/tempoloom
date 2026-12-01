@@ -38,9 +38,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Interface (types, tests)
         run: pnpm typecheck && pnpm test:web
-      - name: Engine (format, lints, tests)
+      - name: Engine and online service (format, lints, tests)
         run: cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
-      - name: Python helper (lint, tests)
-        run: uv run --project sidecars/python ruff check sidecars/python && pnpm test:python
+      - name: Python helper and AI worker (lint, tests)
+        run: uv run --project sidecars/python ruff check sidecars/python services/ai-worker && pnpm test:python
+      - name: Online service (compose file)
+        run: cp services/.env.example services/.env && docker compose -f services/docker-compose.yml config -q
       - name: Team (agents current, file ownership)
         run: pnpm test:team && pnpm team:check

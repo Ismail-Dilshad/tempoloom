@@ -2,10 +2,10 @@
 /target/
 # Node
 node_modules/
-/app/dist/
+/apps/desktop/dist/
 *.tsbuildinfo
 # Tauri generated schemas
-/app/src-tauri/gen/
+/apps/desktop/src-tauri/gen/
 # Python
 .venv/
 __pycache__/

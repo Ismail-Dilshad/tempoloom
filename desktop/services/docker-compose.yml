@@ -1,0 +1,43 @@
+# The online service on one machine, for development and self-hosting:
+#   cd desktop/services && cp .env.example .env && docker compose up --build
+# The desktop app never needs this to edit; it is for accounts, sync, the library and AI jobs (ADR 0004).
+name: tempoloom-online
+
+services:
+  api:
+    build: { context: .., dockerfile: services/api/Dockerfile }
+    ports: ["127.0.0.1:8787:8787"]
+    environment:
+      DATABASE_URL: postgres://tempoloom:${POSTGRES_PASSWORD}@db:5432/tempoloom
+      S3_ENDPOINT: http://storage:9000
+      S3_ACCESS_KEY: ${STORAGE_USER}
+      S3_SECRET_KEY: ${STORAGE_PASSWORD}
+    depends_on: [db, storage]
+
+  ai-worker:
+    build: { context: .., dockerfile: services/ai-worker/Dockerfile }
+    environment:
+      TL_QUEUE_URL: postgres://tempoloom:${POSTGRES_PASSWORD}@db:5432/tempoloom
+      S3_ENDPOINT: http://storage:9000
+    depends_on: [db, storage]
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: tempoloom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: tempoloom
+    volumes: [db:/var/lib/postgresql/data]
+
+  storage:
+    image: minio/minio
+    command: server /data --console-address :9001
+    ports: ["127.0.0.1:9001:9001"]
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_USER}
+      MINIO_ROOT_PASSWORD: ${STORAGE_PASSWORD}
+    volumes: [storage:/data]
+
+volumes:
+  db:
+  storage:

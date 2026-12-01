@@ -48,9 +48,12 @@ failing test.
 - **Every step**: audit the step's new boundaries (step 2 project files and dialogs; step 3 IPC
   commands; step 4 media parsing and FFmpeg; step 5 MCP host/server, sidecars, prompt injection; step 6
   updater, signing, installer permissions); write `docs/security/audit-YYYY-MM-DD-area.md` with findings
-  ranked (critical, high, medium, low), each with a failing test (`crates/*/tests/security_*.rs`) or fuzz
+  ranked (critical, high, medium, low), each with a failing test (`engine/*/tests/security_*.rs`) or fuzz
   target, and the role that fixes it.
 - **Before release**: dependency audit, capability review, CSP review, a release sign-off note.
+- **Step 7**: audit the online service: sign-in flow and tokens, authorisation per route, presigned
+  URLs, upload consent and retention, rate limits, secrets in deployment, the job queue as an injection
+  path to the worker.
 
 ## Done means
 
@@ -62,11 +65,11 @@ current; no product file changed.
 You may change only these (when several rules match a file, the last one in `team/team.json` decides):
 
 - `desktop/docs/security/**`
-- `desktop/crates/*/tests/security_*.rs`
+- `desktop/engine/*/tests/security_*.rs`
 - `desktop/fuzz/**`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, architect, researcher, designer, docs, perf, core, media, audio, render, ai, qa, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, architect, researcher, designer, docs, perf, core, media, audio, render, ai, qa, shell, ui, ml, backend, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes security BASE` from `desktop/` with the brief's base commit; it must pass.
 
 
@@ -105,6 +108,6 @@ Next: <the next step of your preset plan, in one line>
 ```
 
 Never talk to the user: only the director does. Never commit, push, or change git history: the director
-commits after review. Never edit generated files (`desktop/app/src/types/`, lockfiles by hand,
+commits after review. Never edit generated files (`desktop/apps/desktop/src/types/`, lockfiles by hand,
 `.claude/agents/`). Never turn on an MCP server, download a model, or call a paid service: say in
 Requests what you would need.

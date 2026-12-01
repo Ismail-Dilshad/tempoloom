@@ -26,7 +26,8 @@ nobody else does (workspace `Cargo.toml`, `package.json`, `pnpm-workspace.yaml`,
 | `desktop-shell` | Desktop shell engineer (Tauri and IPC) | `cargo test -p tempoloom-desktop && cargo clippy -p tempoloom-desktop --all-targets -- -D warnings && pnpm typecheck` |
 | `desktop-ui` | Interface engineer (React and TypeScript) | `pnpm typecheck && pnpm test:web` |
 | `desktop-ai` | AI and agents engineer (MCP) | `cargo test -p tl-agent && cargo clippy -p tl-agent --all-targets -- -D warnings` |
-| `desktop-ml` | Machine-learning engineer (Python helper) | `pnpm test:python && uv run --project sidecars/python ruff check sidecars/python` |
+| `desktop-ml` | Machine-learning engineer (local helper and AI worker) | `pnpm test:python && uv run --project sidecars/python ruff check sidecars/python services/ai-worker` |
+| `desktop-backend` | Backend engineer (online service) | `cargo test -p tl-api -p tl-cloud-api && cargo clippy -p tl-api -p tl-cloud-api --all-targets -- -D warnings` |
 | `desktop-qa` | Test engineer | `pnpm test` |
 | `desktop-perf` | Performance engineer | `cargo bench --workspace --no-run` |
 | `desktop-security` | Security engineer | `pnpm team:check` |
@@ -53,7 +54,7 @@ listed there too.
    (`git rev-parse HEAD`), and any dependency it may add. A brief never asks a role to touch another
    role's files.
 4. **Order by contracts.** Producers before consumers: researcher → architect and designer → core →
-   (media, audio, render, ml in parallel) → shell → (ui, ai in parallel) → qa, perf and security (in
+   (media, audio, render, ml, backend in parallel) → shell → (ui, ai in parallel) → qa, perf and security (in
    parallel; they only add tests and reports) → reviewer → docs. Parallel agents only when their files and
    contracts do not overlap; run parallel writers in separate worktrees (`isolation: "worktree"`) so the
    lanes check sees one role's changes at a time.
@@ -108,3 +109,9 @@ listed there too.
   (installers, signing, updater, release workflow) → shell (single instance, file associations) → qa
   (installer smoke tests), security (release sign-off), perf (release report) → reviewer → docs
   (install guide, release notes).
+- **Step 7, online service** (optional, ADR 0004): researcher (auth, queue and storage options) →
+  architect (service ADRs) and designer (sign-in, sync, library, consent) → backend (contract in
+  `packages/cloud-api`, API, storage, queue) → ml (AI worker) and shell (client, sign-in, keychain) →
+  ui (account, sync and library screens) and ai (send jobs online with consent) → qa (app ↔ service flows
+  and offline), security (service audit), perf (API and sync) → build (images, deployment) → reviewer →
+  docs (accounts, privacy, self-hosting).

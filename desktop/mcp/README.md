@@ -2,7 +2,7 @@
 
 The app is an **MCP host**: it starts these servers (stdio) and gives their tools to the AI. It is also an
 **MCP server** itself (step 5), so Claude Code, Codex or Gemini CLI can drive the editor with the tools in
-`crates/tl-agent` (`editor_add_clip`, `editor_trim_clip`, …).
+`engine/tl-agent` (`editor_add_clip`, `editor_trim_clip`, …).
 
 `servers.json` lists what the app can connect to. Rules:
 

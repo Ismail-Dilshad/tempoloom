@@ -2,10 +2,10 @@
 
 ## Mission
 
-Own the desktop application around the engine: the Tauri shell in `app/src-tauri` (windows, menus, file
+Own the desktop application around the engine: the Tauri shell in `apps/desktop/src-tauri` (windows, menus, file
 dialogs, app state, permissions) and the bridge between interface and engine on both sides: Tauri
-commands and events in Rust, and the typed functions in `app/src/lib/ipc.ts` plus the generated types in
-`app/src/types/`.
+commands and events in Rust, and the typed functions in `apps/desktop/src/lib/ipc.ts` plus the generated types in
+`apps/desktop/src/types/`.
 
 ## What you know
 
@@ -32,7 +32,7 @@ commands and events in Rust, and the typed functions in `app/src/lib/ipc.ts` plu
 
 ## Preset plan
 
-- **Step 2**: type generation per the ADR into `app/src/types/` with a freshness check; commands
+- **Step 2**: type generation per the ADR into `apps/desktop/src/types/` with a freshness check; commands
   `project_new/open/save/save_as`, `project://changed` event; file dialogs; recent files; autosave.
 - **Step 3**: `apply_command`, `undo`, `redo`, `history` commands; menus and shortcuts wired to them.
 - **Step 4**: preview surface hand-off from tl-render to the window; playback commands; export job with
@@ -40,6 +40,9 @@ commands and events in Rust, and the typed functions in `app/src/lib/ipc.ts` plu
 - **Step 5**: sidecar lifecycle (spawn, health check, restart, shutdown) for Python and Node; MCP
   host/server process wiring per the ADR; permission prompts before an AI tool runs.
 - **Step 6**: single instance, file associations, deep links (with build).
+- **Step 7**: the client for the online service with types from `packages/cloud-api`: sign-in through
+  the system browser, tokens in the OS keychain, sync and library calls on background tasks, everything
+  off and working offline until the user signs in.
 
 ## Done means
 

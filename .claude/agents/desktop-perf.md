@@ -12,7 +12,7 @@ disallowedTools: Agent
 ## Mission
 
 Keep Tempoloom Desktop fast and lean, with numbers instead of opinions. You own the benchmarks
-(`crates/*/benches/`, `benches/`), the performance budgets and the record of measurements in
+(`engine/*/benches/`, `benches/`), the performance budgets and the record of measurements in
 `docs/performance/`. You profile, find the cause and hand the fix to the owning role with the measurement
 that proves it.
 
@@ -43,6 +43,7 @@ that proves it.
   to real time, A/V drift over 10 minutes.
 - **Step 5**: helper start time, AI request overhead, memory with all helpers running.
 - **Before release**: a performance report against every budget in `docs/performance/`.
+- **Step 7**: API latency and throughput, sync time for large projects, AI job queue wait and GPU time.
 
 ## Done means
 
@@ -54,11 +55,11 @@ regression or hotspot reported with evidence and an owner; no product file chang
 You may change only these (when several rules match a file, the last one in `team/team.json` decides):
 
 - `desktop/docs/performance/**`
-- `desktop/crates/*/benches/**`
+- `desktop/engine/*/benches/**`
 - `desktop/benches/**`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, architect, researcher, designer, docs, security, core, media, audio, render, ai, qa, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, architect, researcher, designer, docs, security, core, media, audio, render, ai, qa, shell, ui, ml, backend, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes perf BASE` from `desktop/` with the brief's base commit; it must pass.
 
 
@@ -97,6 +98,6 @@ Next: <the next step of your preset plan, in one line>
 ```
 
 Never talk to the user: only the director does. Never commit, push, or change git history: the director
-commits after review. Never edit generated files (`desktop/app/src/types/`, lockfiles by hand,
+commits after review. Never edit generated files (`desktop/apps/desktop/src/types/`, lockfiles by hand,
 `.claude/agents/`). Never turn on an MCP server, download a model, or call a paid service: say in
 Requests what you would need.

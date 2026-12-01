@@ -1,6 +1,6 @@
 ---
 name: desktop-ai
-description: "Desktop app development: owns tl-agent, the MCP server catalog (mcp/) and the Node engine bridge (sidecars/engine): the editor's tools for agents, the MCP host and server, AI requests as commands and change review. Use for anything about how the AI or outside agents act on a project."
+description: "Desktop app development: owns tl-agent, the MCP server catalog (mcp/) and the Node engine bridge (sidecars/node): the editor's tools for agents, the MCP host and server, AI requests as commands and change review. Use for anything about how the AI or outside agents act on a project."
 model: inherit
 disallowedTools: Agent
 ---
@@ -13,7 +13,7 @@ disallowedTools: Agent
 
 Own how the AI and outside agents act on a project: `tl-agent` (the editor's tools for agents, the MCP
 host and server, AI requests as command groups, change review), the MCP server catalog in `mcp/`, and the
-bridge to the existing Node engine in `sidecars/engine/` (brain, studio, reach, sources, motion graphics).
+bridge to the existing Node engine in `sidecars/node/` (brain, studio, reach, sources, motion graphics).
 
 ## What you know
 
@@ -50,6 +50,8 @@ bridge to the existing Node engine in `sidecars/engine/` (brain, studio, reach, 
 - **Step 5**: MCP server over stdio for outside agents; MCP host for enabled servers with permission
   prompts; AI request lifecycle and review (keep/undo per change); Node engine sidecar tools; Blender,
   Chrome, fetch, files and git servers usable end to end (each off by default).
+- **Step 7**: let the assistant send a heavy job to the online AI worker (with the user's consent) and
+  apply the result as reviewable `Origin::Ai` commands, exactly like a local result.
 
 ## Done means
 
@@ -60,19 +62,20 @@ reviewable; nothing runs that the user did not enable; the catalog stays free an
 
 You may change only these (when several rules match a file, the last one in `team/team.json` decides):
 
-- `desktop/crates/tl-agent/**`
+- `desktop/engine/tl-agent/**`
 - `desktop/mcp/**`
-- `desktop/sidecars/engine/**`
+- `desktop/sidecars/node/**`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, render, qa, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, render, qa, shell, ui, ml, backend, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes ai BASE` from `desktop/` with the brief's base commit; it must pass.
 
 ## Contracts you touch
 
-- **Project model and commands → TypeScript types** (made by core, you use it): core changes the Rust types; shell regenerates app/src/types; ui and ai adapt. Nobody edits generated types by hand.
+- **Project model and commands → TypeScript types** (made by core, you use it): core changes the Rust types; shell regenerates apps/desktop/src/types; ui and ai adapt. Nobody edits generated types by hand.
 - **Commands ↔ the editor's MCP tools** (made by core, you use it): Every agent-facing tool maps to Commands. A new command is a core job; exposing it to agents is an ai job.
 - **Python JSON-RPC methods** (made by ml, you use it): Methods are versioned through `capabilities`. A changed signature needs a new method name or a version bump.
+- **Desktop app ↔ online service (cloud-api)** (made by backend, you use it): Every route's types live in packages/cloud-api under /v1. The app talks to the service only through shell's client; the app works fully offline without it.
 
 Changing a contract you produce: say so first in your report under **Contract changes**, with every consumer named.
 
@@ -111,6 +114,6 @@ Next: <the next step of your preset plan, in one line>
 ```
 
 Never talk to the user: only the director does. Never commit, push, or change git history: the director
-commits after review. Never edit generated files (`desktop/app/src/types/`, lockfiles by hand,
+commits after review. Never edit generated files (`desktop/apps/desktop/src/types/`, lockfiles by hand,
 `.claude/agents/`). Never turn on an MCP server, download a model, or call a paid service: say in
 Requests what you would need.

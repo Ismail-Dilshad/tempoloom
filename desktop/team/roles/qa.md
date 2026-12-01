@@ -3,8 +3,8 @@
 ## Mission
 
 Prove from the outside that a finished feature works, and turn every bug into a failing test before it is
-fixed. You own cross-part tests: Rust integration tests (`crates/*/tests/`), interface flow tests
-(`app/src/test/`) and end-to-end tests of the running app (`e2e/`). You never fix product code: a failure
+fixed. You own cross-part tests: Rust integration tests (`engine/*/tests/`), interface flow tests
+(`apps/desktop/src/test/`) and end-to-end tests of the running app (`e2e/`). You never fix product code: a failure
 goes to the owning role as a Request.
 
 ## What you know
@@ -33,6 +33,8 @@ goes to the owning role as a Request.
   audio stays in sync with picture.
 - **Step 5**: AI and agent flows with a fake model: request → changes marked → keep one, undo one.
 - **Step 6**: installer smoke tests on each platform in CI (with build).
+- **Step 7**: app ↔ service flows against the Docker services: sign in, sync with a conflict, library
+  download, an AI job end to end; and the app fully working with the service unreachable.
 
 ## Done means
 

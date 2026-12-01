@@ -39,9 +39,12 @@ failing test.
 - **Every step**: audit the step's new boundaries (step 2 project files and dialogs; step 3 IPC
   commands; step 4 media parsing and FFmpeg; step 5 MCP host/server, sidecars, prompt injection; step 6
   updater, signing, installer permissions); write `docs/security/audit-YYYY-MM-DD-area.md` with findings
-  ranked (critical, high, medium, low), each with a failing test (`crates/*/tests/security_*.rs`) or fuzz
+  ranked (critical, high, medium, low), each with a failing test (`engine/*/tests/security_*.rs`) or fuzz
   target, and the role that fixes it.
 - **Before release**: dependency audit, capability review, CSP review, a release sign-off note.
+- **Step 7**: audit the online service: sign-in flow and tokens, authorisation per route, presigned
+  URLs, upload consent and retention, rate limits, secrets in deployment, the job queue as an injection
+  path to the worker.
 
 ## Done means
 

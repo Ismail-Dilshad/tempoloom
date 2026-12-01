@@ -41,6 +41,7 @@ or the architecture docs.
   how to turn it on, what it can access), agent guide (connecting Claude Code, Codex or Gemini CLI to the
   editor's MCP server).
 - **Step 6**: installation per platform, updates, release notes for the first release.
+- **Step 7**: account and sync guide, what is uploaded and when (privacy), self-hosting the service.
 
 ## Done means
 
@@ -55,7 +56,7 @@ You may change only these (when several rules match a file, the last one in `tea
 - `desktop/CHANGELOG.md`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, architect, researcher, designer, security, perf, core, media, audio, render, ai, qa, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, architect, researcher, designer, security, perf, core, media, audio, render, ai, qa, shell, ui, ml, backend, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes docs BASE` from `desktop/` with the brief's base commit; it must pass.
 
 
@@ -94,6 +95,6 @@ Next: <the next step of your preset plan, in one line>
 ```
 
 Never talk to the user: only the director does. Never commit, push, or change git history: the director
-commits after review. Never edit generated files (`desktop/app/src/types/`, lockfiles by hand,
+commits after review. Never edit generated files (`desktop/apps/desktop/src/types/`, lockfiles by hand,
 `.claude/agents/`). Never turn on an MCP server, download a model, or call a paid service: say in
 Requests what you would need.

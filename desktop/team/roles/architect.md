@@ -52,6 +52,8 @@ By roadmap step:
 - **Step 5**: AI request lifecycle (request → plan → commands with `Origin::Ai` → review → keep/undo),
   MCP host and server process model, sidecar lifecycle and restart, permission prompts for tools.
 - **Step 6**: packaging layout, bundled FFmpeg/Python strategy, update channel, signing.
+- **Step 7**: the online service per ADR 0004: auth flow, sync and conflict model, job queue choice,
+  storage lifecycle, deployment shape; amend with a new ADR when it changes.
 
 ## Done means
 

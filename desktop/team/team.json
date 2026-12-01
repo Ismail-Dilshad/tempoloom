@@ -53,35 +53,42 @@
     {
       "id": "shell",
       "title": "Desktop shell engineer (Tauri and IPC)",
-      "description": "Desktop app development: owns the Tauri shell (app/src-tauri) and both sides of the interface-engine bridge: Tauri commands, events, permissions, generated TypeScript types and app/src/lib/ipc.ts. Use for windows, menus, file dialogs, IPC and app state in Rust.",
+      "description": "Desktop app development: owns the Tauri shell (apps/desktop/src-tauri) and both sides of the interface-engine bridge: Tauri commands, events, permissions, generated TypeScript types and apps/desktop/src/lib/ipc.ts. Also the app's client for the online service. Use for windows, menus, file dialogs, IPC and app state in Rust.",
       "readOnly": false,
       "check": "cargo test -p tempoloom-desktop && cargo clippy -p tempoloom-desktop --all-targets -- -D warnings && pnpm typecheck"
     },
     {
       "id": "ui",
       "title": "Interface engineer (React and TypeScript)",
-      "description": "Desktop app development: owns the interface in app/src (features, design system, styles, component tests). Use for panels, timeline interaction, player controls, inspector, assistant panel, keyboard shortcuts, accessibility and visual design.",
+      "description": "Desktop app development: owns the interface in apps/desktop/src (features, design system, styles, component tests). Use for panels, timeline interaction, player controls, inspector, assistant panel, keyboard shortcuts, accessibility and visual design.",
       "readOnly": false,
       "check": "pnpm typecheck && pnpm test:web"
     },
     {
       "id": "ai",
       "title": "AI and agents engineer (MCP)",
-      "description": "Desktop app development: owns tl-agent, the MCP server catalog (mcp/) and the Node engine bridge (sidecars/engine): the editor's tools for agents, the MCP host and server, AI requests as commands and change review. Use for anything about how the AI or outside agents act on a project.",
+      "description": "Desktop app development: owns tl-agent, the MCP server catalog (mcp/) and the Node engine bridge (sidecars/node): the editor's tools for agents, the MCP host and server, AI requests as commands and change review. Use for anything about how the AI or outside agents act on a project.",
       "readOnly": false,
       "check": "cargo test -p tl-agent && cargo clippy -p tl-agent --all-targets -- -D warnings"
     },
     {
       "id": "ml",
-      "title": "Machine-learning engineer (Python helper)",
-      "description": "Desktop app development: owns the Python helper (sidecars/python): local speech to text, scene, beat, face and object analysis, local models, all behind JSON-RPC methods. Use for any local model or media analysis.",
+      "title": "Machine-learning engineer (local helper and AI worker)",
+      "description": "Desktop app development: owns the local Python helper (sidecars/python) and the online AI worker (services/ai-worker), which runs the same methods on a server GPU: speech to text, scene, beat, face and object analysis, open local models, all behind JSON-RPC methods. Use for any model or media analysis.",
       "readOnly": false,
-      "check": "pnpm test:python && uv run --project sidecars/python ruff check sidecars/python"
+      "check": "pnpm test:python && uv run --project sidecars/python ruff check sidecars/python services/ai-worker"
+    },
+    {
+      "id": "backend",
+      "title": "Backend engineer (online service)",
+      "description": "Desktop app development: owns the optional online service (services/api in Rust/axum, storage rules, docker-compose) and its contract with the app (packages/cloud-api): accounts, project sync, the free template and music library, the AI job queue. Use for anything that runs on the server side.",
+      "readOnly": false,
+      "check": "cargo test -p tl-api -p tl-cloud-api && cargo clippy -p tl-api -p tl-cloud-api --all-targets -- -D warnings"
     },
     {
       "id": "qa",
       "title": "Test engineer",
-      "description": "Desktop app development: owns cross-part tests (Rust integration tests in crates/*/tests, interface flow tests in app/src/test, end-to-end tests in e2e/). Use to test a finished feature from the outside, reproduce a bug as a failing test, or measure performance. Never fixes product code.",
+      "description": "Desktop app development: owns cross-part tests (Rust integration tests in engine/*/tests, interface flow tests in apps/desktop/src/test, end-to-end tests in e2e/). Use to test a finished feature from the outside, reproduce a bug as a failing test, or measure performance. Never fixes product code.",
       "readOnly": false,
       "check": "pnpm test"
     },
@@ -171,39 +178,39 @@
       "docs"
     ],
     [
-      "desktop/crates/tl-project/**",
+      "desktop/engine/tl-project/**",
       "core"
     ],
     [
-      "desktop/crates/tl-commands/**",
+      "desktop/engine/tl-commands/**",
       "core"
     ],
     [
-      "desktop/crates/tl-media/**",
+      "desktop/engine/tl-media/**",
       "media"
     ],
     [
-      "desktop/crates/tl-audio/**",
+      "desktop/engine/tl-audio/**",
       "audio"
     ],
     [
-      "desktop/crates/tl-render/**",
+      "desktop/engine/tl-render/**",
       "render"
     ],
     [
-      "desktop/crates/tl-agent/**",
+      "desktop/engine/tl-agent/**",
       "ai"
     ],
     [
-      "desktop/crates/*/tests/**",
+      "desktop/engine/*/tests/**",
       "qa"
     ],
     [
-      "desktop/crates/*/benches/**",
+      "desktop/engine/*/benches/**",
       "perf"
     ],
     [
-      "desktop/crates/*/tests/security_*.rs",
+      "desktop/engine/*/tests/security_*.rs",
       "security"
     ],
     [
@@ -215,59 +222,59 @@
       "perf"
     ],
     [
-      "desktop/app/src-tauri/**",
+      "desktop/apps/desktop/src-tauri/**",
       "shell"
     ],
     [
-      "desktop/app/src/types/**",
+      "desktop/apps/desktop/src/types/**",
       "shell"
     ],
     [
-      "desktop/app/src/lib/ipc.ts",
+      "desktop/apps/desktop/src/lib/ipc.ts",
       "shell"
     ],
     [
-      "desktop/app/index.html",
+      "desktop/apps/desktop/index.html",
       "ui"
     ],
     [
-      "desktop/app/package.json",
+      "desktop/apps/desktop/package.json",
       "ui"
     ],
     [
-      "desktop/app/tsconfig.json",
+      "desktop/apps/desktop/tsconfig.json",
       "ui"
     ],
     [
-      "desktop/app/vite.config.ts",
+      "desktop/apps/desktop/vite.config.ts",
       "ui"
     ],
     [
-      "desktop/app/src/*",
+      "desktop/apps/desktop/src/*",
       "ui"
     ],
     [
-      "desktop/app/src/app/**",
+      "desktop/apps/desktop/src/app/**",
       "ui"
     ],
     [
-      "desktop/app/src/features/**",
+      "desktop/apps/desktop/src/features/**",
       "ui"
     ],
     [
-      "desktop/app/src/ui/**",
+      "desktop/apps/desktop/src/ui/**",
       "ui"
     ],
     [
-      "desktop/app/src/assets/**",
+      "desktop/apps/desktop/src/assets/**",
       "ui"
     ],
     [
-      "desktop/app/src/lib/sample.ts",
+      "desktop/apps/desktop/src/lib/sample.ts",
       "ui"
     ],
     [
-      "desktop/app/src/test/**",
+      "desktop/apps/desktop/src/test/**",
       "qa"
     ],
     [
@@ -279,7 +286,7 @@
       "ai"
     ],
     [
-      "desktop/sidecars/engine/**",
+      "desktop/sidecars/node/**",
       "ai"
     ],
     [
@@ -288,6 +295,22 @@
     ],
     [
       "desktop/sidecars/python/uv.lock",
+      "any"
+    ],
+    [
+      "desktop/packages/**",
+      "backend"
+    ],
+    [
+      "desktop/services/**",
+      "backend"
+    ],
+    [
+      "desktop/services/ai-worker/**",
+      "ml"
+    ],
+    [
+      "desktop/services/ai-worker/uv.lock",
       "any"
     ],
     [
@@ -311,11 +334,15 @@
       "build"
     ],
     [
-      "desktop/app/src-tauri/tauri.conf.json",
+      "desktop/apps/desktop/src-tauri/tauri.conf.json",
       "build"
     ],
     [
-      "desktop/app/src-tauri/icons/**",
+      "desktop/apps/desktop/src-tauri/icons/**",
+      "build"
+    ],
+    [
+      "desktop/.dockerignore",
       "build"
     ],
     [
@@ -349,11 +376,11 @@
         "ai"
       ],
       "files": [
-        "desktop/crates/tl-project/src/**",
-        "desktop/crates/tl-commands/src/**",
-        "desktop/app/src/types/**"
+        "desktop/engine/tl-project/src/**",
+        "desktop/engine/tl-commands/src/**",
+        "desktop/apps/desktop/src/types/**"
       ],
-      "rule": "core changes the Rust types; shell regenerates app/src/types; ui and ai adapt. Nobody edits generated types by hand."
+      "rule": "core changes the Rust types; shell regenerates apps/desktop/src/types; ui and ai adapt. Nobody edits generated types by hand."
     },
     {
       "name": "Tauri commands and events ↔ ipc.ts",
@@ -362,8 +389,8 @@
         "ui"
       ],
       "files": [
-        "desktop/app/src-tauri/src/**",
-        "desktop/app/src/lib/ipc.ts"
+        "desktop/apps/desktop/src-tauri/src/**",
+        "desktop/apps/desktop/src/lib/ipc.ts"
       ],
       "rule": "The interface calls the engine only through typed functions in ipc.ts. A new call is a shell job first."
     },
@@ -374,8 +401,8 @@
         "ai"
       ],
       "files": [
-        "desktop/crates/tl-commands/src/**",
-        "desktop/crates/tl-agent/src/**"
+        "desktop/engine/tl-commands/src/**",
+        "desktop/engine/tl-agent/src/**"
       ],
       "rule": "Every agent-facing tool maps to Commands. A new command is a core job; exposing it to agents is an ai job."
     },
@@ -398,8 +425,8 @@
         "render"
       ],
       "files": [
-        "desktop/crates/tl-media/src/**",
-        "desktop/crates/tl-render/src/**"
+        "desktop/engine/tl-media/src/**",
+        "desktop/engine/tl-render/src/**"
       ],
       "rule": "tl-media hands decoded frames through one trait; tl-render never calls FFmpeg."
     },
@@ -410,8 +437,8 @@
         "audio"
       ],
       "files": [
-        "desktop/crates/tl-media/src/**",
-        "desktop/crates/tl-audio/src/**"
+        "desktop/engine/tl-media/src/**",
+        "desktop/engine/tl-audio/src/**"
       ],
       "rule": "tl-media hands decoded f32 samples at the project rate; tl-audio owns mixing, effects, meters and the playback clock."
     },
@@ -424,7 +451,7 @@
         "ui"
       ],
       "files": [
-        "desktop/crates/tl-audio/src/**"
+        "desktop/engine/tl-audio/src/**"
       ],
       "rule": "The audio clock is the master clock for playback; video frames are chosen for its time."
     },
@@ -438,6 +465,33 @@
         "desktop/docs/design/**"
       ],
       "rule": "ui builds what the spec says; a change in behaviour goes back to the designer first."
+    },
+    {
+      "name": "Desktop app ↔ online service (cloud-api)",
+      "producer": "backend",
+      "consumers": [
+        "shell",
+        "ui",
+        "ai",
+        "ml"
+      ],
+      "files": [
+        "desktop/packages/cloud-api/src/**",
+        "desktop/services/api/src/**"
+      ],
+      "rule": "Every route's types live in packages/cloud-api under /v1. The app talks to the service only through shell's client; the app works fully offline without it."
+    },
+    {
+      "name": "AI job queue (service → worker)",
+      "producer": "backend",
+      "consumers": [
+        "ml"
+      ],
+      "files": [
+        "desktop/services/api/src/**",
+        "desktop/services/ai-worker/src/**"
+      ],
+      "rule": "A job names a tl_ai method and its params; the worker runs it with the same code as the local helper and reports an outcome."
     }
   ]
 }

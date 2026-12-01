@@ -1,0 +1,10 @@
+# Keep build contexts small: the online service images need only sources.
+target/
+**/node_modules/
+**/.venv/
+**/dist/
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+apps/desktop/src-tauri/gen/
+services/.env

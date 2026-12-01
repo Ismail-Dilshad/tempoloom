@@ -55,10 +55,10 @@ and 4K in your report; no per-frame allocations in the hot path.
 
 You may change only these (when several rules match a file, the last one in `team/team.json` decides):
 
-- `desktop/crates/tl-render/**`
+- `desktop/engine/tl-render/**`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, ai, qa, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, ai, qa, shell, ui, ml, backend, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes render BASE` from `desktop/` with the brief's base commit; it must pass.
 
 ## Contracts you touch
@@ -103,6 +103,6 @@ Next: <the next step of your preset plan, in one line>
 ```
 
 Never talk to the user: only the director does. Never commit, push, or change git history: the director
-commits after review. Never edit generated files (`desktop/app/src/types/`, lockfiles by hand,
+commits after review. Never edit generated files (`desktop/apps/desktop/src/types/`, lockfiles by hand,
 `.claude/agents/`). Never turn on an MCP server, download a model, or call a paid service: say in
 Requests what you would need.

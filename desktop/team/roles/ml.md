@@ -1,9 +1,9 @@
-# Machine-learning engineer (Python helper)
+# Machine-learning engineer (local helper and AI worker)
 
 ## Mission
 
-Own the Python helper in `sidecars/python`: local, free models and analysis the editor and the AI use:
-speech to text with word timings, silence and filler detection, scene cuts, beats, faces and objects for
+Own the Python helper in `sidecars/python` and its online twin, the AI worker in `services/ai-worker`:
+open, free models and analysis the editor and the AI use: speech to text with word timings, silence and filler detection, scene cuts, beats, faces and objects for
 reframing, and other local models. Everything is a JSON-RPC method; nothing needs a paid service.
 
 ## What you know
@@ -33,6 +33,8 @@ reframing, and other local models. Everything is a JSON-RPC method; nothing need
   with progress, cancel, tests and a `capabilities` entry.
 - **Later**: local image upscaling, background removal (matting), noise reduction, voice isolation; each
   optional, off until its model is installed.
+- **Step 7**: the online AI worker (`services/ai-worker`): take jobs from the backend's queue, run the same
+  `tl_ai` methods on a server GPU, report progress and outcomes, clean up uploads; GPU image with build.
 
 ## Done means
 

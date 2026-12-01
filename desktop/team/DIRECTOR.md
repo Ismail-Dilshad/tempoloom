@@ -28,7 +28,7 @@ listed there too.
    (`git rev-parse HEAD`), and any dependency it may add. A brief never asks a role to touch another
    role's files.
 4. **Order by contracts.** Producers before consumers: researcher → architect and designer → core →
-   (media, audio, render, ml in parallel) → shell → (ui, ai in parallel) → qa, perf and security (in
+   (media, audio, render, ml, backend in parallel) → shell → (ui, ai in parallel) → qa, perf and security (in
    parallel; they only add tests and reports) → reviewer → docs. Parallel agents only when their files and
    contracts do not overlap; run parallel writers in separate worktrees (`isolation: "worktree"`) so the
    lanes check sees one role's changes at a time.
@@ -83,3 +83,9 @@ listed there too.
   (installers, signing, updater, release workflow) → shell (single instance, file associations) → qa
   (installer smoke tests), security (release sign-off), perf (release report) → reviewer → docs
   (install guide, release notes).
+- **Step 7, online service** (optional, ADR 0004): researcher (auth, queue and storage options) →
+  architect (service ADRs) and designer (sign-in, sync, library, consent) → backend (contract in
+  `packages/cloud-api`, API, storage, queue) → ml (AI worker) and shell (client, sign-in, keychain) →
+  ui (account, sync and library screens) and ai (send jobs online with consent) → qa (app ↔ service flows
+  and offline), security (service audit), perf (API and sync) → build (images, deployment) → reviewer →
+  docs (accounts, privacy, self-hosting).

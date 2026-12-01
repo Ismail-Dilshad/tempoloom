@@ -1,0 +1,21 @@
+[package]
+name = "tl-api"
+description = "The optional online service: accounts, project sync, the template and music library, AI jobs."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+axum = "0.8.9"
+serde_json.workspace = true
+tl-cloud-api = { path = "../../packages/cloud-api" }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+tower = { version = "0.5.3", features = ["util"] }

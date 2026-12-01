@@ -1,4 +1,4 @@
-// The project model as the interface sees it. It mirrors crates/tl-project (Rust is the source of
+// The project model as the interface sees it. It mirrors engine/tl-project (Rust is the source of
 // truth); from step 2 these types are generated from the Rust structs instead of written by hand.
 
 export type Id = string;

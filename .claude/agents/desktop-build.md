@@ -43,6 +43,8 @@ icons, installers, updates and signing. Every other role relies on a green, fast
 - **Step 5**: Python and Node sidecars buildable in CI.
 - **Step 6**: installers for three platforms, signing config, updater, release workflow on tags,
   licence report, installer smoke tests (with qa).
+- **Step 7**: Docker images for the API and AI worker (small, non-root, pinned bases), image builds in
+  CI, a deployment recipe for a server with a GPU; `docker compose config` checked in CI.
 
 ## Done means
 
@@ -58,12 +60,13 @@ You may change only these (when several rules match a file, the last one in `tea
 - `desktop/rust-toolchain.toml`
 - `desktop/rustfmt.toml`
 - `desktop/scripts/doctor.mjs`
-- `desktop/app/src-tauri/tauri.conf.json`
-- `desktop/app/src-tauri/icons/**`
+- `desktop/apps/desktop/src-tauri/tauri.conf.json`
+- `desktop/apps/desktop/src-tauri/icons/**`
+- `desktop/.dockerignore`
 - `.github/workflows/desktop.yml`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, render, ai, qa, shell, ui, ml). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, render, ai, qa, shell, ui, ml, backend). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes build BASE` from `desktop/` with the brief's base commit; it must pass.
 
 
@@ -102,6 +105,6 @@ Next: <the next step of your preset plan, in one line>
 ```
 
 Never talk to the user: only the director does. Never commit, push, or change git history: the director
-commits after review. Never edit generated files (`desktop/app/src/types/`, lockfiles by hand,
+commits after review. Never edit generated files (`desktop/apps/desktop/src/types/`, lockfiles by hand,
 `.claude/agents/`). Never turn on an MCP server, download a model, or call a paid service: say in
 Requests what you would need.

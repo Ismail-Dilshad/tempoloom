@@ -34,6 +34,8 @@ icons, installers, updates and signing. Every other role relies on a green, fast
 - **Step 5**: Python and Node sidecars buildable in CI.
 - **Step 6**: installers for three platforms, signing config, updater, release workflow on tags,
   licence report, installer smoke tests (with qa).
+- **Step 7**: Docker images for the API and AI worker (small, non-root, pinned bases), image builds in
+  CI, a deployment recipe for a server with a GPU; `docker compose config` checked in CI.
 
 ## Done means
 

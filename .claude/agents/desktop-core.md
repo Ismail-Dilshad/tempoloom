@@ -61,16 +61,16 @@ Your check passes; every new command has tests for apply, invalid input and undo
 
 You may change only these (when several rules match a file, the last one in `team/team.json` decides):
 
-- `desktop/crates/tl-project/**`
-- `desktop/crates/tl-commands/**`
+- `desktop/engine/tl-project/**`
+- `desktop/engine/tl-commands/**`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, media, audio, render, ai, qa, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, media, audio, render, ai, qa, shell, ui, ml, backend, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes core BASE` from `desktop/` with the brief's base commit; it must pass.
 
 ## Contracts you touch
 
-- **Project model and commands → TypeScript types** (you produce it): core changes the Rust types; shell regenerates app/src/types; ui and ai adapt. Nobody edits generated types by hand.
+- **Project model and commands → TypeScript types** (you produce it): core changes the Rust types; shell regenerates apps/desktop/src/types; ui and ai adapt. Nobody edits generated types by hand.
 - **Commands ↔ the editor's MCP tools** (you produce it): Every agent-facing tool maps to Commands. A new command is a core job; exposing it to agents is an ai job.
 
 Changing a contract you produce: say so first in your report under **Contract changes**, with every consumer named.
@@ -110,6 +110,6 @@ Next: <the next step of your preset plan, in one line>
 ```
 
 Never talk to the user: only the director does. Never commit, push, or change git history: the director
-commits after review. Never edit generated files (`desktop/app/src/types/`, lockfiles by hand,
+commits after review. Never edit generated files (`desktop/apps/desktop/src/types/`, lockfiles by hand,
 `.claude/agents/`). Never turn on an MCP server, download a model, or call a paid service: say in
 Requests what you would need.

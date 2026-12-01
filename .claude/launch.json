@@ -10,7 +10,7 @@
     {
       "name": "desktop-ui",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "desktop/app", "dev:web"],
+      "runtimeArgs": ["--dir", "desktop/apps/desktop", "dev:web"],
       "port": 1420
     }
   ]

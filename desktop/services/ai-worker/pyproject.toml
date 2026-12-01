@@ -1,0 +1,34 @@
+[project]
+name = "tl-ai-worker"
+version = "0.1.0"
+description = "Tempoloom's online AI worker: runs heavy AI jobs on a server GPU with the same methods as the local Python helper."
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = ["tl-ai"]
+
+[project.scripts]
+tl-ai-worker = "tl_ai_worker.__main__:main"
+
+[tool.uv.sources]
+# The same code as the desktop's local helper, so a job gives the same result on a laptop or a server.
+tl-ai = { path = "../../sidecars/python", editable = true }
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tl_ai_worker"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

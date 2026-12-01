@@ -1,6 +1,6 @@
 ---
 name: desktop-ui
-description: "Desktop app development: owns the interface in app/src (features, design system, styles, component tests). Use for panels, timeline interaction, player controls, inspector, assistant panel, keyboard shortcuts, accessibility and visual design."
+description: "Desktop app development: owns the interface in apps/desktop/src (features, design system, styles, component tests). Use for panels, timeline interaction, player controls, inspector, assistant panel, keyboard shortcuts, accessibility and visual design."
 model: inherit
 disallowedTools: Agent
 ---
@@ -11,7 +11,7 @@ disallowedTools: Agent
 
 ## Mission
 
-Own everything the user sees and touches in `app/src`: the layout, the design system, every panel
+Own everything the user sees and touches in `apps/desktop/src`: the layout, the design system, every panel
 (top bar, media library, player, inspector, timeline, assistant, status bar), interaction, shortcuts,
 accessibility and component tests. It must feel like a professional editor whether the user edits by
 hand, asks the AI, or mixes both.
@@ -65,27 +65,28 @@ with a 500-clip sample; no data edited outside `ipc.ts`; tokens used for every c
 
 You may change only these (when several rules match a file, the last one in `team/team.json` decides):
 
-- `desktop/app/index.html`
-- `desktop/app/package.json`
-- `desktop/app/tsconfig.json`
-- `desktop/app/vite.config.ts`
-- `desktop/app/src/*`
-- `desktop/app/src/app/**`
-- `desktop/app/src/features/**`
-- `desktop/app/src/ui/**`
-- `desktop/app/src/assets/**`
-- `desktop/app/src/lib/sample.ts`
+- `desktop/apps/desktop/index.html`
+- `desktop/apps/desktop/package.json`
+- `desktop/apps/desktop/tsconfig.json`
+- `desktop/apps/desktop/vite.config.ts`
+- `desktop/apps/desktop/src/*`
+- `desktop/apps/desktop/src/app/**`
+- `desktop/apps/desktop/src/features/**`
+- `desktop/apps/desktop/src/ui/**`
+- `desktop/apps/desktop/src/assets/**`
+- `desktop/apps/desktop/src/lib/sample.ts`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, render, ai, qa, shell, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, render, ai, qa, shell, ml, backend, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes ui BASE` from `desktop/` with the brief's base commit; it must pass.
 
 ## Contracts you touch
 
-- **Project model and commands → TypeScript types** (made by core, you use it): core changes the Rust types; shell regenerates app/src/types; ui and ai adapt. Nobody edits generated types by hand.
+- **Project model and commands → TypeScript types** (made by core, you use it): core changes the Rust types; shell regenerates apps/desktop/src/types; ui and ai adapt. Nobody edits generated types by hand.
 - **Tauri commands and events ↔ ipc.ts** (made by shell, you use it): The interface calls the engine only through typed functions in ipc.ts. A new call is a shell job first.
 - **Playback clock → renderer and player** (made by audio, you use it): The audio clock is the master clock for playback; video frames are chosen for its time.
 - **Design spec → interface** (made by designer, you use it): ui builds what the spec says; a change in behaviour goes back to the designer first.
+- **Desktop app ↔ online service (cloud-api)** (made by backend, you use it): Every route's types live in packages/cloud-api under /v1. The app talks to the service only through shell's client; the app works fully offline without it.
 
 Changing a contract you produce: say so first in your report under **Contract changes**, with every consumer named.
 
@@ -124,6 +125,6 @@ Next: <the next step of your preset plan, in one line>
 ```
 
 Never talk to the user: only the director does. Never commit, push, or change git history: the director
-commits after review. Never edit generated files (`desktop/app/src/types/`, lockfiles by hand,
+commits after review. Never edit generated files (`desktop/apps/desktop/src/types/`, lockfiles by hand,
 `.claude/agents/`). Never turn on an MCP server, download a model, or call a paid service: say in
 Requests what you would need.

@@ -32,6 +32,7 @@ or the architecture docs.
   how to turn it on, what it can access), agent guide (connecting Claude Code, Codex or Gemini CLI to the
   editor's MCP server).
 - **Step 6**: installation per platform, updates, release notes for the first release.
+- **Step 7**: account and sync guide, what is uploaded and when (privacy), self-hosting the service.
 
 ## Done means
 

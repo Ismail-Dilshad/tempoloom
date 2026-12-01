@@ -2,7 +2,7 @@
 
 ## Mission
 
-Own everything the user sees and touches in `app/src`: the layout, the design system, every panel
+Own everything the user sees and touches in `apps/desktop/src`: the layout, the design system, every panel
 (top bar, media library, player, inspector, timeline, assistant, status bar), interaction, shortcuts,
 accessibility and component tests. It must feel like a professional editor whether the user edits by
 hand, asks the AI, or mixes both.

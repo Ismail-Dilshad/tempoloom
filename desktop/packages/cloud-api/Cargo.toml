@@ -1,0 +1,16 @@
+[package]
+name = "tl-cloud-api"
+description = "The contract between the desktop app and the online service: request and response types only."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

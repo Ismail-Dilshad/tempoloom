@@ -8,6 +8,7 @@ const checks = [
   {name: 'Rust (cargo)', cmd: 'cargo', args: ['--version'], need: 'https://rustup.rs'},
   {name: 'uv (Python)', cmd: 'uv', args: ['--version'], need: 'https://docs.astral.sh/uv/'},
   {name: 'FFmpeg', cmd: 'ffmpeg', args: ['-version'], need: 'https://ffmpeg.org/download.html (needed from step 4)', optional: true},
+  {name: 'Docker', cmd: 'docker', args: ['--version'], need: 'https://docs.docker.com/get-docker/ (only to run the online service with docker compose)', optional: true},
 ];
 if (process.platform === 'win32') {
   checks.push({name: 'WebView2', cmd: 'reg', args: ['query', 'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\EdgeUpdate\\Clients\\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', '/v', 'pv'], need: 'Microsoft Edge WebView2 Runtime (included in Windows 11)'});

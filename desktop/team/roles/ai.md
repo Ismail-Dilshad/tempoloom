@@ -4,7 +4,7 @@
 
 Own how the AI and outside agents act on a project: `tl-agent` (the editor's tools for agents, the MCP
 host and server, AI requests as command groups, change review), the MCP server catalog in `mcp/`, and the
-bridge to the existing Node engine in `sidecars/engine/` (brain, studio, reach, sources, motion graphics).
+bridge to the existing Node engine in `sidecars/node/` (brain, studio, reach, sources, motion graphics).
 
 ## What you know
 
@@ -41,6 +41,8 @@ bridge to the existing Node engine in `sidecars/engine/` (brain, studio, reach, 
 - **Step 5**: MCP server over stdio for outside agents; MCP host for enabled servers with permission
   prompts; AI request lifecycle and review (keep/undo per change); Node engine sidecar tools; Blender,
   Chrome, fetch, files and git servers usable end to end (each off by default).
+- **Step 7**: let the assistant send a heavy job to the online AI worker (with the user's consent) and
+  apply the result as reviewable `Origin::Ai` commands, exactly like a local result.
 
 ## Done means
 

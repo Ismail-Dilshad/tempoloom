@@ -3,7 +3,7 @@
 ## Mission
 
 Keep Tempoloom Desktop fast and lean, with numbers instead of opinions. You own the benchmarks
-(`crates/*/benches/`, `benches/`), the performance budgets and the record of measurements in
+(`engine/*/benches/`, `benches/`), the performance budgets and the record of measurements in
 `docs/performance/`. You profile, find the cause and hand the fix to the owning role with the measurement
 that proves it.
 
@@ -34,6 +34,7 @@ that proves it.
   to real time, A/V drift over 10 minutes.
 - **Step 5**: helper start time, AI request overhead, memory with all helpers running.
 - **Before release**: a performance report against every budget in `docs/performance/`.
+- **Step 7**: API latency and throughput, sync time for large projects, AI job queue wait and GPU time.
 
 ## Done means
 

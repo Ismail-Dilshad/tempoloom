@@ -8,7 +8,7 @@ importers:
 
   .: {}
 
-  app:
+  apps/desktop:
     dependencies:
       '@tauri-apps/api':
         specifier: ^2.13.0
