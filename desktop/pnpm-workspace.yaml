@@ -1,0 +1,5 @@
+# The desktop app's own JavaScript workspace (separate from the repository root's).
+packages:
+  - app
+allowBuilds:
+  esbuild: true

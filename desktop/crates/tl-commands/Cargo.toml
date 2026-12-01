@@ -1,0 +1,15 @@
+[package]
+name = "tl-commands"
+description = "The command bus: every change to a project, by hand, by the AI or by an agent, with undo and history."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+tl-project.workspace = true
+
+[lints]
+workspace = true

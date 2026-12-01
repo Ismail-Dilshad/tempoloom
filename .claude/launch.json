@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["bin/tempoloom.mjs", "studio", "open", "--no-browser", "--port", "4787"],
       "port": 4787
+    },
+    {
+      "name": "desktop-ui",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "desktop/app", "dev:web"],
+      "port": 1420
     }
   ]
 }

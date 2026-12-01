@@ -1,0 +1,52 @@
+{
+  "servers": {
+    "tempoloom": {
+      "name": "Tempoloom engine",
+      "description": "The studio's own tools: brain, motion graphics, footage editing, captions, free sources, platform reach (YouTube, TikTok, Instagram, X…) and web reading.",
+      "area": "editing",
+      "command": "pnpm",
+      "args": ["--dir", "..", "tempoloom", "mcp"],
+      "enabled": false
+    },
+    "blender": {
+      "name": "Blender",
+      "description": "3D scenes, objects and renders made in Blender on this computer (needs Blender and its MCP add-on).",
+      "area": "threed",
+      "command": "uvx",
+      "args": ["blender-mcp"],
+      "enabled": false
+    },
+    "chrome": {
+      "name": "Chrome",
+      "description": "A real Chrome the AI can open, read, click and screenshot: research, references, web apps.",
+      "area": "browser",
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@latest"],
+      "enabled": false
+    },
+    "fetch": {
+      "name": "Web pages",
+      "description": "Reads any web page as text for research and references.",
+      "area": "search",
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+      "enabled": false
+    },
+    "files": {
+      "name": "Project files",
+      "description": "Reads and writes files in the workspace folder only.",
+      "area": "files",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "../workspace"],
+      "enabled": false
+    },
+    "git": {
+      "name": "Git",
+      "description": "Version history for code the AI writes for effects, templates and scripts.",
+      "area": "coding",
+      "command": "uvx",
+      "args": ["mcp-server-git", "--repository", ".."],
+      "enabled": false
+    }
+  }
+}

@@ -1,0 +1,75 @@
+/* Design tokens: every colour, size, radius, shadow and timing the interface uses.
+   Same direction as the web Studio ("screening room"): soft slate surfaces around the lit work,
+   light from above, one accent (cyan). Components read only these names. */
+:root {
+  color-scheme: dark;
+
+  /* colour */
+  --bg: #17181f;
+  --chrome: #131419;
+  --surface-1: #1e2028;
+  --surface-2: #23252e;
+  --surface-3: #272a34;
+  --surface-inset: #121319;
+  --surface-hover: #2e313d;
+  --line: #2b2e39;
+  --line-strong: #434756;
+  --text: #edeff5;
+  --text-2: #a9aebf;
+  --text-3: #9198ab;
+  --accent: #22c3d6;
+  --accent-hover: #3fd0e0;
+  --accent-soft: rgb(34 195 214 / 15%);
+  --on-accent: #062a2f;
+  --good: #5fd4ae;
+  --warn: #f0c566;
+  --bad: #ff8a8a;
+  --good-soft: rgb(95 212 174 / 13%);
+  --bad-soft: rgb(255 138 138 / 13%);
+
+  /* track colours on the timeline */
+  --clip-video: #2f5d8a;
+  --clip-audio: #2f7a5f;
+  --clip-text: #7a4f9a;
+  --clip-overlay: #8a6a2f;
+
+  /* light from above */
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 5%);
+  --shadow-rest: var(--highlight), 0 1px 2px rgb(0 0 0 / 22%);
+  --shadow-pop: var(--highlight), 0 2px 6px rgb(0 0 0 / 22%), 0 14px 36px -10px rgb(0 0 0 / 55%);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px color-mix(in srgb, var(--accent) 85%, transparent);
+
+  /* type */
+  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  --type-title: 600 15px/22px var(--font-ui);
+  --type-body: 400 13px/19px var(--font-ui);
+  --type-strong: 500 13px/19px var(--font-ui);
+  --type-caption: 500 12px/16px var(--font-ui);
+  --type-micro: 500 11px/14px var(--font-ui);
+
+  /* spacing (4-point scale) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+
+  /* radius grows with hierarchy */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* motion */
+  --dur-fast: 140ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* layout */
+  --topbar-h: 44px;
+  --statusbar-h: 26px;
+  --timeline-h: 300px;
+  --library-w: 340px;
+  --inspector-w: 300px;
+  --assistant-w: 360px;
+}

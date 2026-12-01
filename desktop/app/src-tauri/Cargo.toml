@@ -1,0 +1,25 @@
+[package]
+name = "tempoloom-desktop"
+description = "Tempoloom Desktop: the window and the bridge between the interface and the engine crates."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lib]
+# The library holds the app (run()); the binary only starts it. Mobile builds need the other crate types.
+name = "tempoloom_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.6.3", features = [] }
+
+[dependencies]
+serde.workspace = true
+tl-project.workspace = true
+tl-agent.workspace = true
+tauri = { version = "2.11.6", features = [] }
+
+[lints]
+workspace = true

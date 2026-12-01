@@ -1,0 +1,22 @@
+{
+  "name": "tempoloom-desktop",
+  "private": true,
+  "description": "Tempoloom Desktop: the workspace root. Scripts here run every part (UI, Rust, Python).",
+  "packageManager": "pnpm@11.8.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "doctor": "node scripts/doctor.mjs",
+    "dev": "pnpm --filter @tempoloom/app tauri dev",
+    "dev:web": "pnpm --filter @tempoloom/app dev:web",
+    "build": "pnpm --filter @tempoloom/app tauri build",
+    "typecheck": "pnpm --filter @tempoloom/app typecheck",
+    "test": "pnpm test:web && pnpm test:rust && pnpm test:python",
+    "test:web": "pnpm --filter @tempoloom/app test",
+    "test:rust": "cargo test --workspace",
+    "test:python": "uv run --project sidecars/python pytest sidecars/python/tests -q",
+    "lint": "pnpm typecheck && cargo clippy --workspace --all-targets -- -D warnings && uv run --project sidecars/python ruff check sidecars/python",
+    "format": "cargo fmt --all && uv run --project sidecars/python ruff format sidecars/python"
+  }
+}

@@ -34,11 +34,14 @@ it.skipIf(process.env.RUN_BROWSER_TESTS!=='1')('learns from a video while the ed
   const dialog=await open();
   expect(await page.getByRole('button',{name:'Notifications'}).count()).toBe(0);
   expect(await page.getByRole('button',{name:'Brain',exact:true}).count()).toBe(0);
-  await dialog.getByLabel('Reference video').setInputFiles(clip);
-  await dialog.getByLabel('What should it learn?').fill('Learn the motion.');
-  await dialog.getByRole('button',{name:'Learn',exact:true}).click();
-  await dialog.getByText(/Learning in the background|Learned from the video/).waitFor();
-  await dialog.getByRole('button',{name:'Close',exact:true}).click();
+  // Feed the brain puts the video on the timeline; what to learn is said in Ask AI, which opens for it
+  await dialog.locator('[data-feed-file]').setInputFiles(clip);
+  await dialog.getByRole('button',{name:'Add to timeline',exact:true}).click();
+  await dialog.waitFor({state:'detached'});
+  const ask=page.getByLabel('Tell the AI what to do');
+  await ask.fill('Learn the motion.');
+  await ask.press('Enter');
+  await page.locator('#panel').getByText(/Learning from .* in the background|Learned from/).first().waitFor();
   expect(page.url()).toBe(project);
   await page.locator('#view .editor').waitFor();
   await server.idle();

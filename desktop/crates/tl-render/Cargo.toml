@@ -1,0 +1,13 @@
+[package]
+name = "tl-render"
+description = "The compositor: draws each frame of a project on the GPU (wgpu, from step 4)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+tl-project.workspace = true
+
+[lints]
+workspace = true
