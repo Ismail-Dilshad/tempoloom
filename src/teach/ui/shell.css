@@ -1257,6 +1257,7 @@ body .iconbtn.find-filter{flex:none;width:var(--control-height);height:var(--con
 .ed-clip.text{background:hsl(270 45% 42%)}
 .ed-clip.audio{background:hsl(160 45% 26%)}
 .ed-clip.sel{box-shadow:inset 0 0 0 2px #fff;z-index:1}
+.ed-clip.ai-mark{outline:2px dashed var(--accent);outline-offset:-2px}/* made or changed by the AI, waiting for Keep or Undo */
 .ed-strip{position:absolute;inset:16px 0 0;display:flex}.ed-strip img,.ed-strip i{flex:1 0 56px;width:56px;height:100%;object-fit:cover}
 .ed-wave{position:absolute;inset:16px 0 2px;width:100%;height:calc(100% - 18px);fill:rgb(255 255 255 / .55)}
 .ed-clip-label{position:absolute;left:6px;right:6px;top:2px;display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#fff;font:var(--type-caption);font-size:10px;font-weight:600;line-height:12px}

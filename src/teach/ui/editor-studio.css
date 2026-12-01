@@ -1315,6 +1315,21 @@ body:has(> .shell[data-focus]) #modal .ed-title-layers button[aria-pressed=true]
 .editor .ai-reply .ai-msg { justify-self: start; border-start-start-radius: 3px; background: var(--ed-head); }
 .editor .ai-msg.error { background: var(--bad-soft); color: var(--bad); }
 .editor .ai-msg.working { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }
+/* Reviewing the AI's changes: one row per clip (or the project's settings), Keep or Undo each */
+.editor .ai-review { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--ed-field); }
+.editor .ai-review header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: var(--type-small); }
+.editor .ai-review header span { color: var(--text-3); font: var(--type-caption); }
+.editor .ai-review ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; max-height: 280px; overflow-y: auto; }
+.editor .ai-change { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2px; padding-inline-start: 8px; border-inline-start: 3px solid var(--accent); border-radius: 4px; }
+.editor .ai-change.removed { border-inline-start-color: var(--bad); }
+.editor .ai-change.project { border-inline-start-color: var(--text-3); }
+.editor .ai-change-show { display: grid; min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--text); text-align: start; cursor: pointer; }
+.editor .ai-change-show:disabled { cursor: default; }
+.editor .ai-change-show:not(:disabled):hover .ai-change-name { text-decoration: underline; }
+.editor .ai-change-name { overflow: hidden; font: var(--type-small); white-space: nowrap; text-overflow: ellipsis; }
+.editor .ai-change-note { color: var(--text-3); font: var(--type-caption); font-size: 11px; }
+.editor .ai-change.removed .ai-change-name { text-decoration: line-through; color: var(--text-2); }
+.editor .ai-review footer { display: flex; gap: 6px; justify-content: flex-end; }
 .editor .ai-compose {
   display: grid;
   gap: 4px;

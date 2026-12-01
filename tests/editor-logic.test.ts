@@ -306,6 +306,29 @@ describe('project files',()=>{
  });
 });
 
+describe('reviewing the AI’s changes',()=>{
+ const before={id:'p',ratio:'16:9',tracks:[{id:'v',kind:'video',main:true},{id:'t',kind:'text'}],
+  clips:[{id:'a',track:'v',media:'m',start:0,dur:4},{id:'b',track:'v',media:'m',start:4,dur:3},{id:'title',track:'t',text:'Hi',start:1,dur:2}]};
+ const after={id:'p',ratio:'9:16',tracks:[{id:'v',kind:'video',main:true},{id:'c',kind:'text'}],
+  clips:[{dur:2,start:0,media:'m',track:'v',id:'a'},{id:'b',track:'v',media:'m',start:2,dur:3,fx:{glow:40}},{id:'cap',track:'c',text:'Welcome',start:0,dur:2}]};
+ const diff=f<(b:object,a:object)=>{key:string;kind:string;what?:string;fields?:string[]}[]>('edAiDiff');
+ it('lists each clip added, removed or changed, then the project settings, and ignores field order',()=>{
+  const items=diff(before,after);
+  expect(items.map(x=>x.key)).toEqual(['c:a','a:cap','r:title','c:b','p']);
+  expect(items.find(x=>x.key==='c:a')!.what).toBe('trimmed');expect(items.find(x=>x.key==='c:b')!.what).toBe('moved, effects');
+  expect(items.find(x=>x.key==='p')!.fields).toEqual(['ratio']);
+  expect(diff(before,JSON.parse(JSON.stringify(before)))).toEqual([]);
+ });
+ it('undoes one change and leaves the others (and the clip’s lost track comes back)',()=>{
+  const revert=f<(p:object,x:object)=>void>('edAiRevert'),items=diff(before,after),p=JSON.parse(JSON.stringify(after));
+  for(const key of ['r:title','c:b','a:cap','p'])revert(p,items.find(x=>x.key===key)!);
+  expect(p.clips.map((c:{id:string})=>c.id).sort()).toEqual(['a','b','title']);
+  expect(p.clips.find((c:{id:string})=>c.id==='a').dur).toBe(2);// not undone: kept as the AI left it
+  expect(p.clips.find((c:{id:string})=>c.id==='b')).toEqual(before.clips[1]);
+  expect(p.tracks.map((t:{id:string})=>t.id)).toContain('t');expect(p.ratio).toBe('16:9');
+ });
+});
+
 describe('keyframe graph',()=>{
  const clip={id:'g',start:10,dur:4,kf:{scale:[{t:0,v:.6},{t:2,v:1.2,e:'out'},{t:4,v:.9}],opacity:[{t:1,v:.5}]}};
  it('shows every keyframe and the curve between them, with room around it',()=>{

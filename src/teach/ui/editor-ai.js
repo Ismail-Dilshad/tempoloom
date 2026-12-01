@@ -23,7 +23,7 @@ function edAiLog(id){
   ${edAiReply(esc(entry.ai),entry.error?'error':'ai',entry.at)}</div>`).join('');
  const busy=edAiBusy===id?`<div class="ai-turn">${edAiPending?`<div class="ai-msg you" dir="auto">${esc(edAiPending)}</div>`:''}
   ${edAiReply('<span class="spin"></span> Working on it…','ai working')}</div>`:'';
- if(turns||busy)return turns+busy;
+ if(turns||busy)return turns+edAiReviewHtml(id)+busy;
  const editing=Ed.p?.clips.some(c=>c.media);
  const ideas=editing
   ?['Cut the pauses and silences','Add captions to the speech','Reframe it to 9:16 for Shorts','Add a title at the start']
@@ -56,7 +56,14 @@ function edAiDrawer(keepOpen=false){
  const form=el.querySelector('[data-ai-form]'),input=form.querySelector('[data-ai-prompt]');
  autoGrow(input);input.oninput=()=>{store.set(edAiDraftKey(id),input.value);autoGrow(input);};
  input.addEventListener('keydown',e=>{if(e.key==='Escape')return;e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}});
- el.querySelector('[data-ai-log]').addEventListener('click',e=>{const idea=e.target.closest('[data-ai-idea]');if(!idea||input.disabled)return;
+ el.querySelector('[data-ai-log]').addEventListener('click',e=>{
+  const item=e.target.closest('[data-ai-item]')?.dataset.aiItem,all=()=>store.get(edAiReviewKey(id),null)?.pending||[];
+  if(e.target.closest('[data-ai-keep-all]'))return edAiDecide(id,all(),true);
+  if(e.target.closest('[data-ai-undo-all]'))return edAiDecide(id,all(),false);
+  if(item&&e.target.closest('[data-ai-keep]'))return edAiDecide(id,[item],true);
+  if(item&&e.target.closest('[data-ai-undo]'))return edAiDecide(id,[item],false);
+  if(item&&e.target.closest('[data-ai-show]'))return edAiShow(id,item);
+  const idea=e.target.closest('[data-ai-idea]');if(!idea||input.disabled)return;
   input.value=idea.textContent;store.set(edAiDraftKey(id),input.value);autoGrow(input);input.focus();});
  form.onsubmit=e=>{e.preventDefault();const prompt=input.value.trim();
   if(prompt.length<3){input.focus();return toast('Say what the AI should do.',true);}
@@ -201,9 +208,11 @@ async function edAwaitAiJob(localId){
   for(;;){job=await api('/api/editor/ai/jobs/'+pending.id);if(job.state!=='running')break;await new Promise(r=>setTimeout(r,1200));}
   if(job.state==='failed')throw new Error(job.error||'The AI could not do that');
   // In now when the timeline has no unsaved edits; otherwise the sync asks which version to keep.
-  const link=edSharedLink(localId);
-  if(link&&Ed.p?.id===localId&&await edSharedHash(edSharedSnapshot(Ed.p))===link.hash)await edPullShared(localId,link);
-  edAiFinish(localId,pending.prompt,`${job.result.summary}. Change anything by hand; Undo takes it back.`);
+  const link=edSharedLink(localId);let review=0;
+  if(link&&Ed.p?.id===localId&&!Ed.stack?.length&&await edSharedHash(edSharedSnapshot(Ed.p))===link.hash){
+   const before=JSON.parse(JSON.stringify(Ed.p));await edPullShared(localId,link);
+   if(Ed.p?.id===localId)review=edAiStartReview(localId,pending.prompt,before);}
+  edAiFinish(localId,pending.prompt,`${job.result.summary}. ${review?`Keep or undo each change below (${review}), or change anything by hand.`:'Change anything by hand; Undo takes it back.'}`);
  }catch(error){edAiFinish(localId,pending.prompt,error.message,true);}
 }
 function edAiFinish(localId,prompt,ai,error=false){
@@ -214,9 +223,83 @@ function edAiFinish(localId,prompt,ai,error=false){
 }
 /** When a project opens: the drawer as you left it, and any request still running. */
 function edAiResume(localId){
+ edAiMarks(localId);Ed.drawTimeline();// changes still waiting for review, outlined again after a reload
  if(store.get(edAiOpenKey,false))edAiDrawer(true);
  edFollowLearning(localId);
  if(store.get(edAiJobKey(localId),null)&&edAiBusy!==localId)edAwaitAiJob(localId);
+}
+
+// ---------- reviewing what the AI did: each clip it added, removed or changed, kept or undone on its own ----------
+// The timeline before the request is kept; the AI's result goes in whole (as before), then each difference waits
+// in the drawer for Keep or Undo. Undo puts back only that clip (or the project settings), so whatever you changed
+// by hand since stays. Clips waiting for a decision are outlined on the timeline.
+const edAiReviewKey=id=>'ed-ai-review:'+id;
+/** JSON with sorted keys, so two copies of the same clip compare equal whatever order their fields were written in. */
+const edAiSame=(a,b)=>{const s=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(key=>[key,x[key]])):x);return s(a)===s(b);};
+/** What changed in a clip, in a few words. */
+const ED_AI_WHAT={start:'moved',track:'moved',dur:'trimmed',in:'trimmed',text:'text',words:'captions',cap:'captions',title:'title',kf:'animation',animIn:'animation',animOut:'animation',
+ x:'position',y:'position',scale:'size',rotate:'rotation',opacity:'opacity',fx:'effects',grade:'colour',adj:'colour',trans:'transition',speed:'speed',ramp:'speed',
+ volume:'sound',muted:'sound',gainDb:'sound',mask:'mask',key:'green screen',crop:'crop',blend:'blend',media:'replaced'};
+function edAiWhat(b,a){const keys=[...new Set([...Object.keys(b),...Object.keys(a)])].filter(k=>!edAiSame(b[k],a[k]));
+ const words=[...new Set(keys.map(k=>ED_AI_WHAT[k]||'settings'))];return words.slice(0,3).join(', ')+(words.length>3?'…':'');}
+/** The differences between two timelines, in time order: clips added, removed and changed, then project settings. */
+function edAiDiff(before,after){
+ const items=[],B=new Map((before.clips||[]).map(c=>[c.id,c])),A=new Map((after.clips||[]).map(c=>[c.id,c])),trackOf=c=>(before.tracks||[]).find(t=>t.id===c.track)||null;
+ for(const c of after.clips||[]){const b=B.get(c.id);
+  if(!b)items.push({key:'a:'+c.id,kind:'added',id:c.id,after:c});
+  else if(!edAiSame(b,c))items.push({key:'c:'+c.id,kind:'changed',id:c.id,before:b,after:c,track:trackOf(b),what:edAiWhat(b,c)});}
+ for(const b of before.clips||[])if(!A.has(b.id))items.push({key:'r:'+b.id,kind:'removed',id:b.id,before:b,track:trackOf(b)});
+ items.sort((x,y)=>(x.after||x.before).start-(y.after||y.before).start);
+ const skip=new Set(['clips','tracks','id','updated']),fields=[...new Set([...Object.keys(before),...Object.keys(after)])].filter(k=>!skip.has(k)&&!edAiSame(before[k],after[k]));
+ if(fields.length)items.push({key:'p',kind:'project',fields,before:Object.fromEntries(fields.map(k=>[k,before[k]]))});
+ return items;
+}
+/** Puts back one difference in project p as it was before the request. */
+function edAiRevert(p,item){
+ const copy=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+ // a clip coming back needs its track: the old one where it was, if the AI took it away
+ const home=c=>{if(p.tracks.some(t=>t.id===c.track)||!item.track)return;p.tracks.push(copy(item.track));};
+ if(item.kind==='added')p.clips=p.clips.filter(c=>c.id!==item.id);
+ else if(item.kind==='changed'||item.kind==='removed'){const c=copy(item.before),i=p.clips.findIndex(x=>x.id===item.id);if(i>=0)p.clips[i]=c;else p.clips.push(c);home(c);}
+ else if(item.kind==='project')for(const k of item.fields){if(item.before[k]===undefined)delete p[k];else p[k]=copy(item.before[k]);}
+}
+/** The clips outlined on the timeline: those still waiting, in the open project. */
+function edAiMarks(localId){const r=store.get(edAiReviewKey(localId),null);
+ Ed.aiMarks=new Set(r&&Ed.p?.id===localId?r.items.filter(x=>r.pending.includes(x.key)&&x.kind!=='removed'&&x.id).map(x=>x.id):[]);}
+function edAiStartReview(localId,prompt,before){
+ const items=edAiDiff(before,Ed.p);
+ store.set(edAiReviewKey(localId),items.length?{prompt,items,pending:items.map(x=>x.key)}:null);
+ edAiMarks(localId);Ed.drawTimeline();return items.length;
+}
+const edAiItemName=x=>x.kind==='project'?'Project settings':Ed.timelineClipName(x.after||x.before);
+const edAiItemNote=x=>x.kind==='added'?'Added':x.kind==='removed'?'Removed':'Changed: '+(x.kind==='project'?x.fields.join(', '):x.what);
+function edAiReviewHtml(localId){
+ const r=store.get(edAiReviewKey(localId),null);if(!r)return '';
+ const left=r.items.filter(x=>r.pending.includes(x.key));if(!left.length)return '';
+ return `<section class="ai-review" data-ai-review aria-label="The AI's changes to review">
+  <header><b>Review the changes</b><span>${left.length} left</span></header>
+  <ul>${left.map(x=>`<li class="ai-change ${x.kind}" data-ai-item="${esc(x.key)}">
+   <button type="button" class="ai-change-show" data-ai-show ${x.kind==='project'||x.kind==='removed'?'disabled':''} title="${x.kind==='project'||x.kind==='removed'?'':'Show it on the timeline'}">
+    <span class="ai-change-name" dir="auto">${esc(edAiItemName(x))}</span><span class="ai-change-note">${esc(edAiItemNote(x))}</span></button>
+   <button type="button" class="iconbtn sm" data-ai-keep aria-label="Keep: ${esc(edAiItemName(x))}" data-tooltip="Keep">${I.check}</button>
+   <button type="button" class="iconbtn sm" data-ai-undo aria-label="Undo: ${esc(edAiItemName(x))}" data-tooltip="Undo this one">${I.undo}</button></li>`).join('')}</ul>
+  <footer><button type="button" class="btn small" data-ai-keep-all>Keep all</button><button type="button" class="btn small ghost" data-ai-undo-all>Undo all</button></footer></section>`;
+}
+/** Keep or undo some of the differences (by key). Undo is one step, so Ctrl+Z brings them back. */
+function edAiDecide(localId,keys,keep){
+ const r=store.get(edAiReviewKey(localId),null);if(!r||Ed.p?.id!==localId)return;
+ if(!keep&&Ed.stack?.length)return toast('Go back to the main timeline to undo the AI’s changes.',true);
+ const todo=r.items.filter(x=>keys.includes(x.key)&&r.pending.includes(x.key));if(!todo.length)return;
+ if(!keep){Ed.snapshot();for(const x of todo)edAiRevert(Ed.p,x);for(const x of todo)if(x.kind==='added')Ed.sels.delete(x.id);}
+ r.pending=r.pending.filter(k=>!todo.some(x=>x.key===k));store.set(edAiReviewKey(localId),r.pending.length?r:null);
+ edAiMarks(localId);
+ if(keep)Ed.drawTimeline();else Ed.after(true);
+ edAiRefresh(localId);
+ if(!r.pending.length)toast(keep?'Kept the AI’s changes':'Done reviewing');
+}
+function edAiShow(localId,key){
+ const r=store.get(edAiReviewKey(localId),null),x=r?.items.find(i=>i.key===key),c=x&&Ed.clip(x.id);if(!c)return;
+ Ed.seek(c.start);Ed.select(c.id);
 }
 
 // ---------- the editor as you left it: where the playhead was, the open tabs and the selected clip ----------
