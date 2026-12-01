@@ -49,6 +49,7 @@ desktop/
 │   ├── tl-commands/         the command bus: changes by you, the AI or agents; undo, redo, history
 │   ├── tl-agent/            MCP servers the AI can use; the editor's own tools for agents
 │   ├── tl-media/            probe, decode, encode (FFmpeg, step 4)
+│   ├── tl-audio/            mixer, effects, loudness, playback clock (step 4)
 │   └── tl-render/           GPU compositor (wgpu, step 4)
 ├── sidecars/
 │   ├── python/              speech, analysis, local models (uv, JSON-RPC on stdio)

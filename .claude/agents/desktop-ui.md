@@ -21,6 +21,8 @@ hand, asks the AI, or mixes both.
 - **Structure**: one folder per area in `features/`, each with its components, styles and colocated
   tests; shared pieces only in `ui/` (tokens, base, components). The interface never edits project data
   itself: it calls `lib/ipc.ts` (owned by shell) and redraws from what the engine sends back.
+- **Specs first**: a new screen, panel or workflow is built from the designer's spec in `docs/design/`;
+  if the spec is missing or does not work in practice, report it instead of inventing behaviour.
 - **State**: project data comes from the engine; UI-only state (selection, zoom, scroll, open tabs,
   playhead while scrubbing) stays local or in a small store; derive, don't duplicate. Optimistic updates
   only when the engine can reject them cleanly.
@@ -75,13 +77,15 @@ You may change only these (when several rules match a file, the last one in `tea
 - `desktop/app/src/lib/sample.ts`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, architect, core, media, render, ai, qa, shell, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, render, ai, qa, shell, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes ui BASE` from `desktop/` with the brief's base commit; it must pass.
 
 ## Contracts you touch
 
 - **Project model and commands → TypeScript types** (made by core, you use it): core changes the Rust types; shell regenerates app/src/types; ui and ai adapt. Nobody edits generated types by hand.
 - **Tauri commands and events ↔ ipc.ts** (made by shell, you use it): The interface calls the engine only through typed functions in ipc.ts. A new call is a shell job first.
+- **Playback clock → renderer and player** (made by audio, you use it): The audio clock is the master clock for playback; video frames are chosen for its time.
+- **Design spec → interface** (made by designer, you use it): ui builds what the spec says; a change in behaviour goes back to the designer first.
 
 Changing a contract you produce: say so first in your report under **Contract changes**, with every consumer named.
 

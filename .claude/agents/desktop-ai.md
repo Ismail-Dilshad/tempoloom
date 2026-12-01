@@ -65,7 +65,7 @@ You may change only these (when several rules match a file, the last one in `tea
 - `desktop/sidecars/engine/**`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, architect, core, media, render, qa, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, render, qa, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes ai BASE` from `desktop/` with the brief's base commit; it must pass.
 
 ## Contracts you touch

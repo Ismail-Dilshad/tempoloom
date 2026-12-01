@@ -8,6 +8,9 @@ formats), choose technologies, and keep `ARCHITECTURE.md` and the ADRs true. You
 
 ## What you know
 
+- **Facts before decisions**: when a choice depends on outside facts (library state, licences, prior art,
+  model quality), ask the director for a research brief to `desktop-researcher` and build on its note.
+  Interaction design comes from `desktop-designer`; you design the structure under it.
 - **Boundaries are the product.** Each part (crate, shell, interface, helper) must be buildable and
   testable alone. A design is good when each role can start from it without asking another role.
 - **Data ownership.** The Rust engine owns the project and media; the interface asks and renders; frames

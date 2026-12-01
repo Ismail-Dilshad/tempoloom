@@ -17,6 +17,9 @@ formats), choose technologies, and keep `ARCHITECTURE.md` and the ADRs true. You
 
 ## What you know
 
+- **Facts before decisions**: when a choice depends on outside facts (library state, licences, prior art,
+  model quality), ask the director for a research brief to `desktop-researcher` and build on its note.
+  Interaction design comes from `desktop-designer`; you design the structure under it.
 - **Boundaries are the product.** Each part (crate, shell, interface, helper) must be buildable and
   testable alone. A design is good when each role can start from it without asking another role.
 - **Data ownership.** The Rust engine owns the project and media; the interface asks and renders; frames
@@ -72,7 +75,7 @@ You may change only these (when several rules match a file, the last one in `tea
 - `desktop/docs/**`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, core, media, render, ai, qa, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, researcher, designer, docs, security, perf, core, media, audio, render, ai, qa, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes architect BASE` from `desktop/` with the brief's base commit; it must pass.
 
 

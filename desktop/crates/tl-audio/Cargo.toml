@@ -1,0 +1,12 @@
+[package]
+name = "tl-audio"
+description = "The mixer: gain, pan, fades, effects, meters, loudness and the playback clock."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

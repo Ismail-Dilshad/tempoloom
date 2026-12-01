@@ -40,6 +40,7 @@ graphics with code, local tools (FFmpeg, Blender, Chromium) and local models.
 │ tl-commands  the command bus: apply, undo/redo, history, origin (you / AI)   │
 │ tl-agent     tool registry, MCP host + server, AI change review              │
 │ tl-media     probe, decode, encode (FFmpeg)                                  │
+│ tl-audio     mixer, effects, meters, loudness, playback clock                │
 │ tl-render    GPU compositor (wgpu): layers, effects, keying, grading         │
 └──────────────────────┬───────────────────────────────────────────────────────┘
                        │ JSON-RPC over stdio (child processes)

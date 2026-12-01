@@ -64,7 +64,7 @@ You may change only these (when several rules match a file, the last one in `tea
 - `desktop/app/src/lib/ipc.ts`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, architect, core, media, render, ai, qa, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, render, ai, qa, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes shell BASE` from `desktop/` with the brief's base commit; it must pass.
 
 ## Contracts you touch
@@ -72,6 +72,7 @@ Before reporting, run `node scripts/team.mjs lanes shell BASE` from `desktop/` w
 - **Project model and commands → TypeScript types** (made by core, you use it): core changes the Rust types; shell regenerates app/src/types; ui and ai adapt. Nobody edits generated types by hand.
 - **Tauri commands and events ↔ ipc.ts** (you produce it): The interface calls the engine only through typed functions in ipc.ts. A new call is a shell job first.
 - **Python JSON-RPC methods** (made by ml, you use it): Methods are versioned through `capabilities`. A changed signature needs a new method name or a version bump.
+- **Playback clock → renderer and player** (made by audio, you use it): The audio clock is the master clock for playback; video frames are chosen for its time.
 
 Changing a contract you produce: say so first in your report under **Contract changes**, with every consumer named.
 

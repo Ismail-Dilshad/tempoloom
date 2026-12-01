@@ -8,22 +8,30 @@ another's job: a change outside its files becomes a request to the director.
                                  you
                                   │  requests
                               DIRECTOR  (the main session, skill: desktop-director)
-             briefs ┌─────────┬───┴────┬─────────┬─────────┬────────┐  reports
-                architect   core    media/render  shell    ui/ai/ml  qa · build · reviewer
+   briefs ┌──────────────┬────────┴──────┬──────────────┬───────────────┐  reports
+   researcher        core · media     shell · ui      qa · perf      build · docs
+   architect         audio · render   ai · ml         security       reviewer
+   designer
 ```
 
 | Agent | Job | Owns |
 | --- | --- | --- |
-| `desktop-architect` | designs contracts, writes ADRs, no code | `ARCHITECTURE.md`, `docs/` |
+| `desktop-architect` | designs contracts, writes ADRs, no code | `ARCHITECTURE.md`, `docs/` (ADRs) |
+| `desktop-researcher` | libraries, licences, prior art, local models | `docs/research/` |
+| `desktop-designer` | flows, layouts, states, shortcuts | `docs/design/` |
 | `desktop-core` | project model and command bus | `crates/tl-project`, `crates/tl-commands` |
 | `desktop-media` | FFmpeg: probe, decode, encode | `crates/tl-media` |
+| `desktop-audio` | mixer, effects, loudness, playback clock | `crates/tl-audio` |
 | `desktop-render` | wgpu compositor, shaders, colour | `crates/tl-render` |
 | `desktop-shell` | Tauri shell and the IPC bridge | `app/src-tauri`, `app/src/types`, `app/src/lib/ipc.ts` |
 | `desktop-ui` | the interface | `app/src` (features, ui, app), app config |
 | `desktop-ai` | MCP host and server, AI review | `crates/tl-agent`, `mcp/`, `sidecars/engine` |
 | `desktop-ml` | local models (Python) | `sidecars/python` |
 | `desktop-qa` | cross-part tests | `crates/*/tests`, `app/src/test`, `e2e/` |
+| `desktop-perf` | benchmarks, profiling, budgets | `crates/*/benches`, `benches/`, `docs/performance/` |
+| `desktop-security` | threat model, audits, security tests, fuzzing | `docs/security/`, `crates/*/tests/security_*.rs`, `fuzz/` |
 | `desktop-build` | toolchain, CI, packaging | toolchain files, `tauri.conf.json`, icons, CI workflow |
+| `desktop-docs` | user guide, shortcuts, tool guides, release notes | `docs/user/`, `CHANGELOG.md` |
 | `desktop-reviewer` | independent review, read only | nothing |
 
 ## Files

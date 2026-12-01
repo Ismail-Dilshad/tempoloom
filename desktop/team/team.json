@@ -9,6 +9,20 @@
       "check": "pnpm team:check"
     },
     {
+      "id": "researcher",
+      "title": "Technical researcher",
+      "description": "Desktop app development: researches before the team decides or builds: libraries and their current versions, licences and maintenance, how professional editors solve a problem, papers and local models, platform limits. Use when a brief needs facts from outside the codebase. Writes research notes only; never product code.",
+      "readOnly": false,
+      "check": "pnpm team:check"
+    },
+    {
+      "id": "designer",
+      "title": "Product and interaction designer",
+      "description": "Desktop app development: designs how a feature looks and behaves before the interface engineer builds it: user flows, layouts, states, shortcuts, mixed manual/AI interaction, accessibility. Use for any new screen, panel, tool or workflow. Writes design specs only; never product code.",
+      "readOnly": false,
+      "check": "pnpm team:check"
+    },
+    {
       "id": "core",
       "title": "Core engine engineer (project model and command bus)",
       "description": "Desktop app development: owns the Rust project model (tl-project) and the command bus (tl-commands): data model, project.json format and migrations, commands, undo/redo, history, origins. Use for any change to what a project is or how it changes.",
@@ -21,6 +35,13 @@
       "description": "Desktop app development: owns tl-media: probing, decoding, seeking, audio, frame caching and export encoding with FFmpeg. Use for anything about reading or writing media files.",
       "readOnly": false,
       "check": "cargo test -p tl-media && cargo clippy -p tl-media --all-targets -- -D warnings"
+    },
+    {
+      "id": "audio",
+      "title": "Audio engineer",
+      "description": "Desktop app development: owns tl-audio: the mixer (gain, pan, fades, ducking), audio effects, meters and loudness (EBU R128), the playback clock and A/V sync, and the audio mix for export. Use for anything about how the project sounds.",
+      "readOnly": false,
+      "check": "cargo test -p tl-audio && cargo clippy -p tl-audio --all-targets -- -D warnings"
     },
     {
       "id": "render",
@@ -65,11 +86,32 @@
       "check": "pnpm test"
     },
     {
+      "id": "perf",
+      "title": "Performance engineer",
+      "description": "Desktop app development: measures and guards speed and memory: benchmarks, profiling, budgets (60 fps preview, 50 ms input to change, project open, export speed) and regression tracking. Use when something feels slow, before a release, or to set a baseline. Owns benchmarks; fixes go to the owning role.",
+      "readOnly": false,
+      "check": "cargo bench --workspace --no-run"
+    },
+    {
+      "id": "security",
+      "title": "Security engineer",
+      "description": "Desktop app development: finds and proves security problems in Tempoloom Desktop: threat model, Tauri permissions and CSP, IPC and MCP tool input, sidecars, file paths, untrusted media and project files, prompt injection, dependencies and secrets. Use before a release, after a change at a trust boundary, or to audit a feature. Writes threat models, audits and fuzz/security tests; fixes go to the owning role.",
+      "readOnly": false,
+      "check": "pnpm team:check"
+    },
+    {
       "id": "build",
       "title": "Build and release engineer",
       "description": "Desktop app development: owns tooling, CI, packaging and releases: the desktop GitHub workflow, tauri.conf.json, icons, toolchain files and the doctor script. Use for build failures, CI, installers, updates and signing.",
       "readOnly": false,
       "check": "pnpm doctor && pnpm lint"
+    },
+    {
+      "id": "docs",
+      "title": "Technical writer",
+      "description": "Desktop app development: writes the user guide, keyboard shortcut reference, tool and MCP guides for users and agents, and release notes for Tempoloom Desktop. Use after a feature lands or when anything a user reads needs writing.",
+      "readOnly": false,
+      "check": "pnpm team:check"
     },
     {
       "id": "reviewer",
@@ -80,92 +122,322 @@
     }
   ],
   "owners": [
-    ["desktop/**", "director"],
-    ["desktop/Cargo.lock", "any"],
-    ["desktop/pnpm-lock.yaml", "any"],
-    ["desktop/sidecars/python/uv.lock", "any"],
-
-    ["desktop/ARCHITECTURE.md", "architect"],
-    ["desktop/docs/**", "architect"],
-
-    ["desktop/crates/tl-project/**", "core"],
-    ["desktop/crates/tl-commands/**", "core"],
-    ["desktop/crates/tl-media/**", "media"],
-    ["desktop/crates/tl-render/**", "render"],
-    ["desktop/crates/tl-agent/**", "ai"],
-    ["desktop/crates/*/tests/**", "qa"],
-
-    ["desktop/app/src-tauri/**", "shell"],
-    ["desktop/app/src/types/**", "shell"],
-    ["desktop/app/src/lib/ipc.ts", "shell"],
-
-    ["desktop/app/index.html", "ui"],
-    ["desktop/app/package.json", "ui"],
-    ["desktop/app/tsconfig.json", "ui"],
-    ["desktop/app/vite.config.ts", "ui"],
-    ["desktop/app/src/*", "ui"],
-    ["desktop/app/src/app/**", "ui"],
-    ["desktop/app/src/features/**", "ui"],
-    ["desktop/app/src/ui/**", "ui"],
-    ["desktop/app/src/assets/**", "ui"],
-    ["desktop/app/src/lib/sample.ts", "ui"],
-    ["desktop/app/src/test/**", "qa"],
-    ["desktop/e2e/**", "qa"],
-
-    ["desktop/mcp/**", "ai"],
-    ["desktop/sidecars/engine/**", "ai"],
-    ["desktop/sidecars/python/**", "ml"],
-    ["desktop/sidecars/python/uv.lock", "any"],
-
-    ["desktop/.editorconfig", "build"],
-    ["desktop/.gitignore", "build"],
-    ["desktop/rust-toolchain.toml", "build"],
-    ["desktop/rustfmt.toml", "build"],
-    ["desktop/scripts/doctor.mjs", "build"],
-    ["desktop/app/src-tauri/tauri.conf.json", "build"],
-    ["desktop/app/src-tauri/icons/**", "build"],
-    [".github/workflows/desktop.yml", "build"],
-
-    ["desktop/team/**", "director"],
-    ["desktop/scripts/team*.mjs", "director"],
-    [".claude/agents/desktop-*.md", "director"],
-    [".claude/skills/desktop-director/**", "director"]
+    [
+      "desktop/**",
+      "director"
+    ],
+    [
+      "desktop/Cargo.lock",
+      "any"
+    ],
+    [
+      "desktop/pnpm-lock.yaml",
+      "any"
+    ],
+    [
+      "desktop/sidecars/python/uv.lock",
+      "any"
+    ],
+    [
+      "desktop/ARCHITECTURE.md",
+      "architect"
+    ],
+    [
+      "desktop/docs/**",
+      "architect"
+    ],
+    [
+      "desktop/docs/research/**",
+      "researcher"
+    ],
+    [
+      "desktop/docs/design/**",
+      "designer"
+    ],
+    [
+      "desktop/docs/user/**",
+      "docs"
+    ],
+    [
+      "desktop/docs/security/**",
+      "security"
+    ],
+    [
+      "desktop/docs/performance/**",
+      "perf"
+    ],
+    [
+      "desktop/CHANGELOG.md",
+      "docs"
+    ],
+    [
+      "desktop/crates/tl-project/**",
+      "core"
+    ],
+    [
+      "desktop/crates/tl-commands/**",
+      "core"
+    ],
+    [
+      "desktop/crates/tl-media/**",
+      "media"
+    ],
+    [
+      "desktop/crates/tl-audio/**",
+      "audio"
+    ],
+    [
+      "desktop/crates/tl-render/**",
+      "render"
+    ],
+    [
+      "desktop/crates/tl-agent/**",
+      "ai"
+    ],
+    [
+      "desktop/crates/*/tests/**",
+      "qa"
+    ],
+    [
+      "desktop/crates/*/benches/**",
+      "perf"
+    ],
+    [
+      "desktop/crates/*/tests/security_*.rs",
+      "security"
+    ],
+    [
+      "desktop/fuzz/**",
+      "security"
+    ],
+    [
+      "desktop/benches/**",
+      "perf"
+    ],
+    [
+      "desktop/app/src-tauri/**",
+      "shell"
+    ],
+    [
+      "desktop/app/src/types/**",
+      "shell"
+    ],
+    [
+      "desktop/app/src/lib/ipc.ts",
+      "shell"
+    ],
+    [
+      "desktop/app/index.html",
+      "ui"
+    ],
+    [
+      "desktop/app/package.json",
+      "ui"
+    ],
+    [
+      "desktop/app/tsconfig.json",
+      "ui"
+    ],
+    [
+      "desktop/app/vite.config.ts",
+      "ui"
+    ],
+    [
+      "desktop/app/src/*",
+      "ui"
+    ],
+    [
+      "desktop/app/src/app/**",
+      "ui"
+    ],
+    [
+      "desktop/app/src/features/**",
+      "ui"
+    ],
+    [
+      "desktop/app/src/ui/**",
+      "ui"
+    ],
+    [
+      "desktop/app/src/assets/**",
+      "ui"
+    ],
+    [
+      "desktop/app/src/lib/sample.ts",
+      "ui"
+    ],
+    [
+      "desktop/app/src/test/**",
+      "qa"
+    ],
+    [
+      "desktop/e2e/**",
+      "qa"
+    ],
+    [
+      "desktop/mcp/**",
+      "ai"
+    ],
+    [
+      "desktop/sidecars/engine/**",
+      "ai"
+    ],
+    [
+      "desktop/sidecars/python/**",
+      "ml"
+    ],
+    [
+      "desktop/sidecars/python/uv.lock",
+      "any"
+    ],
+    [
+      "desktop/.editorconfig",
+      "build"
+    ],
+    [
+      "desktop/.gitignore",
+      "build"
+    ],
+    [
+      "desktop/rust-toolchain.toml",
+      "build"
+    ],
+    [
+      "desktop/rustfmt.toml",
+      "build"
+    ],
+    [
+      "desktop/scripts/doctor.mjs",
+      "build"
+    ],
+    [
+      "desktop/app/src-tauri/tauri.conf.json",
+      "build"
+    ],
+    [
+      "desktop/app/src-tauri/icons/**",
+      "build"
+    ],
+    [
+      ".github/workflows/desktop.yml",
+      "build"
+    ],
+    [
+      "desktop/team/**",
+      "director"
+    ],
+    [
+      "desktop/scripts/team*.mjs",
+      "director"
+    ],
+    [
+      ".claude/agents/desktop-*.md",
+      "director"
+    ],
+    [
+      ".claude/skills/desktop-director/**",
+      "director"
+    ]
   ],
   "seams": [
     {
       "name": "Project model and commands → TypeScript types",
       "producer": "core",
-      "consumers": ["shell", "ui", "ai"],
-      "files": ["desktop/crates/tl-project/src/**", "desktop/crates/tl-commands/src/**", "desktop/app/src/types/**"],
+      "consumers": [
+        "shell",
+        "ui",
+        "ai"
+      ],
+      "files": [
+        "desktop/crates/tl-project/src/**",
+        "desktop/crates/tl-commands/src/**",
+        "desktop/app/src/types/**"
+      ],
       "rule": "core changes the Rust types; shell regenerates app/src/types; ui and ai adapt. Nobody edits generated types by hand."
     },
     {
       "name": "Tauri commands and events ↔ ipc.ts",
       "producer": "shell",
-      "consumers": ["ui"],
-      "files": ["desktop/app/src-tauri/src/**", "desktop/app/src/lib/ipc.ts"],
+      "consumers": [
+        "ui"
+      ],
+      "files": [
+        "desktop/app/src-tauri/src/**",
+        "desktop/app/src/lib/ipc.ts"
+      ],
       "rule": "The interface calls the engine only through typed functions in ipc.ts. A new call is a shell job first."
     },
     {
       "name": "Commands ↔ the editor's MCP tools",
       "producer": "core",
-      "consumers": ["ai"],
-      "files": ["desktop/crates/tl-commands/src/**", "desktop/crates/tl-agent/src/**"],
+      "consumers": [
+        "ai"
+      ],
+      "files": [
+        "desktop/crates/tl-commands/src/**",
+        "desktop/crates/tl-agent/src/**"
+      ],
       "rule": "Every agent-facing tool maps to Commands. A new command is a core job; exposing it to agents is an ai job."
     },
     {
       "name": "Python JSON-RPC methods",
       "producer": "ml",
-      "consumers": ["ai", "shell"],
-      "files": ["desktop/sidecars/python/src/**"],
+      "consumers": [
+        "ai",
+        "shell"
+      ],
+      "files": [
+        "desktop/sidecars/python/src/**"
+      ],
       "rule": "Methods are versioned through `capabilities`. A changed signature needs a new method name or a version bump."
     },
     {
       "name": "Media frames → renderer",
       "producer": "media",
-      "consumers": ["render"],
-      "files": ["desktop/crates/tl-media/src/**", "desktop/crates/tl-render/src/**"],
+      "consumers": [
+        "render"
+      ],
+      "files": [
+        "desktop/crates/tl-media/src/**",
+        "desktop/crates/tl-render/src/**"
+      ],
       "rule": "tl-media hands decoded frames through one trait; tl-render never calls FFmpeg."
+    },
+    {
+      "name": "Decoded audio → mixer",
+      "producer": "media",
+      "consumers": [
+        "audio"
+      ],
+      "files": [
+        "desktop/crates/tl-media/src/**",
+        "desktop/crates/tl-audio/src/**"
+      ],
+      "rule": "tl-media hands decoded f32 samples at the project rate; tl-audio owns mixing, effects, meters and the playback clock."
+    },
+    {
+      "name": "Playback clock → renderer and player",
+      "producer": "audio",
+      "consumers": [
+        "render",
+        "shell",
+        "ui"
+      ],
+      "files": [
+        "desktop/crates/tl-audio/src/**"
+      ],
+      "rule": "The audio clock is the master clock for playback; video frames are chosen for its time."
+    },
+    {
+      "name": "Design spec → interface",
+      "producer": "designer",
+      "consumers": [
+        "ui"
+      ],
+      "files": [
+        "desktop/docs/design/**"
+      ],
+      "rule": "ui builds what the spec says; a change in behaviour goes back to the designer first."
     }
   ]
 }

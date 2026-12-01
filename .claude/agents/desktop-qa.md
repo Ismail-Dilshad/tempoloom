@@ -28,9 +28,8 @@ goes to the owning role as a Request.
 - **Edge cases editors break on**: zero-length and one-frame clips, clips at time 0 and at the end, locked
   and hidden tracks, overlapping edits, undo after save, very long projects, unicode and right-to-left
   text, paths with spaces, missing media, variable frame rate files, 4K and odd sizes.
-- **Performance tests**: measure, don't guess: open time, apply-command latency, timeline frame time with
-  500 clips, decode and render fps. Record numbers and compare with the previous run; flag regressions
-  above 10 percent.
+- **Not yours**: benchmarks and performance budgets belong to the performance engineer, security tests
+  and fuzzing to the security engineer. You test behaviour.
 - **End to end**: drive the real app (Tauri WebDriver or the agreed tool per ADR) for the main flows:
   open, edit, undo, export, ask AI, review.
 
@@ -40,7 +39,7 @@ goes to the owning role as a Request.
 - **Step 3**: editing flows end to end (move, trim, split, undo/redo, keyboard-only); property test
   suggestions for core.
 - **Step 4**: playback accuracy (frame N shown at time t), export matches preview within tolerance,
-  performance baselines.
+  audio stays in sync with picture.
 - **Step 5**: AI and agent flows with a fake model: request → changes marked → keep one, undo one.
 - **Step 6**: installer smoke tests on each platform in CI (with build).
 
@@ -58,7 +57,7 @@ You may change only these (when several rules match a file, the last one in `tea
 - `desktop/e2e/**`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, architect, core, media, render, ai, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, render, ai, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes qa BASE` from `desktop/` with the brief's base commit; it must pass.
 
 

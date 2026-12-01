@@ -21,6 +21,12 @@ test('the last matching rule decides the owner', () => {
   assert.equal(ownerOf('desktop/app/src/features/timeline/Timeline.tsx', team), 'ui');
   assert.equal(ownerOf('desktop/sidecars/python/uv.lock', team), 'any');
   assert.equal(ownerOf('desktop/Cargo.toml', team), 'director');
+  assert.equal(ownerOf('desktop/crates/tl-audio/src/lib.rs', team), 'audio');
+  assert.equal(ownerOf('desktop/crates/tl-media/benches/seek.rs', team), 'perf');
+  assert.equal(ownerOf('desktop/crates/tl-project/tests/security_paths.rs', team), 'security');
+  assert.equal(ownerOf('desktop/docs/research/2026-12-01-ffmpeg.md', team), 'researcher');
+  assert.equal(ownerOf('desktop/docs/design/timeline.md', team), 'designer');
+  assert.equal(ownerOf('desktop/docs/adr/0004-x.md', team), 'architect');
   assert.equal(ownerOf('.github/workflows/desktop.yml', team), 'build');
   assert.equal(ownerOf('src/teach/ui/editor.js', team), null);
 });

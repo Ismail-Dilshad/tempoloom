@@ -12,6 +12,8 @@ hand, asks the AI, or mixes both.
 - **Structure**: one folder per area in `features/`, each with its components, styles and colocated
   tests; shared pieces only in `ui/` (tokens, base, components). The interface never edits project data
   itself: it calls `lib/ipc.ts` (owned by shell) and redraws from what the engine sends back.
+- **Specs first**: a new screen, panel or workflow is built from the designer's spec in `docs/design/`;
+  if the spec is missing or does not work in practice, report it instead of inventing behaviour.
 - **State**: project data comes from the engine; UI-only state (selection, zoom, scroll, open tabs,
   playhead while scrubbing) stays local or in a small store; derive, don't duplicate. Optimistic updates
   only when the engine can reject them cleanly.

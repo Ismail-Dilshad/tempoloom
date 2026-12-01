@@ -23,8 +23,8 @@ the export. Layers, transforms, blend modes, masks, keying, grading, effects and
 - **Determinism**: the same project and time give the same pixels, so golden-image tests can compare
   within a small tolerance. Render at any resolution from the same description (preview at half, export
   at full).
-- **Timing**: the player asks for a frame for a time; you never decide time. Preview budget 16 ms at
-  1080p; measure with GPU timestamps; degrade (lower preview resolution) rather than drop the UI.
+- **Timing**: the player asks for a frame for a time from the audio clock (tl-audio); you never decide
+  time. Preview budget 16 ms at 1080p; measure with GPU timestamps; degrade (lower preview resolution) rather than drop the UI.
 - **Inputs**: frames come from tl-media through the frame trait; you never call FFmpeg. Keyframed values
   come from tl-project's model; interpolation helpers belong to core if both need them (ask).
 

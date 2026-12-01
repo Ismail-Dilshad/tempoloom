@@ -32,8 +32,8 @@ the export. Layers, transforms, blend modes, masks, keying, grading, effects and
 - **Determinism**: the same project and time give the same pixels, so golden-image tests can compare
   within a small tolerance. Render at any resolution from the same description (preview at half, export
   at full).
-- **Timing**: the player asks for a frame for a time; you never decide time. Preview budget 16 ms at
-  1080p; measure with GPU timestamps; degrade (lower preview resolution) rather than drop the UI.
+- **Timing**: the player asks for a frame for a time from the audio clock (tl-audio); you never decide
+  time. Preview budget 16 ms at 1080p; measure with GPU timestamps; degrade (lower preview resolution) rather than drop the UI.
 - **Inputs**: frames come from tl-media through the frame trait; you never call FFmpeg. Keyframed values
   come from tl-project's model; interpolation helpers belong to core if both need them (ask).
 
@@ -58,12 +58,13 @@ You may change only these (when several rules match a file, the last one in `tea
 - `desktop/crates/tl-render/**`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
-Every other file belongs to another role (director, architect, core, media, ai, qa, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
+Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, ai, qa, shell, ui, ml, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.
 Before reporting, run `node scripts/team.mjs lanes render BASE` from `desktop/` with the brief's base commit; it must pass.
 
 ## Contracts you touch
 
 - **Media frames → renderer** (made by media, you use it): tl-media hands decoded frames through one trait; tl-render never calls FFmpeg.
+- **Playback clock → renderer and player** (made by audio, you use it): The audio clock is the master clock for playback; video frames are chosen for its time.
 
 Changing a contract you produce: say so first in your report under **Contract changes**, with every consumer named.
 
