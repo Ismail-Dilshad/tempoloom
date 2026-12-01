@@ -10,7 +10,7 @@ const ED_PROP_ICONS={
  'Colour wheels':'palette',Curves:'live','HSL: one colour':'sliders','Look (LUT)':'image',Shape:'shapes',Mask:'shapes',
  Caption:'captions',Text:'text',Style:'brush','Text effects':'spark','Outline and shadow':'box',Title:'text',Emoji:'heart',
  In:'play',Out:'back',Speed:'trend','Speed curve':'live','Smooth slow motion':'film',Sound:'sound',Volume:'sound',
- Loudness:'wave','Equaliser and effects':'sliders',Ducking:'mix',Multicam:'film','Keyframe at the playhead':'diamond',
+ Loudness:'wave','Equaliser and effects':'sliders',Ducking:'mix',Multicam:'film','Keyframe at the playhead':'diamond','Keyframe graph':'chart',
  Canvas:'monitor',Background:'image',Playback:'film',Markers:'flag',Transition:'trans',Timing:'history',Video:'film',Tracks:'layers',
  'Caption settings':'captions','Type and alignment':'brush',
 };
@@ -234,6 +234,12 @@ Object.assign(Ed,{
     <p class="ed-hint">Play and press 1–9 to cut between angles as it plays; each press is a cut from the playhead on. Double-click the clip to move an angle by hand; Break apart turns it into ordinary clips.</p>`)+body;}
   if(ke)body=sec('Keyframe at the playhead',`<div class="ed-row"><label>To the next</label><div class="ed-ctl"><div class="ed-seg wrap">${[...ED_EASES,...(Array.isArray(ke)?[['custom','Custom']]:[])].map(([v,l])=>`<button type="button" data-ease="${v}" aria-pressed="${Array.isArray(ke)?v==='custom':ke===v}">${l}</button>`).join('')}</div></div></div>
    ${ke!=='hold'?`<div class="ed-ecurve">${edEaseSvg(Array.isArray(ke)?ke:ED_EASE_BZ[ke]||ED_EASE_BZ.smooth)}</div><p class="ed-hint">Drag the two handles to shape the move to the next keyframe: steep is fast, flat is slow.</p>`:''}`)+body;
+  // The keyframe graph: each animated property of this tab (volume on Audio, the picture's on Basic) over the clip.
+  const gks=c&&(t==='basic'||t==='audio')?Object.keys(c.kf||{}).filter(k=>ED_KFKEYS.has(k)&&c.kf[k]?.length&&(k==='volume')===(t==='audio')):[];
+  const gk=gks.includes(this.kfGraphKey)?this.kfGraphKey:gks[0];
+  if(gk)body=sec('Keyframe graph',`${gks.length>1?`<div class="ed-seg wrap">${gks.map(k=>`<button type="button" data-kfg="${k}" aria-pressed="${k===gk}">${esc(ED_KF_NAMES[k]||k)}</button>`).join('')}</div>`:''}
+   <div class="ed-kfgraph" data-kfgraph="${gk}">${edKfGraphSvg(c,gk,edKfRange(c,gk))}</div>
+   <p class="ed-hint">Click a keyframe to go to it; drag it to change its time and value (Shift: the value only). Double-click the line to add a keyframe, a keyframe to remove it.</p>`)+body;
   const clipName=m?.name||c?.title?.name||c?.nest?.name||c?.adjustmentName||(c?.sticker&&this.timelineClipName(c))||(c?.text!==undefined?c.text:'')||{adjustment:'Adjustment layer',sticker:'Sticker',caption:'Caption',audio:'Audio clip'}[kind]||'Clip';
   const propsTabs=tabs.filter(([id])=>!video||!['cutout','mask','colour'].includes(id)).map(([id,label])=>[id,id==='basic'&&kind==='video'?'Video':id==='basic'&&kind==='image'?'Image':label]);
   const viewKey=c?`${c.id}:${t}`:editingProject?settingsKey:'project';
@@ -402,6 +408,8 @@ Object.assign(Ed,{
   el.querySelectorAll('[data-mask]').forEach(b=>b.onclick=()=>{this.snapshot();const v=b.dataset.mask;if(v==='none')delete c.mask;else c.mask={w:.8,h:.8,x:0,y:0,feather:0,...(c.mask||{}),shape:v};this.after(true);});
   el.querySelectorAll('[data-ease]').forEach(b=>b.onclick=()=>{if(b.dataset.ease!=='custom')this.setKfEase(c,b.dataset.ease);});
   const ec=el.querySelector('.ed-ecurve');if(ec)edEaseWire(ec,c);
+  const kg=el.querySelector('[data-kfgraph]');if(kg){const k=kg.dataset.kfgraph;edKfGraphWire(kg,c,k,!!locked||!!(c.positionLocked&&ED_POSITION_KEYS.has(k)));}
+  el.querySelectorAll('[data-kfg]').forEach(b=>b.onclick=()=>{this.kfGraphKey=b.dataset.kfg;this.drawProps();});
   el.querySelectorAll('[data-angle]').forEach(b=>b.onclick=()=>{if(this.time<c.start||this.time>=c.start+c.dur)this.seek(c.start);this.switchAngle(+b.dataset.angle);});
   const mca=el.querySelector('[data-mc-audio]');if(mca)mca.onchange=()=>{this.snapshot();c.nest.audio=mca.value;this.after(true);};
   const ts=$('[data-tpl-save]',el);if(ts)ts.onclick=async()=>{const n=prompt('Template name',String(c.text||'Text').slice(0,30));if(!n?.trim())return;await this.saveTemplate(c,n.trim().slice(0,40));if(this.tab==='text')this.drawLib();};

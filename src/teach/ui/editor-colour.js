@@ -306,9 +306,12 @@ const EdGL={
  *  key colour's tint off the edges. Similarity, smoothness and spill are 0-100 as in the panel. */
 function edKey(d,k){
  const hex=String(k.color||'#00b140'),kr=parseInt(hex.slice(1,3),16),kg=parseInt(hex.slice(3,5),16),kb=parseInt(hex.slice(5,7),16);
- const cb=(r,g,b)=>-.168736*r-.331264*g+.5*b,cr=(r,g,b)=>.5*r-.418688*g-.081312*b,kcb=cb(kr,kg,kb),kcr=cr(kr,kg,kb);
- const sim=(k.sim??25)/100*120,smooth=Math.max(1,(k.smooth??10)/100*120),spill=(k.spill??50)/100,ch=kg>=kr&&kg>=kb?1:kb>=kr?2:0;
- for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const r=d[i],g=d[i+1],b=d[i+2],dist=Math.hypot(cb(r,g,b)-kcb,cr(r,g,b)-kcr),a=Math.min(1,Math.max(0,(dist-sim)/smooth));
+ const kcb=-.168736*kr-.331264*kg+.5*kb,kcr=.5*kr-.418688*kg-.081312*kb;
+ const sim=(k.sim??25)/100*120,smooth=Math.max(1,(k.smooth??10)/100*120),spill=(k.spill??50)/100,ch=kg>=kr&&kg>=kb?1:kb>=kr?2:0,c1=(ch+1)%3,c2=(ch+2)%3;
+ // It runs on every pixel of every keyed frame, so the sums are written out inline (no Math.hypot, no calls):
+ // about twice as fast, the same bytes. A colour that does not parse leaves a NaN, which changes nothing (as before).
+ for(let i=0,n=d.length;i<n;i+=4){if(!d[i+3])continue;const r=d[i],g=d[i+1],b=d[i+2],x=-.168736*r-.331264*g+.5*b-kcb,y=.5*r-.418688*g-.081312*b-kcr;
+  let a=(Math.sqrt(x*x+y*y)-sim)/smooth;a=a<0?0:a>1?1:a;
   if(a<1)d[i+3]=d[i+3]*a;
-  if(spill&&a<1.0001){const o1=d[i+(ch+1)%3],o2=d[i+(ch+2)%3],lim=Math.max(o1,o2),v=d[i+ch];if(v>lim)d[i+ch]=v-(v-lim)*spill*(1-a*.5);}}
+  if(spill&&a<=1){const o1=d[i+c1],o2=d[i+c2],lim=o1>o2?o1:o2,v=d[i+ch];if(v>lim)d[i+ch]=v-(v-lim)*spill*(1-a*.5);}}
 }

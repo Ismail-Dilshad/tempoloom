@@ -145,6 +145,56 @@ function edEaseWire(box,c){
   const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);Ed.save();Ed.drawProps();};
   window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);};
 }
+// ---------- the keyframe graph: one property over the whole clip; keyframes dragged in time and value ----------
+const ED_KF_NAMES={x:'Position X',y:'Position Y',scale:'Scale',rotate:'Rotate',opacity:'Opacity',volume:'Volume',tiltX:'Tilt X',tiltY:'Tilt Y',depth3d:'Depth'};
+/** What a keyframe may hold, as the panel's controls allow (positions are parts of the frame, so a little past its edges). */
+const ED_KF_LIMITS={x:[-3,3],y:[-3,3],scale:[.01,5],rotate:[-3600,3600],opacity:[0,1],volume:[0,2],tiltX:[-180,180],tiltY:[-180,180],depth3d:[0,3]};
+/** A value as the panel shows it: pixels for position, per cent for scale, opacity and volume, degrees for angles. */
+const edKfFmt=(k,v)=>k==='x'||k==='y'?`${Math.round(v*Ed.base()[k==='x'?0:1])} px`:['scale','opacity','volume'].includes(k)?`${Math.round(v*100)}%`:k==='depth3d'?v.toFixed(2):`${Math.round(v)}°`;
+const EDG={x0:44,x1:252,y0:10,y1:108,w:260,h:126};
+/** The values drawn, low to high: the keyframes and the curve between them, with a margin (never a flat line). */
+function edKfRange(c,k){let lo=Infinity,hi=-Infinity;const add=v=>{if(v<lo)lo=v;if(v>hi)hi=v;};
+ for(let i=0;i<=60;i++)add(Ed.val(c,k,c.start+c.dur*i/60));for(const x of c.kf?.[k]||[])add(x.v);
+ const span=hi-lo,pad=span>1e-6?span*.15:Math.max(Math.abs(hi)*.2,k==='rotate'||k.startsWith('tilt')?10:.1),[a,b]=ED_KF_LIMITS[k]||[-Infinity,Infinity];
+ // the margin stops at what the property can hold (no volume below 0%), unless a keyframe is already past it
+ const l=Math.max(lo-pad,Math.min(a,lo)),h=Math.min(hi+pad,Math.max(b,hi));return h-l>1e-6?[l,h]:[lo-pad,hi+pad];}
+function edKfGraphSvg(c,k,[lo,hi]){const {x0,x1,y0,y1,w,h}=EDG,X=t=>x0+(x1-x0)*t/(c.dur||1),Y=v=>y1-(y1-y0)*(v-lo)/((hi-lo)||1),f=c.kf?.[k]||[],lt=Ed.time-c.start;
+ const line=Array.from({length:121},(_,i)=>{const t=c.dur*i/120;return `${X(t).toFixed(1)},${Y(Ed.val(c,k,c.start+t)).toFixed(1)}`;}).join(' ');
+ const grid=[0,.5,1].map(p=>{const v=lo+(hi-lo)*p,y=Y(v).toFixed(1);return `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}"/><text x="${x0-4}" y="${+y+3}" text-anchor="end">${esc(edKfFmt(k,v))}</text>`;}).join('');
+ return `<svg viewBox="0 0 ${w} ${h}" class="ed-curve-svg ed-kfgraph-svg" role="img" aria-label="${esc(ED_KF_NAMES[k]||k)} over the clip: across is time, up is the value">${grid}
+  <text x="${x0}" y="${h-3}">${esc(edFmt(0))}</text><text x="${x1}" y="${h-3}" text-anchor="end">${esc(edFmt(c.dur))}</text>
+  ${lt>=0&&lt<=c.dur?`<line class="head" x1="${X(lt).toFixed(1)}" x2="${X(lt).toFixed(1)}" y1="${y0}" y2="${y1}"/>`:''}
+  <polyline points="${line}"/>${f.map((x,i)=>`<circle data-kfi="${i}"${edKeyframeNear(x,c,Ed.time)?' class="on"':''} cx="${X(x.t).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="5"><title>${esc(edFmt(x.t))} · ${esc(edKfFmt(k,x.v))}</title></circle>`).join('')}</svg>`;}
+/** Click a keyframe to go to it; drag it to change its time (to the frame, never past its neighbours) and value
+ *  (Shift: the value only). Double-click the graph to add a keyframe on the curve, a keyframe to remove it.
+ *  One undo step per drag. The range stays as it was when the drag started, so the point stays under the pointer. */
+function edKfGraphWire(box,c,k,locked){
+ let range=edKfRange(c,k);const fps=Ed.fps(),snap=t=>Math.round(t*fps)/fps,lim=ED_KF_LIMITS[k]||[-Infinity,Infinity];
+ const redraw=()=>{box.innerHTML=edKfGraphSvg(c,k,range);};
+ const at=e=>{const r=box.querySelector('svg').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*EDG.w,y=(e.clientY-r.top)/r.height*EDG.h,[lo,hi]=range;
+  return [edClamp((x-EDG.x0)/(EDG.x1-EDG.x0),0,1)*c.dur,lo+(hi-lo)*(EDG.y1-y)/(EDG.y1-EDG.y0)];};
+ // the playhead follows the keyframe (not seek(): that would redraw the panel under the drag)
+ const show=t=>{Ed.time=c.start+t;Ed.sync();Ed.draw();Ed.drawHead();Ed.drawTime();};
+ box.onpointerdown=e=>{const h=e.target.closest('[data-kfi]'),f=c.kf?.[k];if(!h||!f)return;e.preventDefault();const i=Number(h.dataset.kfi);if(!f[i])return;
+  // a second press on the same keyframe soon after removes it (the panel is redrawn between the two presses, so
+  // the browser's own dblclick would not reach the same element)
+  const now=performance.now(),last=edKfGraphWire.last;edKfGraphWire.last={c:c.id,k,i,at:now};
+  if(!locked&&last&&last.c===c.id&&last.k===k&&last.i===i&&now-last.at<400){edKfGraphWire.last=null;edKfGraphWire.removed=now;Ed.snapshot();f.splice(i,1);if(!f.length)delete c.kf[k];if(!Object.keys(c.kf).length)delete c.kf;Ed.after(true);return;}
+  if(Ed.playing)Ed.pause();// (playback would move the playhead away from the keyframe)
+  show(f[i].t);redraw();if(locked)return;
+  const sx=e.clientX,sy=e.clientY;let moved=false;
+  // a drag is not the first press of a double-click
+  const mv=ev=>{if(!moved){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<3)return;moved=true;edKfGraphWire.last=null;Ed.snapshot();}
+   const [t,v]=at(ev),lo=i>0?f[i-1].t+1/fps:0,hi=i<f.length-1?f[i+1].t-1/fps:c.dur;
+   f[i]={...f[i],t:ev.shiftKey?f[i].t:edClamp(snap(t),Math.max(0,lo),Math.min(c.dur,hi)),v:edClamp(Math.round(v*1000)/1000,lim[0],lim[1])};
+   show(f[i].t);redraw();};
+  const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);if(moved)Ed.after(true);else Ed.drawProps();};
+  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);};
+ // (the double-click that just removed a keyframe arrives here too, on the redrawn graph: it adds nothing)
+ box.ondblclick=e=>{const f=c.kf?.[k];if(locked||!f||e.target.closest('[data-kfi]')||performance.now()-(edKfGraphWire.removed||0)<600)return;
+  const t=edClamp(snap(at(e)[0]),0,c.dur);if(f.some(x=>Math.abs(x.t-t)<1/fps))return;
+  Ed.snapshot();f.push({t,v:Ed.val(c,k,c.start+t)});f.sort((a,b)=>a.t-b.t);Ed.time=c.start+t;Ed.after(true);};
+}
 // ---------- colour widgets ----------
 function edWheelSvg(w){const x=w?.x||0,y=w?.y||0;
  return `<svg viewBox="-50 -50 100 100" class="ed-wheel-svg" role="img" aria-label="Colour wheel"><defs><radialGradient id="ewf"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>

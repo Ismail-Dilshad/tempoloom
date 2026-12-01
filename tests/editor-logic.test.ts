@@ -14,7 +14,7 @@ function sandbox(){
   Path2D:class{constructor(readonly data:string){}},
   window:{addEventListener:noop},document:{addEventListener:noop,createElement:el,fonts:{load:async()=>{}},documentElement:{}},navigator:{},
   localStorage:{getItem:()=>null,setItem:noop,removeItem:noop},indexedDB:{},toast:noop,ask:async()=>true,dialog:noop,closeDialog:noop,$:()=>null,
-  App:{register:noop},Pop:{open:()=>null,close:noop},I:new Proxy({},{get:()=>''}),esc:(s:string)=>String(s),withKey:(u:string)=>u,requestAnimationFrame:noop,getComputedStyle:()=>({getPropertyValue:()=>''})});
+  App:{register:noop},Pop:{open:()=>null,close:noop},I:new Proxy({},{get:()=>''}),ICON:()=>'',esc:(s:string)=>String(s),withKey:(u:string)=>u,requestAnimationFrame:noop,getComputedStyle:()=>({getPropertyValue:()=>''})});
  for(const s of scripts)vm.runInContext(fs.readFileSync(path.join(ui,s),'utf8'),ctx,{filename:s});
  return <T,>(name:string)=>vm.runInContext(name,ctx) as T;
 }
@@ -306,10 +306,40 @@ describe('project files',()=>{
  });
 });
 
+describe('keyframe graph',()=>{
+ const clip={id:'g',start:10,dur:4,kf:{scale:[{t:0,v:.6},{t:2,v:1.2,e:'out'},{t:4,v:.9}],opacity:[{t:1,v:.5}]}};
+ it('shows every keyframe and the curve between them, with room around it',()=>{
+  const [lo,hi]=f<(c:object,k:string)=>[number,number]>('edKfRange')(clip,'scale');
+  expect(lo).toBeLessThan(.6);expect(hi).toBeGreaterThan(1.2);
+  const svg=get<(c:object,k:string,r:number[])=>string>('(c,k,r)=>{Ed.time=11;return edKfGraphSvg(c,k,r);}')(clip,'scale',[lo,hi]);
+  expect(svg.match(/data-kfi=/g)).toHaveLength(3);expect(svg).toContain('class="head"');
+ });
+ it('never draws a flat range, even for one keyframe',()=>{
+  const [lo,hi]=f<(c:object,k:string)=>[number,number]>('edKfRange')(clip,'opacity');
+  expect(hi-lo).toBeGreaterThan(0);expect(lo).toBeLessThan(.5);expect(hi).toBeGreaterThan(.5);
+ });
+ it('labels values as the panel does',()=>{
+  const fmt=f<(k:string,v:number)=>string>('edKfFmt');
+  expect([fmt('scale',1.25),fmt('opacity',.5),fmt('rotate',44.6),fmt('depth3d',.584)]).toEqual(['125%','50%','45°','0.58']);
+ });
+});
+
 describe('effects',()=>{
  it('keys out the chosen colour and keeps the rest',()=>{
   const d=new Uint8ClampedArray([0,176,64,255, 230,30,30,255]);f<(d:Uint8ClampedArray,k:object)=>void>('edKey')(d,{color:'#00b040',sim:25,smooth:10,spill:50});
   expect(d[3]).toBe(0);expect(d[7]).toBe(255);
+ });
+ it('keys exactly as the earlier, slower version did (so saved projects keep their look)',()=>{
+  // the version before the sums were written out inline
+  const before=(d:Uint8ClampedArray,k:{color:string;sim:number;smooth:number;spill:number})=>{const hex=k.color,kr=parseInt(hex.slice(1,3),16),kg=parseInt(hex.slice(3,5),16),kb=parseInt(hex.slice(5,7),16);
+   const cb=(r:number,g:number,b:number)=>-.168736*r-.331264*g+.5*b,cr=(r:number,g:number,b:number)=>.5*r-.418688*g-.081312*b,kcb=cb(kr,kg,kb),kcr=cr(kr,kg,kb);
+   const sim=k.sim/100*120,smooth=Math.max(1,k.smooth/100*120),spill=k.spill/100,ch=kg>=kr&&kg>=kb?1:kb>=kr?2:0;
+   for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const r=d[i]!,g=d[i+1]!,b=d[i+2]!,dist=Math.hypot(cb(r,g,b)-kcb,cr(r,g,b)-kcr),a=Math.min(1,Math.max(0,(dist-sim)/smooth));
+    if(a<1)d[i+3]=d[i+3]!*a;
+    if(spill&&a<1.0001){const o1=d[i+(ch+1)%3]!,o2=d[i+(ch+2)%3]!,lim=Math.max(o1,o2),v=d[i+ch]!;if(v>lim)d[i+ch]=v-(v-lim)*spill*(1-a*.5);}}};
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)%256,px=new Uint8ClampedArray(4*20000).map(()=>rnd());
+  for(const k of [{color:'#00b140',sim:25,smooth:10,spill:50},{color:'#1e3cf0',sim:60,smooth:0,spill:0},{color:'#d02020',sim:5,smooth:80,spill:100},{color:'#0f0',sim:25,smooth:10,spill:50}]){
+   const a=px.slice(),b=px.slice();before(a,k);f<(d:Uint8ClampedArray,k:object)=>void>('edKey')(b,k);expect(b).toEqual(a);}
  });
  it('shakes the same way at the same time (so the export matches the player)',()=>{
   const s=f<(fx:object,t:number,W:number)=>number[]>('edShake');expect(s({shake:50},1.3,1280)).toEqual(s({shake:50},1.3,1280));expect(s({},1,1280)).toEqual([0,0,0]);
