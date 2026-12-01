@@ -12,11 +12,14 @@
     "dev:web": "pnpm --filter @tempoloom/app dev:web",
     "build": "pnpm --filter @tempoloom/app tauri build",
     "typecheck": "pnpm --filter @tempoloom/app typecheck",
-    "test": "pnpm test:web && pnpm test:rust && pnpm test:python",
+    "test": "pnpm test:web && pnpm test:rust && pnpm test:python && pnpm test:team",
     "test:web": "pnpm --filter @tempoloom/app test",
     "test:rust": "cargo test --workspace",
     "test:python": "uv run --project sidecars/python pytest sidecars/python/tests -q",
-    "lint": "pnpm typecheck && cargo clippy --workspace --all-targets -- -D warnings && uv run --project sidecars/python ruff check sidecars/python",
-    "format": "cargo fmt --all && uv run --project sidecars/python ruff format sidecars/python"
+    "test:team": "node --test scripts/team.test.mjs",
+    "lint": "pnpm typecheck && cargo clippy --workspace --all-targets -- -D warnings && uv run --project sidecars/python ruff check sidecars/python && pnpm team:check",
+    "format": "cargo fmt --all && uv run --project sidecars/python ruff format sidecars/python",
+    "team:sync": "node scripts/team.mjs sync",
+    "team:check": "node scripts/team.mjs check"
   }
 }

@@ -42,3 +42,5 @@ jobs:
         run: cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
       - name: Python helper (lint, tests)
         run: uv run --project sidecars/python ruff check sidecars/python && pnpm test:python
+      - name: Team (agents current, file ownership)
+        run: pnpm test:team && pnpm team:check

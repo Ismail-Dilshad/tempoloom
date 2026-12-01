@@ -54,8 +54,14 @@ desktop/
 │   ├── python/              speech, analysis, local models (uv, JSON-RPC on stdio)
 │   └── engine/              how the existing Node engine is used
 ├── mcp/servers.json         the tool servers the AI can connect to (all off by default, all free)
-└── scripts/doctor.mjs       toolchain check
+├── team/                    the development team: one agent per job, file ownership, preset plans
+└── scripts/                 doctor.mjs (toolchain check), team.mjs (agents and ownership)
 ```
+
+## The team
+
+The app is built by specialist agents run by a director. Each agent owns its own files and follows a
+preset plan. See [team/README.md](team/README.md). After editing `team/`, run `pnpm team:sync`.
 
 ## The six steps
 

@@ -1,0 +1,55 @@
+# The desktop team
+
+Tempoloom Desktop is built by a small team of specialist agents, run by a director. Each agent has one
+job, owns a fixed set of files, follows a preset plan and reports in a fixed form. None of them does
+another's job: a change outside its files becomes a request to the director.
+
+```text
+                                 you
+                                  │  requests
+                              DIRECTOR  (the main session, skill: desktop-director)
+             briefs ┌─────────┬───┴────┬─────────┬─────────┬────────┐  reports
+                architect   core    media/render  shell    ui/ai/ml  qa · build · reviewer
+```
+
+| Agent | Job | Owns |
+| --- | --- | --- |
+| `desktop-architect` | designs contracts, writes ADRs, no code | `ARCHITECTURE.md`, `docs/` |
+| `desktop-core` | project model and command bus | `crates/tl-project`, `crates/tl-commands` |
+| `desktop-media` | FFmpeg: probe, decode, encode | `crates/tl-media` |
+| `desktop-render` | wgpu compositor, shaders, colour | `crates/tl-render` |
+| `desktop-shell` | Tauri shell and the IPC bridge | `app/src-tauri`, `app/src/types`, `app/src/lib/ipc.ts` |
+| `desktop-ui` | the interface | `app/src` (features, ui, app), app config |
+| `desktop-ai` | MCP host and server, AI review | `crates/tl-agent`, `mcp/`, `sidecars/engine` |
+| `desktop-ml` | local models (Python) | `sidecars/python` |
+| `desktop-qa` | cross-part tests | `crates/*/tests`, `app/src/test`, `e2e/` |
+| `desktop-build` | toolchain, CI, packaging | toolchain files, `tauri.conf.json`, icons, CI workflow |
+| `desktop-reviewer` | independent review, read only | nothing |
+
+## Files
+
+| Path | What |
+| --- | --- |
+| `team.json` | roles, file ownership (last matching rule wins), contracts between roles |
+| `roles/ROLE.md` | each role's mission, knowledge, preset plan by roadmap step, and definition of done |
+| `PROTOCOL.md` | how every task runs and the report form (added to every agent) |
+| `DIRECTOR.md` | the director's playbook (becomes the `desktop-director` skill) |
+| `templates/brief.md` | the brief the director writes for each agent |
+
+The agents themselves are generated into the repository's `.claude/agents/desktop-*.md` and the director
+into `.claude/skills/desktop-director/`, so Claude Code finds them from the repository root.
+
+## Commands (from `desktop/`)
+
+```bash
+pnpm team:sync                       # regenerate agents and the director skill after editing team/
+pnpm team:check                      # generated files current, every file has an owner, roles complete
+node scripts/team.mjs owner PATH     # who owns a file (path from the repository root)
+node scripts/team.mjs lanes ROLE BASE  # fail if changes since BASE leave ROLE's files
+```
+
+## Using it
+
+Start a new Claude Code session at the repository root (agents load when a session starts), then ask for
+desktop work, for example "Do roadmap step 2". The director skill splits it into briefs and runs the
+agents in order. You can also call one agent directly: "Use desktop-core to add a split command".

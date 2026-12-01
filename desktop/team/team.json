@@ -1,0 +1,171 @@
+{
+  "$comment": "The desktop team: who does which job and who owns which files. Paths are from the repository root. Ownership works like CODEOWNERS: the LAST rule that matches a file decides its owner. `director` = only the director (the main session) edits it; `any` = a generated lockfile any role may change as a side effect of a dependency its brief allows. Run `pnpm team:sync` after editing this file or team/roles/.",
+  "roles": [
+    {
+      "id": "architect",
+      "title": "Software architect",
+      "description": "Desktop app development: designs how the Tempoloom Desktop parts fit before code is written. Use for a new subsystem, a contract between parts (Rust types, IPC, RPC, MCP tools), a technology choice or an architecture question. Writes ADRs and design notes; writes no product code.",
+      "readOnly": false,
+      "check": "pnpm team:check"
+    },
+    {
+      "id": "core",
+      "title": "Core engine engineer (project model and command bus)",
+      "description": "Desktop app development: owns the Rust project model (tl-project) and the command bus (tl-commands): data model, project.json format and migrations, commands, undo/redo, history, origins. Use for any change to what a project is or how it changes.",
+      "readOnly": false,
+      "check": "cargo test -p tl-project -p tl-commands && cargo clippy -p tl-project -p tl-commands --all-targets -- -D warnings"
+    },
+    {
+      "id": "media",
+      "title": "Media engineer (FFmpeg)",
+      "description": "Desktop app development: owns tl-media: probing, decoding, seeking, audio, frame caching and export encoding with FFmpeg. Use for anything about reading or writing media files.",
+      "readOnly": false,
+      "check": "cargo test -p tl-media && cargo clippy -p tl-media --all-targets -- -D warnings"
+    },
+    {
+      "id": "render",
+      "title": "GPU rendering engineer",
+      "description": "Desktop app development: owns tl-render: the wgpu compositor, WGSL shaders, colour management, effects, keying, grading, transitions and frame timing. Use for anything about how a frame is drawn.",
+      "readOnly": false,
+      "check": "cargo test -p tl-render && cargo clippy -p tl-render --all-targets -- -D warnings"
+    },
+    {
+      "id": "shell",
+      "title": "Desktop shell engineer (Tauri and IPC)",
+      "description": "Desktop app development: owns the Tauri shell (app/src-tauri) and both sides of the interface-engine bridge: Tauri commands, events, permissions, generated TypeScript types and app/src/lib/ipc.ts. Use for windows, menus, file dialogs, IPC and app state in Rust.",
+      "readOnly": false,
+      "check": "cargo test -p tempoloom-desktop && cargo clippy -p tempoloom-desktop --all-targets -- -D warnings && pnpm typecheck"
+    },
+    {
+      "id": "ui",
+      "title": "Interface engineer (React and TypeScript)",
+      "description": "Desktop app development: owns the interface in app/src (features, design system, styles, component tests). Use for panels, timeline interaction, player controls, inspector, assistant panel, keyboard shortcuts, accessibility and visual design.",
+      "readOnly": false,
+      "check": "pnpm typecheck && pnpm test:web"
+    },
+    {
+      "id": "ai",
+      "title": "AI and agents engineer (MCP)",
+      "description": "Desktop app development: owns tl-agent, the MCP server catalog (mcp/) and the Node engine bridge (sidecars/engine): the editor's tools for agents, the MCP host and server, AI requests as commands and change review. Use for anything about how the AI or outside agents act on a project.",
+      "readOnly": false,
+      "check": "cargo test -p tl-agent && cargo clippy -p tl-agent --all-targets -- -D warnings"
+    },
+    {
+      "id": "ml",
+      "title": "Machine-learning engineer (Python helper)",
+      "description": "Desktop app development: owns the Python helper (sidecars/python): local speech to text, scene, beat, face and object analysis, local models, all behind JSON-RPC methods. Use for any local model or media analysis.",
+      "readOnly": false,
+      "check": "pnpm test:python && uv run --project sidecars/python ruff check sidecars/python"
+    },
+    {
+      "id": "qa",
+      "title": "Test engineer",
+      "description": "Desktop app development: owns cross-part tests (Rust integration tests in crates/*/tests, interface flow tests in app/src/test, end-to-end tests in e2e/). Use to test a finished feature from the outside, reproduce a bug as a failing test, or measure performance. Never fixes product code.",
+      "readOnly": false,
+      "check": "pnpm test"
+    },
+    {
+      "id": "build",
+      "title": "Build and release engineer",
+      "description": "Desktop app development: owns tooling, CI, packaging and releases: the desktop GitHub workflow, tauri.conf.json, icons, toolchain files and the doctor script. Use for build failures, CI, installers, updates and signing.",
+      "readOnly": false,
+      "check": "pnpm doctor && pnpm lint"
+    },
+    {
+      "id": "reviewer",
+      "title": "Code reviewer",
+      "description": "Desktop app development: independent read-only review of a change to Tempoloom Desktop. Use after an agent finishes, with the brief and the changed files. Reports bugs, contract breaks, lane breaks and missing tests, and names which role fixes each. Edits nothing.",
+      "readOnly": true,
+      "check": "pnpm team:check"
+    }
+  ],
+  "owners": [
+    ["desktop/**", "director"],
+    ["desktop/Cargo.lock", "any"],
+    ["desktop/pnpm-lock.yaml", "any"],
+    ["desktop/sidecars/python/uv.lock", "any"],
+
+    ["desktop/ARCHITECTURE.md", "architect"],
+    ["desktop/docs/**", "architect"],
+
+    ["desktop/crates/tl-project/**", "core"],
+    ["desktop/crates/tl-commands/**", "core"],
+    ["desktop/crates/tl-media/**", "media"],
+    ["desktop/crates/tl-render/**", "render"],
+    ["desktop/crates/tl-agent/**", "ai"],
+    ["desktop/crates/*/tests/**", "qa"],
+
+    ["desktop/app/src-tauri/**", "shell"],
+    ["desktop/app/src/types/**", "shell"],
+    ["desktop/app/src/lib/ipc.ts", "shell"],
+
+    ["desktop/app/index.html", "ui"],
+    ["desktop/app/package.json", "ui"],
+    ["desktop/app/tsconfig.json", "ui"],
+    ["desktop/app/vite.config.ts", "ui"],
+    ["desktop/app/src/*", "ui"],
+    ["desktop/app/src/app/**", "ui"],
+    ["desktop/app/src/features/**", "ui"],
+    ["desktop/app/src/ui/**", "ui"],
+    ["desktop/app/src/assets/**", "ui"],
+    ["desktop/app/src/lib/sample.ts", "ui"],
+    ["desktop/app/src/test/**", "qa"],
+    ["desktop/e2e/**", "qa"],
+
+    ["desktop/mcp/**", "ai"],
+    ["desktop/sidecars/engine/**", "ai"],
+    ["desktop/sidecars/python/**", "ml"],
+    ["desktop/sidecars/python/uv.lock", "any"],
+
+    ["desktop/.editorconfig", "build"],
+    ["desktop/.gitignore", "build"],
+    ["desktop/rust-toolchain.toml", "build"],
+    ["desktop/rustfmt.toml", "build"],
+    ["desktop/scripts/doctor.mjs", "build"],
+    ["desktop/app/src-tauri/tauri.conf.json", "build"],
+    ["desktop/app/src-tauri/icons/**", "build"],
+    [".github/workflows/desktop.yml", "build"],
+
+    ["desktop/team/**", "director"],
+    ["desktop/scripts/team*.mjs", "director"],
+    [".claude/agents/desktop-*.md", "director"],
+    [".claude/skills/desktop-director/**", "director"]
+  ],
+  "seams": [
+    {
+      "name": "Project model and commands → TypeScript types",
+      "producer": "core",
+      "consumers": ["shell", "ui", "ai"],
+      "files": ["desktop/crates/tl-project/src/**", "desktop/crates/tl-commands/src/**", "desktop/app/src/types/**"],
+      "rule": "core changes the Rust types; shell regenerates app/src/types; ui and ai adapt. Nobody edits generated types by hand."
+    },
+    {
+      "name": "Tauri commands and events ↔ ipc.ts",
+      "producer": "shell",
+      "consumers": ["ui"],
+      "files": ["desktop/app/src-tauri/src/**", "desktop/app/src/lib/ipc.ts"],
+      "rule": "The interface calls the engine only through typed functions in ipc.ts. A new call is a shell job first."
+    },
+    {
+      "name": "Commands ↔ the editor's MCP tools",
+      "producer": "core",
+      "consumers": ["ai"],
+      "files": ["desktop/crates/tl-commands/src/**", "desktop/crates/tl-agent/src/**"],
+      "rule": "Every agent-facing tool maps to Commands. A new command is a core job; exposing it to agents is an ai job."
+    },
+    {
+      "name": "Python JSON-RPC methods",
+      "producer": "ml",
+      "consumers": ["ai", "shell"],
+      "files": ["desktop/sidecars/python/src/**"],
+      "rule": "Methods are versioned through `capabilities`. A changed signature needs a new method name or a version bump."
+    },
+    {
+      "name": "Media frames → renderer",
+      "producer": "media",
+      "consumers": ["render"],
+      "files": ["desktop/crates/tl-media/src/**", "desktop/crates/tl-render/src/**"],
+      "rule": "tl-media hands decoded frames through one trait; tl-render never calls FFmpeg."
+    }
+  ]
+}
