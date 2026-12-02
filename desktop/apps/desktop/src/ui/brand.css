@@ -1,0 +1,85 @@
+/* CuteCut's colours (the brand pack in desktop/brand/: full-brand-identity.svg). Loaded after the web editor's
+   stylesheets, which stay a plain copy of the web's, so the desktop wears its own brand.
+   Palette: #0B0B12 main dark · #7B5CFF purple · #B993FF light purple · #EDE7FF pale.
+   Light purple marks what is chosen or active (text, outlines, the playhead): it reads well on the dark
+   panels. The main purple fills the primary buttons, with white words, as in the app icon. */
+:root {
+  --brand-dark: #0b0b12;
+  --brand-purple: #7b5cff;
+  --brand-light: #b993ff;
+  --brand-pale: #ede7ff;
+
+  --accent: var(--brand-light);
+  --accent-hover: #cdb3ff;
+  --accent-press: #a27dff;
+  --accent-soft: rgb(185 147 255 / 0.16);
+  --on-accent: var(--brand-dark);
+  --accent-fill: var(--brand-purple);
+  --accent-fill-hover: #8d72ff;
+  --accent-fill-press: #6a4af0;
+  --btn-primary-text: #ffffff;
+}
+
+/* The logo in the top bar. */
+.editor .ed-top-logo { width: 18px; height: 18px; }
+
+/* Video clips on the timeline in the logo's indigo (the web's are teal); audio and text keep theirs. */
+.editor .ed-clip.video { background: #3a2a8c; }
+.editor .ed-video-wave { fill: var(--brand-light); background: #231a5a; }
+
+/* Backgrounds: layers built on the brand's main dark (#0B0B12, the app icon's tile), each a step lighter and a
+   little violet, as the icon's tile runs #0B0B12 → #11101E → #1E192F. From the bottom up:
+   page #0B0B12 · field #0F0E18 · panel #13121D · header #1A1827 · raised #1E1B2E · hover #252238 ·
+   strong line #34304A. */
+:root,
+body:has(> #root > .shell[data-focus]) {
+  --brand-page: #0b0b12;
+  --brand-field: #0f0e18;
+  --brand-panel: #13121d;
+  --brand-head: #1a1827;
+  --brand-raised: #1e1b2e;
+  --brand-hover: #252238;
+  --brand-line: #34304a;
+
+  --bg: var(--brand-page);
+  --chrome: var(--brand-page);
+  --surface-1: var(--brand-panel);
+  --surface-3: var(--brand-raised);
+  --surface-inset: var(--brand-field);
+  --surface-hover: var(--brand-hover);
+  --line-strong: var(--brand-line);
+  --ed-workspace: var(--brand-page);
+}
+.editor :is(.ed-lib, .ed-view, .ed-tl, .ed-props, #panel[data-embedded]) {
+  --ed-head: var(--brand-head);
+  --ed-bg: var(--brand-panel);
+  --ed-field: var(--brand-field);
+  --line: var(--brand-page);
+  --line-strong: var(--brand-line);
+  --surface-hover: var(--brand-hover);
+}
+.editor .ed-props { --ed-field: var(--brand-field); }
+
+.editor .ed-head.main { background: var(--brand-raised); }
+.editor .ed-scroll { scrollbar-color: var(--brand-line) transparent; }
+
+/* The rest of the greys, at the same lightness on the same violet-dark scale: buttons, menus, dialogs, the top
+   bar, sliders, and the main track's lane. */
+:root,
+body:has(> #root > .shell[data-focus]) {
+  --top-bar-bg: var(--brand-field);
+  --btn-bg: #34304a;
+  --btn-hover: #3e3957;
+  --btn-on: #433d5e;
+  --pill-icon-bg: #4e4768;
+  --slider-track-colour: #3a3552;
+  --dlg-bg: #221f33;
+  --dlg-line: var(--brand-line);
+  --dlg-scroll: #4e4768;
+  --dropdown-bg: #221f33;
+  --dropdown-border: #15131f;
+  --dropdown-hover: #2e2a42;
+  --dropdown-divider: #3a3552;
+}
+.editor .ed-lane.main { background-color: var(--brand-raised); }
+.editor .ed-lane.main:has(.ed-lane-hint) { outline-color: var(--brand-line); }

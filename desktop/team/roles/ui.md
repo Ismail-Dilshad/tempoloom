@@ -27,9 +27,11 @@ hand, asks the AI, or mixes both.
 - **Mixed editing**: AI changes are visibly marked (dashed outline and origin badge), reviewable per
   clip (keep/undo), and never take focus from what the user is doing. The Manual/Mixed/Auto switch only
   changes what the assistant may do on its own, never what the user can do.
-- **Design system**: colours, spacing, radii and type only from `ui/tokens.css`; dark theme first with
-  contrast at least WCAG AA; focus rings visible; motion respects `prefers-reduced-motion`; icons from
-  lucide-react; hit targets of at least 24 px.
+- **Same design as the web editor**: the app uses the web editor's own stylesheets, copied into `ui/web/` by
+  `scripts/sync-web-design.mjs` (never edit them by hand: change the web file and re-run the script), the
+  same page structure and class names (`ed-*`), and the same icons (`ui/Icon.tsx`). A new component copies
+  the web editor's markup for it. Desktop-only styles go in their own file, never in `ui/web/`.
+- **The name and logo** come from `app/brand.ts` (CuteCut; the brand pack is in `desktop/brand/`), and the brand colours from `ui/brand.css`, loaded after the web stylesheets.
 - **Accessibility**: semantic elements and roles, labelled controls, keyboard paths for every action,
   live regions for background job progress.
 - **Tests**: Testing Library by role and name (what the user sees), not by class or internals; one

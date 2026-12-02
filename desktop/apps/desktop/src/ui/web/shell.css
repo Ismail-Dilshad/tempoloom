@@ -1,0 +1,458 @@
+/* Copied from src/teach/ui/shell.css (the web editor) by scripts/sync-web-design.mjs. Edit the web file and re-run it. */
+/* The Studio page's shell and shared components: top bar, rail, canvas, prompt dock, right panel,
+   picker, command menu, cards, tabs, badges. Everything reads tokens.css. */
+html,body{background:var(--bg);color:var(--text);font:var(--type-body)}
+body{min-height:100dvh}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::selection{background:var(--accent-soft)}
+
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-columns:var(--rail-w) minmax(0,1fr) auto;grid-template-rows:var(--topbar-h) minmax(0,1fr);grid-template-areas:"rail top top" "rail canvas panel";min-height:100dvh}
+.shell[data-rail=collapsed]{grid-template-columns:var(--rail-w-collapsed) minmax(0,1fr) auto}
+.topbar{grid-area:top;position:sticky;top:0;z-index:var(--z-chrome);display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,440px) minmax(0,1fr);align-items:center;gap:var(--space-4);height:var(--topbar-h);padding:0 var(--space-6)}
+
+/* rail */
+.rail{grid-area:rail;position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;z-index:var(--z-chrome);overflow:hidden}
+
+.rail hr{flex:none;border:0;height:var(--space-2);margin:0}
+
+/* canvas */
+.canvas{grid-area:canvas;min-width:0;position:relative}
+.view{padding:var(--space-8) var(--space-8) var(--dock-space);max-width:var(--content-max);margin:0 auto;min-height:calc(100dvh - var(--topbar-h))}
+.view:focus{outline:none}
+
+/* page header and tabs */
+
+.tabs{display:flex;gap:var(--space-1);border-bottom:1px solid var(--divider);margin:0 0 var(--space-6);overflow-x:auto}
+.tabs a,.tabs button{position:relative;display:inline-flex;align-items:center;gap:var(--space-2);height:40px;padding:0 var(--space-3);color:var(--text-2);text-decoration:none;font:var(--type-body-strong);background:none;border:0;cursor:pointer;white-space:nowrap}
+.tabs .n{font:var(--type-caption);color:var(--text-3)}
+
+/* ---------- buttons and controls ---------- */
+.btn.block{width:100%}
+
+.chip{display:inline-flex;align-items:center;gap:var(--space-1);height:28px;padding:0 var(--space-3);border-radius:var(--radius-control);border:1px solid var(--line);background:transparent;color:var(--text-2);font:var(--type-caption)}
+button.chip{cursor:pointer}
+.chip.on,.chip[aria-pressed=true]{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+
+.badge svg{width:12px;height:12px}
+.progress{height:4px;border-radius:var(--radius-full);background:var(--surface-3);overflow:hidden}
+.progress i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width var(--dur-slow) var(--ease)}
+
+/* Create fills the screen: the projects or the welcome take the room, the ideas sit in one row just
+   above the prompt box, and nothing is ever hidden behind the box. */
+.view[data-screen=create]{
+ max-width:none;padding-top:var(--space-6)
+}
+
+/* The box you drag over the uploads to select them. */
+.marquee{position:fixed;z-index:60;pointer-events:none;border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);border-radius:6px;background:color-mix(in srgb,var(--accent) 10%,transparent)}
+
+/* Small WebP previews from the matching objects in assets/library/objects-3d. */
+
+.idea{display:flex;align-items:center;gap:var(--space-3);min-height:72px;padding:var(--space-2);border-radius:var(--radius-md);background:var(--surface-2);border:1px solid var(--line);color:inherit;text-decoration:none;text-align:start;font:var(--type-body-strong);cursor:pointer;transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
+.idea:hover{border-color:var(--line-strong);background:var(--surface-3)}
+
+.idea small{display:block;font:var(--type-small);color:var(--text-2);margin-top:2px}
+
+/* empty state */
+.empty{display:flex;flex-direction:column;align-items:center;gap:var(--space-3);padding:var(--space-12) var(--space-6);color:var(--text-2);text-align:center}
+.empty h2,.empty h3{color:var(--text);font:var(--type-title-2);margin:0}
+.empty p{margin:0;max-width:440px}
+.view>.empty:only-child{background:none;box-shadow:none;border-radius:0}
+
+/* ---------- popover menus (kind pill, more) ---------- */
+.pop{position:fixed;z-index:var(--z-menu);min-width:220px;max-width:min(360px,calc(100vw - 16px));max-height:min(480px,calc(100dvh - 16px));overflow:auto}
+.pop[hidden]{display:none}
+.pop-item{display:flex;align-items:center;gap:var(--space-3);width:100%;min-height:36px;padding:var(--space-2) var(--space-3);border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text);text-align:start;text-decoration:none;font:var(--type-body);cursor:pointer}
+.pop-item:hover,.pop-item.active{background:var(--surface-3)}
+.pop-item svg{width:18px;height:18px;flex:none;color:var(--text-2)}
+.pop-item small{display:block;color:var(--text-2);font:var(--type-small)}
+.pop-item[aria-checked=true]{color:var(--accent)}
+.pop-item[aria-checked=true] svg{color:var(--accent)}
+.pop-item.danger{color:var(--bad)}.pop-item.danger svg{color:var(--bad)}
+.pop-head{padding:var(--space-2) var(--space-3);font:var(--type-caption);color:var(--text-3)}
+.pop hr{border:0;height:1px;margin:var(--space-2) 0}
+.pop hr{background:linear-gradient(to right,transparent,var(--divider),transparent)}
+
+/* ---------- right panel ---------- */
+.panel{grid-area:panel;position:sticky;top:var(--topbar-h);height:calc(100dvh - var(--topbar-h));width:var(--panel-w);display:flex;flex-direction:column;background:var(--surface-1);border-inline-start:1px solid var(--divider);z-index:var(--z-panel)}
+.panel[hidden]{display:none}
+
+.panel .card{padding:var(--space-4);box-shadow:none}
+
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.steps li{display:flex;gap:var(--space-3);padding:var(--space-2) 0;border-top:1px solid var(--divider)}
+.steps li:first-child{border-top:0}
+
+/* ---------- picker ---------- */
+.overlay{position:fixed;inset:0;z-index:var(--z-dialog);display:grid;place-items:center;padding:var(--space-4);background:var(--scrim)}
+
+.pick{position:relative;display:flex;flex-direction:column;gap:var(--space-1);padding:var(--space-1);border:2px solid transparent;border-radius:var(--radius-md);background:transparent;color:inherit;text-align:start;font:var(--type-caption)}
+button.pick:not(:disabled){cursor:pointer}
+button.pick:not(:disabled):hover{background:var(--surface-2)}
+.pick:disabled{opacity:.5}
+.pick[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.pick .thumb{position:relative;width:100%;aspect-ratio:16/10;border-radius:var(--radius-sm);background:var(--surface-3);display:grid;place-items:center;overflow:hidden;color:var(--text-3)}
+.pick .thumb img{width:100%;height:100%;object-fit:contain}
+.pick .thumb svg{width:28px;height:28px}
+.pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- command menu ---------- */
+
+/* ---------- existing screens, aligned with the system ---------- */
+.card{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:none}
+.card h2{font:var(--type-title-3)}
+
+input[type=text],input[type=url],input[type=search],input[type=email],input[type=password],textarea,select{font:var(--type-body)}
+input[type=text],input[type=url],input[type=email],input[type=password],textarea{background:var(--surface-2);border:1px solid var(--line-strong);border-radius:var(--radius-sm)}
+input[type=checkbox]:checked{background:var(--accent-fill);border-color:var(--accent-fill)}
+input[type=checkbox]:not([role=switch]):checked::after{border-color:var(--on-accent)}
+.modal{background:var(--scrim)}
+
+/* ---------- responsive ---------- */
+@media(max-width:767px){
+ .shell,.shell[data-rail=collapsed]{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "canvas"}
+ .topbar{grid-template-columns:minmax(0,1fr) auto;padding:0 var(--space-3);gap:var(--space-2)}
+ 
+ .rail{position:fixed;inset:0 auto 0 0;width:min(280px,86vw);transform:translateX(-102%);transition:transform var(--dur-slow) var(--ease);box-shadow:var(--shadow-float)}
+ [dir=rtl] .rail{inset:0 0 0 auto;transform:translateX(102%)}
+ .shell.open .rail{transform:none}
+
+ .view{padding:var(--space-5) var(--space-4) var(--dock-space)}
+ 
+ .panel{top:0;height:100dvh;width:100vw;z-index:var(--z-dialog)}
+
+}
+@media(prefers-reduced-motion:reduce){.rail, .progress i{transition:none}}
+@media(forced-colors:active){.chip.on{outline:1px solid Highlight}}
+
+/* Business dashboard chrome and shared surfaces */
+.shell,.shell>.rail,.shell>.topbar{background:var(--bg)}
+
+.card{border-radius:var(--radius-surface)}
+.modal, .overlay{backdrop-filter:blur(4px);background:var(--scrim)}
+
+.shell .panel{position:fixed;inset-block:0;inset-inline-end:0;height:100dvh;width:min(var(--panel-w),100vw);overflow:hidden;box-shadow:var(--shadow-float)}
+/* Every drawer (Edit prompt, Instructions, Settings…) floats the same way at every width: no
+   drawer sits in a column beside the page. */
+
+.panel{--drawer-padding:var(--space-6)}
+
+:where(.panel,.dialog,.view) :is(textarea,input[type=text],input[type=search],input[type=number],select){border-radius:var(--radius-md);background-color:var(--surface-3)}
+@media(max-width:639px){
+ .panel{--drawer-padding:var(--space-5)}
+ 
+}
+
+.topbar{display:flex;justify-content:space-between}
+
+@media(max-width:767px){
+ .shell .rail{width:min(256px,100vw)}
+ 
+ .topbar{padding-inline:16px}
+ 
+}
+
+.tabs{width:fit-content;max-width:100%;padding:4px;gap:4px;border:0;background:var(--surface-3)}
+.tabs :is(a,button){height:44px;padding-inline:14px;font-size:13px;font-weight:600}
+
+@media(max-width:639px){.tabs :is(a,button){padding-inline:10px}}
+
+svg.lucide{stroke-width:2}
+:is(.topbar,.rail,.panel,.dock) svg.lucide{stroke-width:2}
+
+@media(min-width:768px) and (prefers-reduced-motion:no-preference){
+ .shell{transition:grid-template-columns 300ms cubic-bezier(.22,1,.36,1)}
+}
+
+.tabs{gap:var(--space-1)}
+
+.chip:is(.on,[aria-pressed=true]){background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+.tabs{position:relative;isolation:isolate}
+
+/* Use the field border itself as the focus indicator. */
+:is(textarea,input[type=text],input[type=url],input[type=search],input[type=number],input[type=color],select){
+ transition:background-color var(--dur-base) var(--ease),border-color var(--dur-base) var(--ease),
+  scale var(--dur-fast) var(--ease)
+}
+:is(textarea, input[type=text], input[type=url], input[type=search], input[type=number], input[type=color], select):focus{
+ border-color:var(--accent);
+ outline:none;
+ box-shadow:none
+}
+
+/* A small press response without shifting neighboring controls. */
+:is(.iconbtn,.navlink,.kind-pill,.pop-item,.select-option,.number-step,.prompt-mode,.video-setting,.tabs>a,.seg-tiles>button){
+ transition:background-color var(--dur-base) var(--ease),color var(--dur-base) var(--ease),
+  box-shadow var(--dur-fast) var(--ease),scale var(--dur-fast) var(--ease)
+}
+
+@media(prefers-reduced-motion:reduce){
+ :is(textarea,input[type=text],input[type=url],input[type=search],input[type=number],input[type=color],select,
+ .number-control,.dock,.iconbtn,.navlink,.kind-pill,.pop-item,.select-option,.number-step,.prompt-mode,.video-setting,.tabs>a,.seg-tiles>button){
+  transition:none
+ }
+}
+@media(forced-colors:active){
+ :is(textarea,input[type=text],input[type=url],input[type=search],input[type=number],input[type=color],select):focus{border-color:Highlight}
+}
+
+#dock-instructions[data-instructions-active]{color:var(--accent)}
+
+/* ---------- no top bar: the sidebar and the page, nothing above them ----------
+   On a computer the header is gone: collapsing and expanding the sidebar is the last item of its footer,
+   and a page's own actions sit at the top of the page. On a phone a small bar keeps only the button that
+   opens the sidebar. */
+
+@media(min-width:768px){
+ .shell,.shell[data-rail=collapsed]{grid-template-rows:minmax(0,1fr);grid-template-areas:"rail canvas panel"}
+ .topbar{display:none}
+ .view{min-height:100dvh}
+ 
+ .panel{top:0;height:100dvh}
+}
+@media(max-width:767px){
+ 
+ .topbar{display:flex;justify-content:flex-start}
+}
+
+/* what is happening first, then the team */
+
+/* Every drawer has square edges. */
+.shell .panel{border-radius:0}
+
+/* Edit prompt, Instructions and Settings: on a wide screen the drawer sits beside the page as a
+   column (as Edit prompt always did), with nothing laid over the page; narrower, it slides over. */
+@media(min-width:1120px){
+ 
+ .shell .panel[data-docked]{position:sticky;inset:auto;top:0;height:100dvh;width:min(var(--panel-w),34vw);box-shadow:none}
+ /* the page's prompt box makes room for the drawer beside it */
+ .shell[data-drawer-open]{--panel-open:min(var(--panel-w),34vw)}
+}
+
+/* The page and the prompt box go together: on a wide screen the drawer's column opens and closes
+   smoothly, so the page's content glides aside with the prompt box instead of jumping. */
+@media(min-width:1120px){
+ .shell{grid-template-columns:var(--rail-w) minmax(0,1fr) 0px;overflow-x:clip;transition:grid-template-columns 300ms cubic-bezier(.22,1,.36,1)}
+ .shell[data-rail=collapsed]{grid-template-columns:var(--rail-w-collapsed) minmax(0,1fr) 0px}
+ .shell[data-drawer-open]{grid-template-columns:var(--rail-w) minmax(0,1fr) var(--panel-open);transition-duration:460ms;transition-timing-function:cubic-bezier(.16,1,.3,1)}
+ .shell[data-rail=collapsed][data-drawer-open]{grid-template-columns:var(--rail-w-collapsed) minmax(0,1fr) var(--panel-open)}
+}
+@media(min-width:1120px) and (prefers-reduced-motion:reduce){.shell{transition:none}}
+
+/* ---------- Create when it is empty: centred, calm and inviting ----------
+   The welcome sits in the middle of the free space above the prompt box: the mascot floats gently
+   in a soft glow, one short line invites you in, and the three ways to start rise in one by one. */
+
+@keyframes create-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes create-glow{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes create-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* App-like cursor: the interface's own text (Create's cards, the sidebar, the prompt box's buttons, a
+   drawer's header) shows the normal arrow and is not selected by dragging; what you type stays
+   selectable with the text cursor. Links and buttons keep their pointer. */
+.view[data-screen=create], .rail{cursor:default;-webkit-user-select:none;user-select:none}
+:is(.view[data-screen=create],.rail,.dock,.panel) :is(textarea,[contenteditable],input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=button],[type=submit],[type=reset],[type=color])){cursor:text;-webkit-user-select:text;user-select:text}
+/* Everything you click shows the pointer, including what is inside it (switches, labels of a switch, icons). */
+:is(.view[data-screen=create],.rail,.dock,.panel,.pop,.overlay) :is(a[href],button,[role=button],[role=menuitem],[role=menuitemradio],[role=tab],[role=switch],label:has(input[type=checkbox],input[type=radio]),label[for],summary,select,input:is([type=checkbox],[type=radio],[type=range],[type=file],[type=color])),:is(.view[data-screen=create],.rail,.dock,.panel,.pop,.overlay) :is(a[href],button,[role=button],label:has(input[type=checkbox])) *{cursor:pointer}
+
+/* Add files opens as a popup attached above the prompt box: no dark backdrop, it rises softly from
+   the box, and a click anywhere outside closes it. */
+
+@keyframes picker-rise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+
+/* Keep the icon position fixed as the navigation changes width. */
+.rail{--rail-nav-height:36px}
+
+/* Nothing to show (a search with no match, an empty filter): centred in the free space, plain and quiet. */
+
+@keyframes none-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- a video the studio made, on its own page ---------- */
+/* Flat and full width: no cards or nested boxes. The video takes all the room the bar and the
+   line under it leave, at its own shape, so the page always fits the screen. */
+
+@keyframes note-in{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
+
+/* A question asked from inside a popup (delete, remove) shows above it. */
+.modal{z-index:calc(var(--z-dialog) + 5)}
+
+/* Settings: tabs, a title, sections straight on the page. */
+.view:is([data-screen=settings],[data-screen=appearance],[data-screen=history],[data-screen=backup]) :is(.card,section.card){padding:0;background:none;border:0;box-shadow:none;border-radius:0;max-width:none}
+
+.view[data-screen=history] .hist{border:0;box-shadow:none;background:color-mix(in srgb,var(--text) 3.5%,transparent);border-radius:var(--radius-lg);transition:background-color var(--dur-fast)}
+.view[data-screen=history] .hist:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+
+/* Settings: one full-width segmented bar, then the settings, nothing else around them. */
+.view:is([data-screen=settings],[data-screen=appearance],[data-screen=history],[data-screen=backup])>:is(nav.tabs,.teach-workspace){width:100%;max-width:880px;margin-inline:auto}
+.view:is([data-screen=settings],[data-screen=appearance],[data-screen=history],[data-screen=backup])>nav.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:var(--space-6);overflow:visible}
+.view:is([data-screen=settings],[data-screen=appearance],[data-screen=history],[data-screen=backup])>nav.tabs a{justify-content:center;height:40px;font:var(--type-small);font-weight:600;transition:background-color var(--dur-fast),color var(--dur-fast)}
+.view:is([data-screen=settings],[data-screen=appearance],[data-screen=history],[data-screen=backup])>nav.tabs a::after{display:none}
+
+.view:is([data-screen=settings],[data-screen=appearance],[data-screen=history],[data-screen=backup]) section.card{max-width:none!important}
+
+.view:is([data-screen=settings],[data-screen=appearance],[data-screen=history],[data-screen=backup])>nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Drawer segments (Settings for this video, Learn): the same full-width pill bar as Settings. */
+
+.view:is([data-screen=settings],[data-screen=history],[data-screen=backup]){--set-pill:var(--selection-tint)}
+.view:is([data-screen=settings],[data-screen=history],[data-screen=backup]) select{height:36px;min-width:200px;max-width:320px;padding:0 34px 0 var(--space-3);border-radius:var(--radius-control);border:1px solid var(--line);background-color:var(--set-pill);color:var(--text);font:var(--type-body-strong);font-weight:500;box-shadow:none;cursor:pointer}
+
+/* Editor, full screen: no sidebar or top bar while a project is open. */
+.shell[data-focus]{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr);grid-template-areas:"canvas"}
+.shell[data-focus] :is(.rail,.topbar,.rail-scrim){display:none!important}
+.shell[data-focus] .view{max-width:none;padding:var(--space-2) var(--space-3) var(--space-3);min-height:100dvh}
+
+.ed-saved{font:var(--type-caption);color:var(--text-3);transition:color var(--dur-base)}.ed-saved.on{color:var(--text-3)}
+
+/* Editor controls and panels. The workspace grid lives in editor-studio.css. */
+.ed-panel{min-width:0;min-height:0;display:flex;flex-direction:column;border-radius:10px;background:var(--ed-bg);border:1px solid var(--line);overflow:hidden;align-self:stretch}
+/* the library: categories as icons over labels, like the big editors */
+.ed-lib{grid-area:lib}
+
+/* properties: tabs in the header, sections below */
+.ed-props{grid-area:props}
+
+.editor input[type=color]{width:32px;height:24px;padding:0;border:1px solid var(--line);border-radius:6px;background:transparent;cursor:pointer}
+
+/* the player */
+.ed-view{grid-area:view}
+
+.ed-stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;background:color-mix(in srgb,#000 22%,transparent)}
+.ed-frame{position:relative;box-shadow:0 0 0 1px var(--line);overflow:hidden;background:#000}
+.ed-frame canvas{display:block;width:100%;height:100%;touch-action:none}
+.ed-export{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;background:rgb(0 0 0 / .6);backdrop-filter:blur(6px);color:#fff;text-align:center}
+.ed-export[hidden]{display:none}.ed-export span:not(.spin){font:var(--type-caption);opacity:.8}
+
+/* the timeline */
+.ed-tl{grid-area:tl}
+.ed-tools{flex:none;display:flex;align-items:center;gap:2px;height:40px;padding:0 8px;background:var(--ed-head);border-bottom:1px solid var(--line)}
+
+.ed-zoom{width:110px;accent-color:var(--accent)}
+.ed-tl-body{flex:1;min-height:0;display:grid;grid-template-columns:84px minmax(0,1fr)}
+.ed-heads{display:grid;align-content:start;gap:6px;padding:30px 0 8px;border-right:1px solid var(--line)}
+.ed-head{height:44px;display:flex;align-items:center;gap:6px;padding-left:12px;font:var(--type-caption);font-size:11px;font-weight:600;color:var(--text-3)}
+.ed-head:first-child{height:60px}.ed-head svg{width:14px;height:14px}
+.ed-scroll{position:relative;min-width:0;overflow:auto}
+.ed-inner{position:relative;min-height:100%}
+.ed-ruler{position:sticky;top:0;z-index:2;height:24px;margin-bottom:6px;background:var(--ed-bg);border-bottom:1px solid var(--line);cursor:text}
+.ed-ruler span{position:absolute;top:6px;padding-left:4px;border-left:1px solid color-mix(in srgb,var(--text) 20%,transparent);font:var(--type-caption);font-size:10px;line-height:12px;color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ed-lanes{display:grid;gap:6px;padding-bottom:8px}
+.ed-lane{position:relative;height:44px;border-radius:4px;background:color-mix(in srgb,var(--text) 2.5%,transparent)}
+.ed-lane[data-track=video]{height:60px;background:color-mix(in srgb,var(--text) 4%,transparent)}
+.ed-clip{position:absolute;top:0;bottom:0;border-radius:4px;overflow:hidden;cursor:grab;user-select:none;box-shadow:inset 0 0 0 1px rgb(255 255 255 / .14)}
+.ed-clip:active{cursor:grabbing}
+.ed-clip.video{background:hsl(185 55% 24%)}
+.ed-clip.text{background:hsl(270 45% 42%)}
+.ed-clip.audio{background:hsl(160 45% 26%)}
+.ed-clip.sel{box-shadow:inset 0 0 0 2px #fff;z-index:1}
+/* made or changed by the AI, waiting for Keep or Undo */
+.ed-strip{position:absolute;inset:16px 0 0;display:flex}.ed-strip img,.ed-strip i{flex:1 0 56px;width:56px;height:100%;object-fit:cover}
+.ed-wave{position:absolute;inset:16px 0 2px;width:100%;height:calc(100% - 18px);fill:rgb(255 255 255 / .55)}
+.ed-clip-label{position:absolute;left:6px;right:6px;top:2px;display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#fff;font:var(--type-caption);font-size:10px;font-weight:600;line-height:12px}
+.ed-clip.text .ed-clip-label{top:0;bottom:0}.ed-clip-label svg{flex:none;width:11px;height:11px}
+.ed-h{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize;z-index:2}
+.ed-h.l{left:0}.ed-h.r{right:0}
+.ed-fz{position:absolute;top:0;bottom:0;background:rgb(0 0 0 / .42);pointer-events:none;z-index:1}.ed-fz.l{left:0;clip-path:polygon(0 0,100% 0,0 100%)}.ed-fz.r{right:0;clip-path:polygon(0 0,100% 0,100% 100%)}
+
+.ed-clip.sel .ed-h{background:#fff}.ed-clip.sel .ed-h::after{content:'';position:absolute;top:50%;left:3px;width:2px;height:12px;margin-top:-6px;border-radius:1px;background:rgb(0 0 0 / .45)}
+.ed-playhead{position:absolute;top:0;bottom:0;left:0;width:0;z-index:3;pointer-events:none}
+.ed-playhead::before{content:'';position:absolute;top:0;bottom:0;left:-.5px;width:1.5px;background:var(--text)}
+.ed-playhead i{position:absolute;top:2px;left:-6px;width:12px;height:14px;border-radius:3px 3px 6px 6px;background:var(--text)}
+.ed-lane-hint{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;font:var(--type-small);color:var(--text-3);pointer-events:none}.ed-lane-hint svg{width:15px;height:15px}
+
+/* ---------- Editor, batch 1: tracks with their own controls, selection box, crop and flip, guides, export ---------- */
+.ed-heads-wrap{position:relative;overflow:hidden;border-right:1px solid var(--line)}
+.editor .ed-heads{display:grid;align-content:start;gap:6px;padding:0;border:0}
+.ed-head-gap:first-child{height:40px}.ed-head-gap:last-child{height:10px}
+.editor .ed-head{display:flex;align-items:center;justify-content:space-between;gap:4px;height:auto;padding:0 6px 0 10px;font:var(--type-caption);font-size:11px;font-weight:600;color:var(--text-3)}
+.ed-head-name{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}.ed-head-name svg{width:13px;height:13px;flex:none}
+.ed-head.main .ed-head-name{color:var(--text-2)}
+.ed-head-tools{display:flex;gap:1px;opacity:.55;transition:opacity var(--dur-fast)}
+.ed-head:hover .ed-head-tools,.ed-head-tools:has([aria-pressed=true]){opacity:1}
+.ed-head-tools button{width:20px;height:20px;display:grid;place-items:center;padding:0;border:0;border-radius:4px;background:transparent;color:var(--text-3);cursor:pointer}
+.ed-head-tools button[aria-pressed=true]{color:var(--warn)}
+.ed-head-tools svg{width:12px;height:12px}
+.editor .ed-tl-body{grid-template-columns:116px minmax(0,1fr)}
+.editor .ed-lane{height:auto}
+.ed-lane.main{background:color-mix(in srgb,var(--text) 5%,transparent)}
+.ed-lane.locked{background-image:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--text) 4%,transparent) 8px 9px)}
+.ed-lane.locked .ed-clip{opacity:.6;cursor:not-allowed}
+.ed-lane.hidden .ed-clip{opacity:.35}
+.ed-lane-new{height:10px;border-radius:4px;transition:background-color var(--dur-fast)}
+.ed-lane-new.on{background:color-mix(in srgb,var(--accent) 35%,transparent)}
+.ed-marquee{position:absolute;z-index:4;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
+.ed-marquee[hidden]{display:none}
+.ed-clip.sel{box-shadow:inset 0 0 0 2px #fff,0 0 0 1px rgb(0 0 0 / .35)}
+.ed-clip-label svg{opacity:.9}
+
+/* player extras */
+
+.ed-guides{position:absolute;inset:0;pointer-events:none;display:none}
+.ed-frame.guides .ed-guides{display:block}
+.ed-guides i{position:absolute;background:color-mix(in srgb,hsl(0 85% 60%) 22%,transparent);outline:1px dashed hsl(0 85% 65% / .8)}
+.ed-guides .g-top{left:0;right:0;top:0;height:9%}
+.ed-guides .g-right{right:0;top:30%;bottom:20%;width:14%}
+.ed-guides .g-bottom{left:0;right:0;bottom:0;height:20%}
+.ed-stage:fullscreen{background:#000}
+.ed-stage:fullscreen .ed-frame{box-shadow:none}
+/* export dialog */
+
+/* ---------- Editor, batch 2: stickers, effects, transitions, keyframes, markers, voice-over ---------- */
+@font-face{font-family:Vazirmatn;src:url(/fonts/Vazirmatn-Variable.ttf);font-display:swap}
+
+.ed-trans-swatch{display:block;aspect-ratio:16/11;border-radius:6px;background:linear-gradient(135deg,hsl(200 70% 55%),hsl(30 85% 60%) 55%,hsl(140 45% 40%));transition:box-shadow var(--dur-fast)}
+
+.ed-trans-swatch{position:relative;overflow:hidden;background:hsl(200 60% 45%)}
+
+.ed-trans-swatch::after{content:'';position:absolute;inset:0;background:hsl(30 85% 58%)}
+.t-none::after{display:none}
+.t-dissolve::after{opacity:.5}
+.t-fade{background:linear-gradient(90deg,hsl(200 60% 45%),#000 50%,hsl(30 85% 58%))}.t-fade::after{display:none}
+.t-slide::after{left:50%}
+.t-push::after{top:50%}
+.t-zoom::after{inset:22%;border-radius:3px}
+.t-wipe::after{right:45%;left:0;opacity:.95}
+.t-blur::after{filter:blur(6px);inset:15%}
+/* timeline extras */
+.ed-join{position:absolute;top:50%;z-index:2;width:16px;height:16px;margin:-8px 0 0 -8px;padding:0;display:grid;place-items:center;border:0;border-radius:4px;background:color-mix(in srgb,var(--surface-1) 85%,transparent);box-shadow:0 0 0 1px var(--line);transform:rotate(45deg);cursor:pointer;opacity:.55;transition:opacity var(--dur-fast),background-color var(--dur-fast)}
+.ed-lane:hover .ed-join,.ed-join.on,.ed-join.sel{opacity:1}
+.ed-join svg{width:10px;height:10px;transform:rotate(-45deg);color:#fff}
+.ed-join.on{background:var(--accent-fill)}
+.ed-join.sel{box-shadow:0 0 0 2px #fff}
+.ed-kf{position:absolute;bottom:3px;width:7px;height:7px;margin-left:-3.5px;background:#fff;transform:rotate(45deg);border-radius:1px;box-shadow:0 0 0 1px rgb(0 0 0 / .4);pointer-events:none;z-index:2}
+
+.ed-marker{position:absolute;top:0;width:0;height:24px;pointer-events:none}
+.ed-range{position:absolute;top:0;height:24px;background:color-mix(in srgb,var(--accent) 22%,transparent);border-bottom:2px solid var(--accent);pointer-events:none}
+.ed-range .ed-rmark{position:absolute;top:0;bottom:0;width:2px;height:auto;border-radius:0;background:var(--accent)}.ed-range .ed-rmark-in{left:0}.ed-range .ed-rmark-out{right:0}
+
+.ed-marker::before{content:'';position:absolute;left:-5px;top:2px;width:10px;height:10px;border-radius:2px 2px 2px 0;background:hsl(45 100% 58%);transform:rotate(-45deg)}
+.ed-marker::after{content:'';position:absolute;left:-.5px;top:10px;bottom:0;width:1px;background:hsl(45 100% 58% / .7)}
+/* properties extras */
+
+.ed-frame.picking canvas{cursor:crosshair}
+
+.ed-swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}.ed-swatch.big{width:22px;height:22px;border-radius:6px;border:0;margin:0;cursor:pointer}.ed-swatch.big[aria-pressed=true]{box-shadow:0 0 0 2px var(--text)}
+.ed-clip.labelled{box-shadow:inset 0 3px 0 var(--lc),inset 0 0 0 1px rgb(255 255 255 / .14)}
+.ed-marker{pointer-events:auto;cursor:pointer;z-index:3}.ed-marker::before{background:var(--mc,var(--warn))!important}.ed-marker::after{background:var(--mc,var(--warn))!important;opacity:.7}
+.ed-marker span{position:absolute;left:7px;top:1px;font:var(--type-caption);font-size:10px;white-space:nowrap;color:var(--text);background:rgb(0 0 0 / .55);padding:0 4px;border-radius:3px;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+
+.ed-head{position:relative}.ed-head-rz{position:absolute;left:0;right:0;bottom:-3px;height:6px;cursor:ns-resize;z-index:2}
+
+.ed-scopes{position:absolute;left:6px;bottom:6px;z-index:3;display:flex;gap:4px;pointer-events:none}.ed-scopes canvas{height:72px;width:auto;border-radius:4px;background:rgb(0 0 0 / .72);box-shadow:0 0 0 1px rgb(255 255 255 / .12)}
+
+.ed-linked{display:inline-flex;margin-right:3px;opacity:.85}.ed-linked svg{width:11px;height:11px}
+
+/* ---------- Editor, batch 3: resizable panels, right-click menus, shortcuts ---------- */
+.ed-rz{position:absolute;z-index:5;background:transparent;touch-action:none}
+.ed-rz.v{width:6px;margin-left:-1px}.ed-rz.h{height:8px}
+.ed-menu-anchor{position:fixed;width:1px;height:1px;pointer-events:none}
+.pop .pop-item kbd{margin-left:auto;padding:1px 6px;border-radius:5px;background:color-mix(in srgb,var(--text) 8%,transparent);font:var(--type-caption);font-size:11px;color:var(--text-3)}
+.pop .pop-item[disabled]{opacity:.45;cursor:default}
+
+/* Editor, the title editor */
+
+.ed-tf{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center;font:var(--type-caption);color:var(--text-2)}
+.ed-tf input,.ed-tf select,.ed-tf textarea{min-width:0;width:100%}
+

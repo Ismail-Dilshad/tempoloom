@@ -1,0 +1,54 @@
+/* Every dropdown, list and right-click menu in CuteCut, one soft style: a rounded violet-dark sheet that
+   eases open, roomy rows with round corners, a light-purple tint under the pointer, and the light purple
+   for what is chosen. (`html body` outweighs the shared `body .dropdown-surface` rules it replaces.) */
+html body .dropdown-surface {
+  padding: 6px;
+  border: 1px solid rgb(185 147 255 / 0.12);
+  border-radius: 14px;
+  background: #1f1c2f;
+  box-shadow: 0 18px 44px -14px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.3);
+}
+html body .pop.dropdown-surface { animation: cc-menu-in 140ms cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: top center; }
+@keyframes cc-menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+
+html body .dropdown-surface :is(.pop-item, .select-option) {
+  gap: 10px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  color: #f3f0ff;
+  font: 500 12px/1.2 var(--font-ui);
+  transition: background 100ms ease, color 100ms ease;
+}
+html body .dropdown-surface :is(.pop-item[role=menuitemradio], .pop-item[role=menuitemcheckbox], .select-option) { padding-inline-start: 32px; }
+html body .dropdown-surface .pop-item svg { width: 15px; height: 15px; color: #aaa4c4; }
+html body .dropdown-surface :is(.pop-item, .select-option):is(:hover, :focus-visible, .active):not(:disabled, [aria-disabled=true]) {
+  background: rgb(185 147 255 / 0.1);
+}
+html body .dropdown-surface :is(.pop-item, .select-option):is([aria-checked=true], [aria-pressed=true], [aria-selected=true], [aria-current=true]) {
+  color: var(--brand-light);
+}
+html body .dropdown-surface :is(.pop-item, .select-option):is([aria-checked=true], [aria-pressed=true], [aria-selected=true], [aria-current=true]):is(:hover, :focus-visible, .active) {
+  background: rgb(185 147 255 / 0.14);
+}
+html body .dropdown-surface .pop-item[aria-pressed=true] svg { color: var(--brand-light); }
+/* The tick for the chosen one, on the left. */
+html body .dropdown-surface :is(.pop-item[role=menuitemradio], .pop-item[role=menuitemcheckbox], .select-option):is([aria-checked=true], [aria-selected=true])::after {
+  inset-inline: 13px auto;
+  border-color: var(--brand-light);
+  border-radius: 1px;
+}
+html body .dropdown-surface :is(.pop-item, .select-option):is(:disabled, [aria-disabled=true]) { opacity: 0.4; }
+html body .dropdown-surface .pop-item.danger,
+html body .dropdown-surface .pop-item.danger svg { color: #ff8fa3; }
+html body .dropdown-surface .pop-item.danger:is(:hover, :focus-visible) { background: rgb(255 120 140 / 0.1); }
+html body .dropdown-surface hr { height: 1px; margin: 5px 8px; background: rgb(255 255 255 / 0.06); }
+html body .dropdown-surface .pop-head { padding: 7px 10px 5px; color: #77718f; font: 600 11px/1.2 var(--font-ui); }
+html body .dropdown-surface kbd { margin-inline-start: auto; padding: 2px 6px; border-radius: 6px; background: rgb(255 255 255 / 0.06); color: #aaa4c4; font: 500 10.5px/1.2 var(--font-ui); }
+
+@media (prefers-reduced-motion: reduce) {
+  html body .pop.dropdown-surface { animation: none; }
+  html body .dropdown-surface :is(.pop-item, .select-option) { transition: none; }
+}

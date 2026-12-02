@@ -1,0 +1,340 @@
+/* The timeline in CuteCut's design (base.css), matching the library, the player and the details panel: a
+   rounded panel, one quiet tool bar of ghost icon buttons (on: the light purple tint), soft lanes, clips in one
+   purple family told apart by lightness, and everything chosen (the selected clip, its handles, the snap line,
+   keyframes, the in and out) in the light purple.
+   (#root: outweighs the web editor's timeline rules, whose selectors start with .editor.) */
+#root .editor .ed-tl.cc-tl {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cc-r-panel);
+  background: var(--brand-panel);
+  color: var(--cc-ink);
+  --ed-bg: var(--brand-panel);
+  --ed-ruler-height: 30px;
+  --ed-track-rail: 214px;
+  --ed-cover-rail: 64px;
+}
+
+/* ---------- the tool bar ---------- */
+#root .cc-tl .ed-tools.cc-tl-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 46px;
+  height: 46px;
+  padding: 0 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 0;
+  background: transparent;
+}
+#root .cc-tl .cc-tl-bar::-webkit-scrollbar { display: none; }
+#root .cc-tl .cc-tl-group { display: flex; flex: none; align-items: center; gap: 2px; }
+/* a soft line between groups; none before the first and before the right-hand side */
+#root .cc-tl .cc-tl-group::before { content: ''; width: 1px; height: 16px; margin: 0 6px 0 4px; background: var(--brand-line); opacity: 1; }
+#root .cc-tl .cc-tl-group:first-child::before,
+#root .cc-tl .cc-tl-group.cc-tl-end::before { display: none; }
+#root .cc-tl .cc-tl-group.cc-tl-end { margin-inline-start: auto; }
+#root .cc-tl .cc-tl-bar .cc-btn { color: var(--cc-ink-2); }
+#root .cc-tl .cc-tl-bar .cc-btn:hover:not(:disabled) { color: var(--cc-ink); }
+#root .cc-tl .cc-tl-bar .cc-btn[aria-pressed=true] { background: var(--cc-chosen-soft); color: var(--cc-chosen); }
+#root .cc-tl .cc-tl-bar .cc-btn:disabled { opacity: 0.35; }
+/* The zoom: a standard slim slider, a small round knob on a thin line. */
+#root .cc-tl input[type=range].cc-tl-zoom-slider {
+  flex: none;
+  width: 104px;
+  height: 20px;
+  margin: 0 4px;
+  padding: 0;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#root .cc-tl input[type=range].cc-tl-zoom-slider::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--cc-chosen) var(--cc-b, 0%), rgb(255 255 255 / 0.12) var(--cc-b, 0%));
+}
+#root .cc-tl input[type=range].cc-tl-zoom-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cc-ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+  transition: transform var(--cc-fast) var(--cc-ease);
+}
+#root .cc-tl input[type=range].cc-tl-zoom-slider:hover::-webkit-slider-thumb { transform: scale(1.15); }
+#root .cc-tl input[type=range].cc-tl-zoom-slider:focus-visible { outline: none; box-shadow: none; }
+#root .cc-tl input[type=range].cc-tl-zoom-slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--cc-chosen-soft); }
+
+/* The playhead's time above the track heads, to the millisecond: click it to type a time. */
+#root .cc-tl .ed-heads-corner { display: flex; align-items: center; gap: 2px; padding: 0 4px 0 6px; }
+/* Milliseconds: off unless asked for, a small text switch beside the clock. */
+#root .cc-tl .cc-tl-ms {
+  flex: none;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cc-ink-3);
+  font: 600 10.5px/22px var(--font-ui);
+  letter-spacing: 0.02em;
+  transition: background var(--cc-fast) var(--cc-ease), color var(--cc-fast) var(--cc-ease);
+}
+#root .cc-tl .cc-tl-ms:hover { background: rgb(255 255 255 / 0.06); color: var(--cc-ink-2); }
+#root .cc-tl .cc-tl-ms[aria-pressed=true] { background: var(--cc-chosen-soft); color: var(--cc-chosen); }
+#root .cc-tl input.cc-tl-clock {
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cc-chosen);
+  font: 600 13px/24px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  transition: background var(--cc-fast) var(--cc-ease);
+}
+#root .cc-tl input.cc-tl-clock:hover { background: rgb(255 255 255 / 0.04); }
+#root .cc-tl input.cc-tl-clock:focus { background: rgb(255 255 255 / 0.08); color: var(--cc-ink); }
+
+/* ---------- the body: heads, cover, lanes ---------- */
+#root .cc-tl .ed-tl-body { flex: 1; min-height: 0; background: transparent; }
+#root .cc-tl .ed-tl-body[data-empty] { --ed-track-rail: 214px; }
+#root .cc-tl :is(.ed-heads-wrap, .ed-heads-corner, .ed-cover-strip, .ed-scroll) { border: 0; background: transparent; }
+#root .cc-tl .ed-scroll { scrollbar-color: var(--brand-line) transparent; }
+/* the lanes reach the panel's edge, however short the project */
+#root .cc-tl .ed-inner { min-width: 100%; }
+#root .cc-tl :is(.ed-lane-new, .ed-head-gap):first-child { height: 12px; }
+#root .cc-tl :is(.ed-lane-new, .ed-head-gap):last-child { height: 12px; }
+#root .cc-tl :is(.ed-heads, .ed-lanes) { gap: 6px; }
+
+/* Every track is one soft container: its head, a band across the cover column and its lane, in one faint tint
+   of the track's colour, rounded at both ends, its clips sitting inside with a little room. Each kind of track
+   has its own muted colour; the main track is the brand's indigo, taller, with the cover in its band. */
+#root .cc-tl :is(.ed-head, .ed-lane, .cc-band) { --k: #3a3366; --k-ink: #bdb3ec; }
+#root .cc-tl :is(.ed-head, .ed-lane, .cc-band):is([data-kind=video], [data-kind=overlay]) { --k: #2c3d58; --k-ink: #a9bddb; }
+#root .cc-tl :is(.ed-head, .ed-lane, .cc-band)[data-kind=text] { --k: #4a3653; --k-ink: #d3b6d1; }
+#root .cc-tl :is(.ed-head, .ed-lane, .cc-band)[data-kind=audio] { --k: #2a423e; --k-ink: #a8cdc0; }
+#root .cc-tl :is(.ed-head, .ed-lane, .cc-band)[data-kind=main] { --k: #3a3366; --k-ink: #bdb3ec; }
+/* a track given its own colour (its menu): the same quiet depth, in the chosen hue, across its head, band, lane and clips */
+#root .cc-tl :is(.ed-head, .ed-lane, .cc-band)[data-tinted] { --k: color-mix(in srgb, var(--tc) 40%, #17151f); --k-ink: color-mix(in srgb, var(--tc) 55%, #fff); }
+#root .cc-tl :is(.ed-head, .cc-band) { background: color-mix(in srgb, var(--k) 34%, transparent); }
+#root .cc-tl .ed-lane { border-radius: 0 14px 14px 0; background-color: color-mix(in srgb, var(--k) 34%, transparent); }
+#root .cc-tl .ed-lane.main { background-color: color-mix(in srgb, var(--k) 40%, transparent); }
+#root .cc-tl :is(.ed-head.main, .cc-band.main) { background: color-mix(in srgb, var(--k) 40%, transparent); }
+#root .cc-tl .cc-bands { position: relative; display: grid; gap: 6px; will-change: transform; }
+#root .cc-tl .cc-band-gap { height: 12px; }
+#root .cc-tl .ed-cover:not([hidden]) { z-index: 1; background: transparent; }
+#root .cc-tl .ed-lane .ed-clip { top: 5px; bottom: 5px; border-radius: 9px; }
+#root .cc-tl .ed-lane.main .ed-clip { top: 7px; bottom: 7px; border-radius: 10px; }
+#root .cc-tl .ed-lane .ed-clip.sel .ed-h.l { border-radius: 9px 0 0 9px; }
+#root .cc-tl .ed-lane .ed-clip.sel .ed-h.r { border-radius: 0 9px 9px 0; }
+#root .cc-tl .ed-lane .ed-join { top: 50%; }
+
+/* A track's head: its kind as a soft icon tile, its name beside it, then lock, hide, mute and its menu. */
+#root .cc-tl .ed-head {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: 8px;
+  padding: 0 6px 0 8px;
+  border-radius: 14px 0 0 14px;
+  color: var(--cc-ink-3);
+}
+#root .cc-tl .ed-head-name {
+  order: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--k) 70%, transparent);
+  color: var(--k-ink);
+}
+#root .cc-tl .ed-head-name svg { width: 15px; height: 15px; }
+#root .cc-tl .ed-head .ed-track-label.cc-head-label {
+  order: 1;
+  position: static;
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  min-width: 0;
+  overflow: hidden;
+  clip-path: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cc-ink-2);
+  font: 600 12px/1.2 var(--font-ui);
+  user-select: none;
+}
+#root .cc-tl .ed-head.main .ed-track-label.cc-head-label { color: var(--cc-ink); font-size: 12.5px; }
+#root .cc-tl .ed-head-tools { order: 2; display: flex; justify-content: flex-end; gap: 0; opacity: 0.7; transition: opacity var(--cc-fast) var(--cc-ease); }
+#root .cc-tl .ed-head:hover .ed-head-tools,
+#root .cc-tl .ed-head-tools:has([aria-pressed=true]) { opacity: 1; }
+#root .cc-tl .ed-head-tools button {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--cc-ink-3);
+  transition: background var(--cc-fast) var(--cc-ease), color var(--cc-fast) var(--cc-ease);
+}
+#root .cc-tl .ed-head-tools button:hover { background: rgb(255 255 255 / 0.06); color: var(--cc-ink); }
+#root .cc-tl .ed-head-tools button[aria-pressed=true] { color: var(--cc-chosen); }
+#root .cc-tl .ed-head-tools svg { width: 14px; height: 14px; }
+
+/* The cover: a soft tile inside the main track's container, as tall as its media. */
+#root .cc-tl .ed-cover-button {
+  width: min(48px, 100%);
+  height: calc(100% - 14px);
+  max-height: 82px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--cc-ink-3);
+  font: 500 10px/1.2 var(--font-ui);
+  transition: background var(--cc-fast) var(--cc-ease), color var(--cc-fast) var(--cc-ease);
+}
+#root .cc-tl .ed-cover-button svg { color: currentColor; }
+#root .cc-tl .ed-cover-button:is(:hover, [aria-expanded=true]) { background: rgb(255 255 255 / 0.08); color: var(--cc-ink-2); }
+
+/* The ruler: soft ticks and quiet times. */
+#root .cc-tl .ed-ruler {
+  background-color: var(--brand-panel);
+  background-image: repeating-linear-gradient(to right, rgb(255 255 255 / 0.09) 0 1px, transparent 1px var(--ed-tick, 20px));
+  background-size: 100% 5px;
+  background-position: left top 3px;
+}
+#root .cc-tl .ed-ruler > span { top: 9px; padding-left: 5px; border-left-color: rgb(255 255 255 / 0.14); color: var(--cc-ink-2); font: 500 11px/13px var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#root .cc-tl .ed-range { background: var(--cc-chosen-soft); border-bottom-color: var(--cc-chosen); }
+#root .cc-tl .ed-range .ed-rmark { background: var(--cc-chosen); }
+
+/* The lanes: a faint band, the main track a little stronger. */
+#root .cc-tl .ed-lane.locked { background-image: repeating-linear-gradient(135deg, transparent 0 8px, rgb(255 255 255 / 0.03) 8px 9px); }
+#root .cc-tl .ed-lane.main:has(.ed-lane-hint) { border-radius: 14px; outline: 1px dashed var(--brand-line); outline-offset: -1px; }
+#root .cc-tl .ed-lane-hint { color: var(--cc-ink-3); font: 500 12px/1.3 var(--font-ui); }
+#root .cc-tl .ed-lane-hint svg { color: var(--cc-ink-3); }
+#root .cc-tl :is(.ed-lane, .ed-lane-new).ed-drop-to,
+#root .cc-tl :is(.ed-lane, .ed-lane-new)[data-media-drop] { outline: 1px solid var(--cc-chosen); outline-offset: -1px; background-color: var(--cc-chosen-soft); box-shadow: none; }
+
+/* ---------- clips ---------- */
+#root .cc-tl .ed-clip {
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --editor-cursor: grab;
+}
+#root .cc-tl .ed-clip .ed-h { --editor-cursor: ew-resize; }
+#root .cc-tl .ed-clip { background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.035), transparent 40%); }
+#root .cc-tl .ed-clip:is(.video, .overlay, .text, .audio) { background-color: var(--k); }
+/* a clip given its own colour (Clip colour…, or the track menu) is filled with it, softened */
+#root .cc-tl .ed-clip.labelled { background: color-mix(in srgb, var(--lc) 42%, #1b1926); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07); }
+#root .cc-tl .ed-clip.sel { box-shadow: inset 0 0 0 2px var(--cc-chosen); }
+#root .cc-tl .ed-clip.sel.labelled { box-shadow: inset 0 0 0 2px var(--cc-chosen); }
+#root .cc-tl .ed-clip-label { gap: 5px; color: rgb(255 255 255 / 0.92); font: 500 11px/17px var(--font-ui); }
+#root .cc-tl .ed-clip.video .ed-clip-label { top: 2px; inset-inline: 7px; }
+#root .cc-tl .ed-clip.text .ed-clip-label { inset-inline: 8px; }
+#root .cc-tl .ed-clip-duration { padding: 0 5px; border-radius: 5px; background: rgb(0 0 0 / 0.22); color: rgb(255 255 255 / 0.7); font-size: 10px; }
+#root .cc-tl .ed-linked { color: var(--cc-chosen); }
+#root .cc-tl .ed-strip { inset-block-start: 22px; }
+#root .cc-tl .ed-strip :is(img, i) { opacity: 0.9; }
+#root .cc-tl .ed-wave { fill: color-mix(in srgb, var(--k-ink) 55%, transparent); }
+#root .cc-tl .ed-video-wave { fill: color-mix(in srgb, var(--k-ink) 70%, transparent); background: rgb(0 0 0 / 0.2); }
+#root .cc-tl .ed-fz { background: rgb(0 0 0 / 0.35); }
+/* the selected clip's trim handles: rounded light purple bars with a grip */
+#root .cc-tl .ed-clip.sel .ed-h { width: 8px; background: var(--cc-chosen); }
+#root .cc-tl .ed-clip.sel .ed-h.l { border-radius: 8px 0 0 8px; }
+#root .cc-tl .ed-clip.sel .ed-h.r { border-radius: 0 8px 8px 0; }
+#root .cc-tl .ed-clip.sel .ed-h::after { background: rgb(11 11 18 / 0.45); }
+#root .cc-tl .ed-clip.sel .ed-clip-label { inset-inline: 13px; }
+/* where the selected clip's keyframes are */
+#root .cc-tl .ed-kf { background: var(--cc-chosen); box-shadow: 0 0 0 1.5px var(--brand-panel); }
+
+/* The cut between two clips: a small round mark, filled when it has a transition. */
+#root .cc-tl .ed-join {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: var(--brand-raised);
+  box-shadow: 0 0 0 1.5px var(--brand-panel);
+  transition: opacity var(--cc-fast) var(--cc-ease), background var(--cc-fast) var(--cc-ease);
+}
+#root .cc-tl .ed-join svg { width: 10px; height: 10px; color: var(--cc-ink); }
+#root .cc-tl .ed-join.on { background: var(--cc-act); }
+#root .cc-tl .ed-join.sel { box-shadow: 0 0 0 1.5px var(--brand-panel), 0 0 0 3.5px var(--cc-chosen); }
+
+/* ---------- while dragging, and the playhead ---------- */
+#root .cc-tl .ed-snap-guide { background: var(--cc-chosen); }
+#root .cc-tl .ed-drag-time { padding: 5px 9px; border: 0; border-radius: 8px; background: #2a2640; color: var(--cc-ink-2); font: 500 12px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.7); }
+#root .cc-tl .ed-drag-time b { margin-inline-start: 4px; color: var(--cc-ink); font-weight: 600; }
+#root .cc-tl .ed-marquee { border-color: var(--cc-chosen); border-radius: 4px; background: var(--cc-chosen-soft); }
+#root .cc-tl .ed-playhead::before { background: var(--cc-ink); }
+#root .cc-tl .ed-playhead i { top: 3px; left: -6px; width: 12px; height: 14px; border-radius: 4px 4px 7px 7px; background: var(--cc-ink); }
+
+/* ---------- Check timeline: a soft card over the tracks ---------- */
+#root .cc-tl .ed-review-panel:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  margin: 0 10px 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--cc-r-tile);
+  background: rgb(255 255 255 / 0.04);
+}
+#root .cc-tl .ed-review-panel h3 { color: var(--cc-ink); font: 600 12.5px/1.2 var(--font-ui); }
+#root .cc-tl .ed-review-panel p { color: var(--cc-ink-2); font: 400 12px/1.4 var(--font-ui); }
+#root .cc-tl .ed-review-cut { gap: 8px; padding-block: 6px; border-block-start: 1px solid var(--brand-line); color: var(--cc-ink-2); font: 400 12px/1.4 var(--font-ui); }
+#root .cc-tl .ed-review-cut > span { flex: 1; min-width: 0; }
+#root .cc-tl .ed-review-panel .cc-btn.sm { height: 26px; font-variant-numeric: tabular-nums; }
+#root .cc-tl .ed-review-panel > .cc-btn.primary { justify-self: start; }
+
+/* ---------- Find in timeline: the sheet's soft tint, no outline ---------- */
+.cc.cc-find { width: 300px; padding: 4px; }
+.cc.cc-find .cc-find-field { height: 34px; margin-bottom: 4px; padding: 0 10px; border: 0; border-radius: 10px; background: rgb(255 255 255 / 0.05); box-shadow: none; transition: background var(--cc-fast) var(--cc-ease); }
+.cc.cc-find .cc-find-field:focus-within { background: rgb(255 255 255 / 0.08); }
+.cc.cc-find .cc-find-field :is(input, input:focus, input:focus-visible) { outline: none; box-shadow: none; color: var(--cc-ink); font: 400 12.5px/1 var(--font-ui); }
+.cc.cc-find .cc-find-field svg { color: var(--cc-ink-3); }
+.cc.cc-find .cc-find-none { margin: 4px 6px 6px; color: var(--cc-ink-3); font: 400 12px/1.4 var(--font-ui); }
+.cc.cc-find .pop-item kbd { color: var(--cc-ink-3); font: 500 10.5px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  #root .cc-tl :is(.ed-head-tools, .ed-head-tools button, .ed-cover-button, .ed-join) { transition: none; }
+}
+
+/* The track menu's colours: a row of soft dots, the first back to the track kind's own colour. */
+.cc-track-colours { display: grid; gap: 8px; padding: 8px 10px 10px; }
+.cc-track-colours > span { color: var(--cc-ink-3, #77718f); font: 500 11.5px/1.2 var(--font-ui); }
+.cc-track-colours > div { display: flex; flex-wrap: wrap; gap: 7px; }
+.cc-track-colours .cc-swatch {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  color: var(--cc-ink-2, #aaa4c4);
+  cursor: pointer;
+  --editor-cursor: pointer;
+  transition: transform 120ms ease;
+}
+.cc-track-colours .cc-swatch:hover { transform: scale(1.15); }
+.cc-track-colours .cc-swatch[aria-pressed=true] { box-shadow: 0 0 0 2px #1f1c2f, 0 0 0 3.5px rgb(255 255 255 / 0.55); }
+.cc-track-colours .cc-swatch.none { background: rgb(255 255 255 / 0.06); }
+.cc-track-colours .cc-swatch svg { width: 11px; height: 11px; }

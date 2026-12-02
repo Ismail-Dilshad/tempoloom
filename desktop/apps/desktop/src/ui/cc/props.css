@@ -1,0 +1,344 @@
+/* The details panel in CuteCut's design (base.css), matching the library and the player: a rounded panel with
+   a Fredoka title, the clip's tabs as one soft segmented bar, and its properties in soft tiles. Every row sits
+   on one grid (name, slider, number, keyframe), so the sliders line up from section to section. */
+/* (#root: outweighs the shared panel rule, whose :is() holds an id) */
+#root .editor .ed-props.cc-props {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cc-r-panel);
+  background: var(--brand-panel);
+  color: var(--cc-ink);
+  container: cc-props / inline-size;
+}
+
+/* ---------- the head: the title, then the head's own buttons ---------- */
+.cc-props .cc-props-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 50px;
+  padding: 0 10px 0 var(--cc-pad);
+}
+.cc-props .cc-props-head .cc-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- the clip's tabs: the library's tool rail (library.css), laid in a row in the title's place ---------- */
+.cc-props .cc-rail {
+  display: flex;
+  flex: none;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--brand-field);
+  border-bottom: 1px solid var(--brand-page);
+}
+.cc-props .cc-rail::-webkit-scrollbar { display: none; }
+.cc-props .cc-rail [role=tab] { flex: none; }
+
+/* A cut with no transition yet: where to choose one. */
+.cc-props .cc-empty-note { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px; border-radius: var(--cc-r-tile); background: var(--cc-chosen-soft); color: var(--cc-ink-2); font: 500 12px/1.45 var(--font-ui); }
+.cc-props .cc-empty-note svg { width: 15px; height: 15px; flex: none; margin-top: 1px; color: var(--cc-chosen); }
+
+/* ---------- the body: sections straight in a scrolling column, a hairline between them ---------- */
+.cc-props .cc-props-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 12px 10px var(--cc-pad);
+}
+.cc-props .cc-fields { display: contents; min-width: 0; margin: 0; padding: 0; border: 0; }
+.cc-props .cc-props-body.locked .cc-sec { opacity: 0.55; }
+.cc-props .cc-lock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 8px 12px;
+  border-radius: var(--cc-r-ctl);
+  background: var(--cc-chosen-soft);
+  color: var(--cc-ink);
+  font: 500 12px/1.3 var(--font-ui);
+}
+.cc-props .cc-lock svg { width: 14px; height: 14px; flex: none; color: var(--cc-chosen); }
+
+/* A section: its title and reset, then its rows; no box of its own. */
+.cc-props .cc-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 0 12px;
+}
+.cc-props .cc-sec + .cc-sec { border-top: 1px solid rgb(255 255 255 / 0.05); }
+.cc-props .cc-sec > header { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px; }
+.cc-props .cc-sec > header h3 { margin: 0; color: var(--cc-ink); font: 600 12.5px/1.2 var(--font-ui); }
+.cc-props .cc-sec > header .cc-btn { margin-inline-end: -4px; }
+.cc-props .cc-note { color: var(--cc-ink-3); font-size: 11.5px; }
+
+/* ---------- a row: name, slider, number, keyframe ---------- */
+.cc-props .cc-row {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) 66px 22px;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+/* A row of tools side by side (align and flip; alignment and capitals; shadow and background). */
+.cc-props .cc-row.cc-row-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cc-props .cc-inline { display: inline-flex; align-items: center; gap: 10px; }
+/* Two numbers sharing a row (fade in and out). */
+.cc-props .cc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; justify-self: stretch; }
+.cc-props .cc-num .cc-num-tag { flex: none; color: var(--cc-ink-3); font: 500 11px/1 var(--font-ui); text-align: start; }
+/* A colour at a row's end: a dot, the chooser over it. */
+.cc-props .cc-dot-pick {
+  position: relative;
+  justify-self: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), 0 0 0 2px var(--brand-panel), 0 0 0 3px rgb(255 255 255 / 0.08);
+  transition: box-shadow var(--cc-fast) var(--cc-ease);
+}
+.cc-props .cc-dot-pick:hover { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), 0 0 0 2px var(--brand-panel), 0 0 0 3px rgb(255 255 255 / 0.25); }
+:is(#modal, #root, body) .cc-props .cc-dot-pick input[type=color] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  opacity: 0;
+  cursor: pointer; --editor-cursor: pointer;
+}
+/* Capitals, as a letter button beside the alignment. */
+.cc-props .cc-seg .cc-aa { padding: 0 8px; font: 650 11px/1 var(--font-ui); letter-spacing: 0.04em; }
+.cc-props .cc-row > label:first-child,
+.cc-props .cc-label { overflow: hidden; color: var(--cc-ink-2); font: 500 12px/1.2 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.cc-props .cc-span { grid-column: 2 / -1; justify-self: start; max-width: 100%; }
+
+/* A slider filled from where it rests (the middle of a two-way slider): --cc-a to --cc-b. */
+.cc-props input[type=range].cc-range::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--brand-line) var(--cc-a, 0%), var(--cc-act) var(--cc-a, 0%), var(--cc-act) var(--cc-b, 0%), var(--brand-line) var(--cc-b, 0%));
+}
+
+/* A number with its unit, in a soft field. */
+.cc-props .cc-num {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.05);
+  transition: background var(--cc-fast) var(--cc-ease);
+}
+/* As the settings popups' fields: no outline; it only lifts its tint while in use. */
+.cc-props .cc-num:hover { background: rgb(255 255 255 / 0.07); }
+.cc-props .cc-num:focus-within { background: rgb(255 255 255 / 0.09); }
+:is(#modal, #root, body) .cc-props .cc-num input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cc-ink);
+  font: 500 12px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  appearance: textfield;
+}
+.cc-props .cc-num input:focus-visible { box-shadow: none; }
+.cc-props .cc-num input::placeholder { color: var(--cc-ink-3); opacity: 1; }
+.cc-props .cc-num input::-webkit-inner-spin-button,
+.cc-props .cc-num input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.cc-props .cc-num b { flex: 1; color: var(--cc-ink); font: 500 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; text-align: end; }
+.cc-props .cc-num i { flex: none; color: var(--cc-ink-3); font: 500 11px/1 var(--font-ui); font-style: normal; }
+.cc-props .cc-num-read { background: transparent; box-shadow: none; }
+.cc-props .cc-num-read:hover { box-shadow: none; }
+
+/* The keyframe diamond: hollow, outlined in the purple once the property moves, filled on a keyframe. */
+.cc-props .cc-kf {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cc-ink-3);
+  transition: background var(--cc-fast) var(--cc-ease), color var(--cc-fast) var(--cc-ease);
+}
+.cc-props .cc-kf svg { width: 12px; height: 12px; }
+.cc-props .cc-kf:hover:not(:disabled) { background: var(--brand-raised); color: var(--cc-ink); }
+.cc-props .cc-kf.has { color: var(--cc-chosen); }
+.cc-props .cc-kf[aria-pressed=true] { color: var(--cc-chosen); }
+.cc-props .cc-kf[aria-pressed=true] svg { fill: currentColor; }
+
+/* A row of icon (or word) buttons, one soft bar; what is on is tinted. */
+.cc-props .cc-seg {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--cc-r-ctl);
+  background: var(--brand-field);
+}
+.cc-props .cc-seg.wrap { flex-wrap: wrap; }
+.cc-props .cc-seg button {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--cc-ink-2);
+  font: 550 11.5px/1 var(--font-ui);
+  transition: background var(--cc-fast) var(--cc-ease), color var(--cc-fast) var(--cc-ease);
+}
+.cc-props .cc-seg button svg { width: 15px; height: 15px; }
+.cc-props .cc-seg button:hover:not(:disabled) { background: var(--brand-raised); color: var(--cc-ink); }
+.cc-props .cc-seg button:is([aria-pressed=true], [aria-checked=true]) { background: var(--cc-chosen-soft); color: var(--cc-chosen); }
+
+/* A switch on its own in the control column. */
+.cc-props .cc-row .cc-switch { height: 24px; font-size: 12px; }
+
+/* Speed presets and a read-only value. */
+.cc-props .cc-chips { flex-wrap: wrap; overflow: visible; }
+.cc-props .cc-chip { height: 26px; padding: 0 10px; }
+.cc-props .cc-val { color: var(--cc-ink); font: 500 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+
+/* The text of a text clip. */
+:is(#modal, #root, body) .cc-props .cc-textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: var(--cc-r-ctl);
+  outline: 0;
+  background: var(--brand-field);
+  box-shadow: inset 0 0 0 1px var(--brand-line);
+  color: var(--cc-ink);
+  font: 500 13px/1.45 var(--font-ui);
+  resize: vertical;
+  transition: box-shadow var(--cc-fast) var(--cc-ease);
+}
+:is(#modal, #root, body) .cc-props .cc-textarea:hover { box-shadow: inset 0 0 0 1px #4a4466; }
+:is(#modal, #root, body) .cc-props .cc-textarea:focus { box-shadow: inset 0 0 0 1px var(--cc-chosen), 0 0 0 3px var(--cc-chosen-soft); }
+
+/* Several clips: what can be done to all of them. */
+.cc-props .cc-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.cc-props .cc-danger { color: #ff8f9c; }
+.cc-props .cc-danger:hover:not(:disabled) { background: rgb(255 107 125 / 0.14); }
+
+/* ---------- nothing selected: a quiet note in the middle, and the frame's size underneath ---------- */
+.cc-props .cc-idle { align-items: center; justify-content: center; gap: 6px; padding-bottom: 40px; text-align: center; }
+.cc-props .cc-idle-icon { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; border-radius: 50%; background: rgb(255 255 255 / 0.04); color: var(--cc-ink-3); }
+.cc-props .cc-idle-icon svg { width: 18px; height: 18px; }
+.cc-props .cc-idle h3 { margin: 0; color: var(--cc-ink-2); font: 600 13px/1.3 var(--font-ui); }
+.cc-props .cc-idle p { margin: 0; max-width: 24ch; color: var(--cc-ink-3); font: 400 12px/1.5 var(--font-ui); text-wrap: balance; }
+.cc-props .cc-idle .cc-idle-spec { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; max-width: none; margin-top: 14px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.cc-props .cc-idle-spec span { display: inline-flex; align-items: center; gap: 5px; }
+.cc-props .cc-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); }
+
+/* ---------- keyframes: right in the rows ---------- */
+/* One slim bar over the tab: the keyframe before and after the playhead, and how the ones there ease on. */
+.cc-props .cc-kfbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 2px;
+  margin: 8px 0 0;
+  padding: 3px;
+  border-radius: var(--cc-r-ctl);
+  background: rgb(255 255 255 / 0.04);
+}
+.cc-props .cc-kfbar-step {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--cc-ink-2);
+  transition: background var(--cc-fast) var(--cc-ease), color var(--cc-fast) var(--cc-ease);
+}
+.cc-props .cc-kfbar-step svg { width: 15px; height: 15px; }
+.cc-props .cc-kfbar-step:hover:not(:disabled) { background: rgb(255 255 255 / 0.06); color: var(--cc-ink); }
+.cc-props .cc-kfbar-step:disabled { opacity: 0.35; }
+.cc-props .cc-kfbar-where { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; color: var(--cc-ink-3); font: 500 12px/1 var(--font-ui); white-space: nowrap; }
+.cc-props .cc-kfbar-where svg { width: 11px; height: 11px; color: var(--cc-ink-3); }
+.cc-props .cc-kfbar-where.on { color: var(--cc-ink-2); }
+.cc-props .cc-kfbar-where.on svg { color: var(--cc-chosen); fill: currentColor; }
+.cc-props .cc-kfbar-ease { display: flex; gap: 2px; margin-inline-start: auto; }
+.cc-props .cc-kfbar-ease button {
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--cc-ink-3);
+  font: 500 11.5px/1 var(--font-ui);
+  transition: background var(--cc-fast) var(--cc-ease), color var(--cc-fast) var(--cc-ease);
+}
+.cc-props .cc-kfbar-ease button:hover { color: var(--cc-ink); }
+.cc-props .cc-kfbar-ease button[aria-pressed=true] { background: var(--cc-chosen-soft); color: var(--cc-chosen); }
+
+/* A moving property's keyframes along the clip, under its slider: the clip as a soft line, the playhead as a
+   tick, each keyframe a small diamond (filled at the playhead). */
+.cc-props .cc-row.moves { row-gap: 2px; }
+.cc-props .cc-kflane { position: relative; grid-column: 2 / -1; height: 16px; margin: 0 7px 2px; cursor: pointer; touch-action: none; }
+.cc-props .cc-kflane-track { position: absolute; inset: 7px 0 auto; height: 2px; border-radius: 1px; background: rgb(255 255 255 / 0.07); }
+.cc-props .cc-kflane-head { position: absolute; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--cc-chosen); opacity: 0.55; pointer-events: none; }
+.cc-props .cc-kflane-dot {
+  position: absolute;
+  top: 3px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  padding: 0;
+  border: 1.5px solid var(--cc-chosen);
+  border-radius: 2px;
+  background: var(--brand-panel);
+  transform: rotate(45deg);
+  cursor: grab;
+  transition: background var(--cc-fast) var(--cc-ease), transform var(--cc-fast) var(--cc-ease);
+}
+.cc-props .cc-kflane-dot:hover { transform: rotate(45deg) scale(1.2); }
+.cc-props .cc-kflane-dot:active { cursor: grabbing; }
+.cc-props .cc-kflane-dot.on { background: var(--cc-chosen); }
+.cc-props fieldset:disabled .cc-kflane-dot { cursor: default; }
+
+/* A narrow panel: each name above its control. */
+@container cc-props (max-width: 300px) {
+  .cc-props .cc-row { grid-template-columns: minmax(0, 1fr) 70px 22px; row-gap: 4px; }
+  .cc-props .cc-row:not(.cc-row-tools) > :first-child { grid-column: 1 / -1; }
+  .cc-props .cc-span { grid-column: 1 / -1; }
+  .cc-props .cc-kflane { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-props .cc-kf, .cc-props .cc-num, .cc-props .cc-kflane-dot, .cc-props .cc-kfbar-step, .cc-props .cc-kfbar-ease button { transition: none; }
+}

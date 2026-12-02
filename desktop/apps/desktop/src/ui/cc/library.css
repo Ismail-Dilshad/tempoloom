@@ -1,0 +1,311 @@
+/* The library in CuteCut's design (base.css): a rail of tools on the left, the chosen tool on the right.
+   The rail is the one bold thing: the chosen tool sits in a tile cut like the app icon's (its dark violet
+   fall and light-purple top edge); everything else stays quiet. */
+/* (#root: outweighs the shared panel rule, whose :is() holds an id) */
+#root .editor .ed-lib.cc-lib {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  border-radius: var(--cc-r-panel);
+  background: var(--brand-panel);
+  color: var(--cc-ink);
+}
+
+/* ---------- the tool rail ---------- */
+:is(.cc-lib, .cc-props) .cc-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 6px;
+  background: var(--brand-field);
+  border-right: 1px solid var(--brand-page);
+}
+:is(.cc-lib, .cc-props) .cc-rail [role=tab] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 60px;
+  padding: 7px 0 8px;
+  border: 0;
+  border-radius: var(--cc-r-tile);
+  background: transparent;
+  color: var(--cc-ink-3);
+  font: 500 10.5px/1.1 var(--font-ui);
+  transition: color var(--cc-fast) var(--cc-ease), background var(--cc-fast) var(--cc-ease);
+}
+:is(.cc-lib, .cc-props) .cc-rail-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  transition: background var(--cc-fast) var(--cc-ease), box-shadow var(--cc-fast) var(--cc-ease);
+}
+:is(.cc-lib, .cc-props) .cc-rail-icon svg { width: 18px; height: 18px; }
+:is(.cc-lib, .cc-props) .cc-rail-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.cc-lib, .cc-props) .cc-rail [role=tab]:hover { color: var(--cc-ink); }
+:is(.cc-lib, .cc-props) .cc-rail [role=tab]:hover .cc-rail-icon { background: var(--brand-raised); }
+:is(.cc-lib, .cc-props) .cc-rail [role=tab][aria-selected=true] { color: var(--cc-ink); }
+:is(.cc-lib, .cc-props) .cc-rail [role=tab][aria-selected=true] .cc-rail-icon {
+  background: linear-gradient(160deg, #2a2142, #13111f 70%);
+  box-shadow: inset 0 1px 0 rgb(185 147 255 / 0.55), inset 0 0 0 1px rgb(185 147 255 / 0.18);
+  color: var(--cc-chosen);
+}
+:is(.cc-lib, .cc-props) .cc-rail [role=tab]:focus-visible { box-shadow: none; }
+:is(.cc-lib, .cc-props) .cc-rail [role=tab]:focus-visible .cc-rail-icon { box-shadow: var(--cc-ring); }
+
+/* ---------- the chosen tool ---------- */
+.cc-lib .cc-lib-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.cc-lib .cc-lib-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 12px var(--cc-pad) 6px;
+}
+.cc-lib .cc-lib-chips { flex-wrap: wrap; overflow: visible; margin: 0; padding: 4px var(--cc-pad) 10px; }
+.cc-lib .cc-lib-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px var(--cc-pad) var(--cc-pad);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Search and sort above the media. */
+.cc-lib .cc-lib-tools { display: flex; gap: 8px; align-items: center; }
+.cc-lib .cc-lib-tools .cc-field { flex: 1; min-width: 0; }
+
+/* A hint where something has to happen first (select a clip, a cut) or nothing is here yet. */
+.cc-lib .cc-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--cc-r-ctl);
+  background: var(--cc-chosen-soft);
+  color: var(--cc-ink-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.cc-lib .cc-hint svg { width: 15px; height: 15px; flex: none; margin-top: 1px; color: var(--cc-chosen); }
+.cc-lib p.cc-hint:not(:has(svg)) { background: none; padding: 18px 4px; justify-content: center; color: var(--cc-ink-3); }
+
+/* Groups of cards (text, transitions, filters). */
+.cc-lib .cc-group { display: flex; flex-direction: column; gap: 9px; }
+.cc-lib .cc-group > h3 { margin: 0; font: 600 12px/1 var(--font-ui); color: var(--cc-ink-2); }
+.cc-lib .cc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.cc-lib .cc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cc-ink-2);
+  font: 500 11.5px/1.25 var(--font-ui);
+  text-align: start;
+}
+.cc-lib .cc-card-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--cc-r-tile);
+  background: var(--brand-raised);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
+  transition: box-shadow var(--cc-fast) var(--cc-ease), transform var(--cc-fast) var(--cc-ease);
+}
+.cc-lib .cc-card-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 2px; }
+.cc-lib .cc-card:hover:not(:disabled) { color: var(--cc-ink); }
+.cc-lib .cc-card:hover:not(:disabled) .cc-card-art { box-shadow: inset 0 0 0 1.5px rgb(185 147 255 / 0.45); }
+.cc-lib .cc-card:active:not(:disabled) .cc-card-art { transform: scale(0.98); }
+.cc-lib .cc-card[aria-pressed=true] { color: var(--cc-chosen); }
+.cc-lib .cc-card[aria-pressed=true] .cc-card-art { box-shadow: inset 0 0 0 2px var(--cc-chosen); }
+.cc-lib .cc-card:disabled { opacity: 0.4; }
+.cc-lib .cc-card:focus-visible { box-shadow: none; }
+.cc-lib .cc-card:focus-visible .cc-card-art { box-shadow: var(--cc-ring); }
+
+/* Text cards: the letters as they will look. */
+.cc-lib .cc-type { max-width: 88%; overflow: hidden; padding: 2px 6px; border-radius: 4px; color: #fff; white-space: nowrap; text-overflow: ellipsis; line-height: 1.1; }
+.cc-lib .cc-type.boxed { background: #000; }
+/* Filter cards: the selected clip's picture (or a sample) through the filter. */
+.cc-lib .cc-filter-art { position: absolute; inset: 0; background: linear-gradient(155deg, #576f95 12%, #b6b5a0 46%, #d39462 47%, #2e655d 76%); }
+.cc-lib .cc-filter-art img { width: 100%; height: 100%; object-fit: cover; }
+.cc-lib .cc-card-art > .ed-trans-swatch { width: 100%; height: 100%; border-radius: 0; }
+
+/* The transition scope switch. */
+.cc-lib .cc-scope { align-self: flex-start; }
+
+/* ---------- media tiles ---------- */
+.cc-lib .cc-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px 10px; }
+.cc-lib .cc-tile { display: flex; flex-direction: column; gap: 6px; min-width: 0; outline: none; cursor: grab; --editor-cursor: grab; }
+.cc-lib .cc-tile:active { cursor: grabbing; --editor-cursor: grabbing; }
+.cc-lib .cc-tile-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--cc-r-tile);
+  background: var(--brand-raised);
+  transition: box-shadow var(--cc-fast) var(--cc-ease);
+}
+.cc-lib .cc-tile-art img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.cc-lib .cc-tile-kind { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--brand-hover); color: var(--cc-ink-2); }
+.cc-lib .cc-tile-kind svg { width: 17px; height: 17px; }
+.cc-lib .cc-tile:hover .cc-tile-art { box-shadow: inset 0 0 0 1.5px rgb(185 147 255 / 0.45); }
+.cc-lib .cc-tile.picked .cc-tile-art { box-shadow: inset 0 0 0 2px var(--cc-chosen); }
+.cc-lib .cc-tile:focus-visible .cc-tile-art { box-shadow: var(--cc-ring); }
+.cc-lib .cc-tile-name { overflow: hidden; padding-inline: 2px; color: var(--cc-ink-2); font: 500 11.5px/1.25 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.cc-lib .cc-tile.picked .cc-tile-name { color: var(--cc-ink); }
+.cc-lib .cc-tile-dur {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 3px 6px;
+  border-radius: var(--cc-r-pill);
+  background: rgb(11 11 18 / 0.78);
+  color: var(--cc-ink);
+  font: 600 10px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.cc-lib .cc-tile-used {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--cc-act);
+  color: #fff;
+}
+.cc-lib .cc-tile-used svg { width: 11px; height: 11px; stroke-width: 3; }
+.cc-lib .cc-tile-add {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cc-act);
+  color: #fff;
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity var(--cc-fast) var(--cc-ease), transform var(--cc-fast) var(--cc-ease), background var(--cc-fast) var(--cc-ease);
+}
+.cc-lib .cc-tile-add svg { width: 14px; height: 14px; stroke-width: 2.6; }
+.cc-lib .cc-tile:is(:hover, :focus-within, .picked) .cc-tile-add { opacity: 1; transform: none; }
+.cc-lib .cc-tile-add:hover { background: var(--cc-act-hover); }
+
+/* ---------- sound rows ---------- */
+.cc-lib .cc-rows { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.cc-lib .cc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 6px 4px 4px;
+  border-radius: var(--cc-r-ctl);
+  transition: background var(--cc-fast) var(--cc-ease);
+}
+.cc-lib .cc-row[data-mid] { cursor: grab; --editor-cursor: grab; }
+.cc-lib .cc-row:hover { background: var(--brand-raised); }
+.cc-lib .cc-row-name { flex: 1; min-width: 0; overflow: hidden; color: var(--cc-ink); font: 500 12.5px/1.2 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.cc-lib .cc-row-meta { color: var(--cc-ink-3); font: 500 11px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+.cc-lib .cc-row .cc-btn { opacity: 0.6; }
+.cc-lib .cc-row:hover .cc-btn, .cc-lib .cc-row .cc-btn:focus-visible { opacity: 1; }
+.cc-lib .cc-play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--brand-hover);
+  color: var(--cc-ink);
+  transition: background var(--cc-fast) var(--cc-ease);
+}
+.cc-lib .cc-play svg { width: 13px; height: 13px; }
+.cc-lib .cc-play:hover { background: #312c48; }
+.cc-lib .cc-play.on { background: var(--cc-act); color: #fff; }
+
+/* ---------- before anything is imported ---------- */
+.cc-lib .cc-welcome {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 220px;
+  padding: 24px;
+  border-radius: var(--cc-r-panel);
+  border: 1.5px dashed var(--brand-line);
+  text-align: center;
+}
+.cc-lib .cc-welcome-mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 17px;
+  background: linear-gradient(160deg, #2a2142, #13111f 70%);
+  box-shadow: inset 0 1px 0 rgb(185 147 255 / 0.55), inset 0 0 0 1px rgb(185 147 255 / 0.18);
+  color: var(--cc-chosen);
+}
+.cc-lib .cc-welcome-mark svg { width: 24px; height: 24px; }
+.cc-lib .cc-welcome .cc-note { max-width: 30ch; }
+.cc-lib .cc-welcome .cc-btn { margin-top: 6px; }
+
+/* Narrow library: the rail's labels give way to its icons. */
+@container editor-library (max-width: 330px) {
+  .cc-lib .cc-rail [role=tab] { width: 44px; }
+  .cc-lib .cc-rail-label { display: none; }
+}
+
+/* ---------- Captions ---------- */
+.cc-lib .cc-form { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: var(--cc-r-tile); background: var(--brand-raised); }
+.cc-lib .cc-form-check { display: flex; align-items: center; gap: 9px; color: var(--cc-ink-2); font: 500 12.5px/1.2 var(--font-ui); }
+.cc-lib .cc-form-check:has(:disabled) { opacity: 0.5; }
+.cc-lib .cc-form > .cc-btn { align-self: flex-end; }
+.cc-lib .cc-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Listening: how far it is, a thin bar filling with the purple, and a way to stop. */
+.cc-lib .cc-listen { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 10px; }
+.cc-lib .cc-listen-text { color: var(--cc-ink); font: 500 12.5px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; }
+.cc-lib .cc-listen-bar { grid-column: 1; height: 4px; border-radius: var(--cc-r-pill); background: var(--brand-line); overflow: hidden; }
+.cc-lib .cc-listen-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--cc-act); transition: width 300ms var(--cc-ease); }
+.cc-lib .cc-listen .cc-btn { grid-column: 2; grid-row: 1 / span 2; }
+
+/* Transition art the shared tiles had none for: each tile hints at its move, the outgoing blue under the
+   incoming orange. */
+.cc-lib .ed-trans-swatch.t-white { background: linear-gradient(90deg, hsl(200 60% 45%), #fff 50%, hsl(30 85% 58%)); }
+.cc-lib .ed-trans-swatch.t-white::after { display: none; }
+.cc-lib .ed-trans-swatch.t-zoomblur::after { inset: 26%; border-radius: 3px; filter: blur(2px); box-shadow: 0 0 0 6px hsl(30 85% 58% / 0.35), 0 0 0 12px hsl(30 85% 58% / 0.15); }
+.cc-lib .ed-trans-swatch.t-iris::after { inset: 18% 30%; border-radius: 50%; }
+.cc-lib .ed-trans-swatch.t-whip::after { left: 38%; background: linear-gradient(90deg, transparent, hsl(30 85% 58% / 0.6) 30%, hsl(30 85% 58%)); filter: blur(1.5px); }
+.cc-lib .ed-trans-swatch.t-spin::after { inset: 22%; border-radius: 3px; transform: rotate(-24deg); }
+.cc-lib .ed-trans-swatch.t-flash::after { background: radial-gradient(circle at 50% 50%, #fff 0 18%, hsl(30 85% 58% / 0.85) 46%, transparent 72%); }
+.cc-lib .ed-trans-swatch.t-glitch::after { background: repeating-linear-gradient(180deg, hsl(30 85% 58%) 0 4px, transparent 4px 7px, hsl(300 70% 60%) 7px 9px, transparent 9px 13px); transform: translateX(8%); }
+.cc-lib .ed-trans-swatch.t-shake::after { inset: 18% 24%; border-radius: 3px; box-shadow: -5px 0 0 hsl(30 85% 58% / 0.45), 5px 0 0 hsl(30 85% 58% / 0.3); }

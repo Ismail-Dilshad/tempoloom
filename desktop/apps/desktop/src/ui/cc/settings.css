@@ -1,0 +1,356 @@
+/* Settings in CuteCut's design (base.css): one soft window, its pages on the left as quiet tabs, the page on
+   the right. The Brain page: what it holds, a search with its scopes, the knowledge as soft rows that open to
+   show where each came from, your notes written in place, and Export, Import and Reset at the foot. Teaching it
+   from a video: a bar to paste a link or choose a file, then the video found, the study as it runs and the
+   lessons to tick, each in place of the knowledge. */
+#modal .dialog:has(> .cc-settings) {
+  width: min(880px, calc(100vw - 32px));
+  max-width: none;
+  height: min(640px, calc(100vh - 32px));
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  background: #1b1927;
+  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.8), 0 2px 10px rgb(0 0 0 / 0.25);
+  animation: cc-sheet-in 180ms var(--cc-ease) both;
+}
+.cc.cc-settings { display: grid; grid-template-columns: 196px minmax(0, 1fr); height: 100%; color: var(--cc-ink); }
+
+/* ---------- the pages ---------- */
+.cc-settings .cc-set-nav { display: flex; flex-direction: column; gap: 2px; padding: 20px 12px; background: rgb(255 255 255 / 0.02); }
+.cc-settings .cc-set-nav .cc-title { margin: 0 8px 16px; font-size: 18px; }
+.cc-settings .cc-set-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cc-ink-2);
+  font: 550 12.5px/1 var(--font-ui);
+  text-align: start;
+  transition: background var(--cc-fast) var(--cc-ease), color var(--cc-fast) var(--cc-ease);
+}
+.cc-settings .cc-set-tab svg { width: 16px; height: 16px; flex: none; }
+.cc-settings .cc-set-tab:hover { background: rgb(255 255 255 / 0.04); color: var(--cc-ink); }
+.cc-settings .cc-set-tab[aria-current=page] { background: var(--cc-chosen-soft); color: var(--cc-chosen); }
+
+.cc-settings .cc-set-page { position: relative; display: flex; min-width: 0; min-height: 0; }
+.cc-settings .cc-set-close { position: absolute; top: 14px; inset-inline-end: 14px; z-index: 1; }
+.cc-settings .cc-set-body { display: flex; flex: 1; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; padding: 22px 26px 20px; }
+.cc-settings .cc-set-note { margin: 0; color: var(--cc-ink-3); font: 400 12px/1.5 var(--font-ui); }
+.cc-settings h3 { margin: 0 0 4px; color: var(--cc-ink); font: 600 17px/1.2 var(--font-brand); letter-spacing: 0.01em; }
+
+/* ---------- Brain: what it holds, and learning on or off ---------- */
+.cc-brain .cc-brain-head { padding-inline-end: 40px; }
+.cc-brain .cc-brain-stats { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; }
+.cc-brain .cc-brain-stats > div,
+.cc-brain .cc-brain-learn { display: grid; align-content: center; gap: 4px; min-height: 58px; padding: 10px 16px; border-radius: 12px; background: rgb(255 255 255 / 0.04); }
+.cc-brain .cc-brain-stats b { color: var(--cc-ink); font: 650 19px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+.cc-brain .cc-brain-stats > div span { color: var(--cc-ink-3); font: 500 11.5px/1.2 var(--font-ui); white-space: nowrap; }
+.cc.cc-settings .cc-brain-learn { display: flex; align-items: center; gap: 12px; }
+.cc-brain .cc-brain-learn > span:last-child { display: grid; gap: 3px; min-width: 0; }
+.cc-brain .cc-brain-learn > span:last-child b { font: 600 12.5px/1.2 var(--font-ui); }
+.cc-brain .cc-brain-learn small { overflow: hidden; color: var(--cc-ink-3); font: 400 11.5px/1.35 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+
+/* search, what to show, and a new note */
+.cc-brain .cc-brain-tools { display: flex; align-items: center; gap: 8px; }
+.cc-brain .cc-brain-tools[hidden] { display: none; }
+.cc-brain .cc-brain-search { flex: 1; min-width: 0; }
+#modal .cc-brain .cc-brain-search input:is(*, :focus, :hover) {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cc-ink);
+  font: 400 12.5px/1 var(--font-ui);
+}
+.cc-brain :is(.cc-brain-scopes, .cc-brain-seg) { display: flex; flex: none; gap: 2px; padding: 3px; border-radius: 10px; background: rgb(255 255 255 / 0.05); }
+.cc-brain :is(.cc-brain-scopes, .cc-brain-seg) button {
+  height: 26px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cc-ink-3);
+  font: 550 12px/26px var(--font-ui);
+  transition: background var(--cc-fast) var(--cc-ease), color var(--cc-fast) var(--cc-ease);
+}
+.cc-brain :is(.cc-brain-scopes, .cc-brain-seg) button:hover { color: var(--cc-ink-2); }
+.cc-brain :is(.cc-brain-scopes, .cc-brain-seg) button[aria-checked=true] { background: rgb(255 255 255 / 0.09); color: var(--cc-ink); }
+
+/* ---------- the knowledge ---------- */
+.cc-brain .cc-brain-list-wrap { flex: 1; min-height: 0; margin: 0 -10px; padding: 0 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brand-line) transparent; }
+.cc-brain .cc-brain-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.cc-brain .cc-brain-item { border-radius: 12px; transition: background var(--cc-fast) var(--cc-ease); }
+.cc-brain .cc-brain-item:hover { background: rgb(255 255 255 / 0.03); }
+.cc-brain .cc-brain-item[data-open] { background: rgb(255 255 255 / 0.045); }
+.cc-brain .cc-brain-item { --dot: #9480c4; }
+.cc-brain .cc-brain-item[data-domain=editing] { --dot: #6d8cc4; }
+.cc-brain .cc-brain-item[data-domain=both] { --dot: #64a09a; }
+.cc-brain .cc-brain-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+.cc-brain .cc-brain-dot { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--dot); }
+.cc-brain .cc-brain-text { display: grid; gap: 3px; min-width: 0; }
+.cc-brain .cc-brain-text b { color: var(--cc-ink); font: 600 13px/1.35 var(--font-ui); }
+.cc-brain .cc-brain-body { display: -webkit-box; overflow: hidden; color: var(--cc-ink-3); font: 400 12px/1.5 var(--font-ui); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.cc-brain .cc-brain-item[data-open] .cc-brain-body { display: block; color: var(--cc-ink-2); }
+.cc-brain .cc-brain-kind { margin-top: 1px; padding: 3px 8px; border-radius: var(--cc-r-pill); background: rgb(255 255 255 / 0.05); color: var(--cc-ink-3); font: 550 10.5px/1.2 var(--font-ui); white-space: nowrap; }
+.cc-brain .cc-brain-more { display: flex; align-items: center; gap: 4px; padding: 0 10px 10px 32px; }
+.cc-brain .cc-brain-source { display: grid; flex: 1; gap: 2px; min-width: 0; color: var(--cc-ink-3); font: 500 11.5px/1.3 var(--font-ui); }
+.cc-brain .cc-brain-url { overflow: hidden; font-size: 11px; opacity: 0.8; text-overflow: ellipsis; white-space: nowrap; }
+.cc-brain .cc-brain-empty { margin: 40px auto; max-width: 34ch; color: var(--cc-ink-3); font: 400 12.5px/1.5 var(--font-ui); text-align: center; text-wrap: balance; }
+
+/* a note, written in place */
+.cc-brain .cc-brain-form { display: grid; gap: 12px; margin-bottom: 8px; padding: 14px; border-radius: 14px; background: rgb(255 255 255 / 0.05); box-shadow: inset 0 0 0 1px rgb(185 147 255 / 0.18); }
+.cc-brain .cc-brain-field { display: grid; gap: 6px; }
+.cc-brain .cc-brain-field > span { color: var(--cc-ink-3); font: 500 11.5px/1.2 var(--font-ui); }
+#modal .cc-brain :is(.cc-brain-field input, .cc-brain-field textarea) {
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  outline: 0;
+  resize: vertical;
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: none;
+  color: var(--cc-ink);
+  font: 450 13px/1.45 var(--font-ui);
+  transition: background var(--cc-fast) var(--cc-ease), box-shadow var(--cc-fast) var(--cc-ease);
+}
+#modal .cc-brain :is(.cc-brain-field input, .cc-brain-field textarea):focus { background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(185 147 255 / 0.45); }
+#modal .cc-brain :is(.cc-brain-field input, .cc-brain-field textarea)::placeholder { color: var(--cc-ink-3); opacity: 0.8; }
+.cc-brain .cc-brain-form-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cc-brain .cc-brain-select { position: relative; display: flex; align-items: center; }
+#modal .cc-brain .cc-brain-select select {
+  height: 32px;
+  min-height: 0;
+  padding: 0 30px 0 12px;
+  border: 0;
+  border-radius: 10px;
+  outline: 0;
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: none;
+  color: var(--cc-ink);
+  font: 550 12px/1 var(--font-ui);
+  appearance: none;
+  cursor: pointer;
+  --editor-cursor: pointer;
+}
+#modal .cc-brain .cc-brain-select select:focus-visible { box-shadow: inset 0 0 0 1px rgb(185 147 255 / 0.45); }
+.cc-brain .cc-brain-select select option { background: #211e2e; color: var(--cc-ink); }
+.cc-brain .cc-brain-select > svg { position: absolute; inset-inline-end: 10px; width: 13px; height: 13px; color: var(--cc-ink-3); pointer-events: none; }
+.cc-brain .cc-brain-gap { flex: 1; }
+
+/* ---------- teaching it from a video ---------- */
+.cc-brain .cc-teach-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgb(185 147 255 / 0.09), rgb(109 140 196 / 0.05));
+  box-shadow: inset 0 0 0 1px rgb(185 147 255 / 0.12);
+}
+.cc-brain .cc-teach-lead { display: flex; grid-column: 1 / -1; align-items: center; gap: 10px; min-width: 0; }
+.cc-brain .cc-teach-lead > svg { flex: none; width: 28px; height: 28px; padding: 6px; border-radius: 9px; background: rgb(185 147 255 / 0.16); color: #c9b2ff; }
+.cc-brain .cc-teach-lead > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.cc-brain .cc-teach-lead b { color: var(--cc-ink); font: 600 13px/1.3 var(--font-ui); }
+.cc-brain .cc-teach-lead small { color: var(--cc-ink-3); font: 400 11.5px/1.3 var(--font-ui); }
+.cc-brain .cc-teach-lead .cc-teach-edit { flex: none; margin-inline-start: auto; }
+.cc-brain .cc-teach-bar[data-off] .cc-teach-lead > svg { background: rgb(255 255 255 / 0.06); color: var(--cc-ink-3); }
+.cc-brain .cc-teach-link { min-width: 0; }
+.cc-brain .cc-teach-link:has(input:disabled) { opacity: 0.55; }
+/* :is() outweighs the old field styles in every state (focus, hover, disabled) */
+#modal .cc-brain .cc-teach-link input:is(*, :focus, :hover, :disabled) {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cc-ink);
+  font: 400 12.5px/1 var(--font-ui);
+}
+
+/* the video found, the study, the lessons */
+.cc-brain .cc-teach-card { margin-bottom: 8px; padding: 14px; border-radius: 14px; background: rgb(255 255 255 / 0.04); animation: cc-teach-in 200ms var(--cc-ease) both; }
+@keyframes cc-teach-in { from { opacity: 0; transform: translateY(4px); } }
+.cc-brain .cc-teach-card > header { display: flex; align-items: center; gap: 12px; }
+.cc-brain .cc-teach-what { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.cc-brain .cc-teach-what b { overflow: hidden; color: var(--cc-ink); font: 600 13.5px/1.3 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.cc-brain .cc-teach-what small { color: var(--cc-ink-3); font: 400 12px/1.35 var(--font-ui); }
+
+.cc-brain .cc-teach-link-card { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 16px; }
+.cc-brain .cc-teach-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; background: #12101a; color: var(--cc-ink-3); }
+.cc-brain .cc-teach-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.cc-brain .cc-teach-thumb > svg { width: 22px; height: 22px; }
+.cc-brain .cc-teach-thumb > span { position: absolute; inset-inline-end: 6px; bottom: 6px; padding: 2px 6px; border-radius: 6px; background: rgb(0 0 0 / 0.65); color: #fff; font: 600 10.5px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; }
+.cc-brain .cc-teach-about { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cc-brain .cc-teach-about > b { display: -webkit-box; overflow: hidden; color: var(--cc-ink); font: 600 14px/1.35 var(--font-ui); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.cc-brain .cc-teach-about > span { color: var(--cc-ink-2); font: 500 12px/1.3 var(--font-ui); }
+.cc-brain .cc-teach-facts { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
+.cc-brain .cc-teach-facts li { padding: 3px 8px; border-radius: var(--cc-r-pill); background: rgb(255 255 255 / 0.06); color: var(--cc-ink-2); font: 550 10.5px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; }
+.cc-brain .cc-teach-licence { color: var(--cc-ink-3); font: 400 11px/1.4 var(--font-ui); }
+.cc-brain .cc-teach-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: auto; padding-top: 10px; }
+
+.cc-brain .cc-teach-spin { flex: none; width: 18px; height: 18px; border: 2px solid rgb(185 147 255 / 0.2); border-top-color: #c9b2ff; border-radius: 50%; animation: cc-teach-spin 900ms linear infinite; }
+.cc-brain .cc-teach-spin.sm { width: 13px; height: 13px; border-width: 1.5px; }
+@keyframes cc-teach-spin { to { transform: rotate(1turn); } }
+.cc-brain .cc-teach-steps { display: flex; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.cc-brain .cc-teach-steps li { display: grid; flex: 1; gap: 6px; color: var(--cc-ink-3); font: 550 11px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; }
+.cc-brain .cc-teach-steps li[data-state=now] { color: var(--cc-ink); }
+.cc-brain .cc-teach-step-bar { height: 4px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / 0.07); }
+.cc-brain .cc-teach-step-bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: #b993ff; transition: width 240ms var(--cc-ease); }
+.cc-brain .cc-teach-steps li[data-state=done] .cc-teach-step-bar i { width: 100%; background: rgb(185 147 255 / 0.55); }
+/* a stage with no percent moves softly */
+.cc-brain .cc-teach-steps li[data-state=now] .cc-teach-step-bar i:not([style*=width]) { width: 35%; animation: cc-teach-slide 1.2s var(--cc-ease) infinite alternate; }
+@keyframes cc-teach-slide { from { margin-inline-start: 0; } to { margin-inline-start: 65%; } }
+
+.cc-brain .cc-teach-lessons { display: grid; gap: 4px; margin: 12px 0 0; padding: 0; list-style: none; }
+.cc-brain .cc-teach-lesson label { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding: 10px 12px; border-radius: 12px; cursor: pointer; transition: background var(--cc-fast) var(--cc-ease), opacity var(--cc-fast) var(--cc-ease); }
+.cc-brain .cc-teach-lesson label:hover { background: rgb(255 255 255 / 0.04); }
+/* change a lesson (a correction): shown on hover or focus, top right */
+.cc-brain .cc-teach-lesson { position: relative; }
+.cc-brain .cc-teach-lesson label { padding-inline-end: 44px; }
+.cc-brain .cc-teach-change { position: absolute; top: 6px; inset-inline-end: 6px; z-index: 1; opacity: 0; transition: opacity var(--cc-fast) var(--cc-ease); }
+.cc-brain .cc-teach-lesson:is(:hover, :focus-within) .cc-teach-change { opacity: 1; }
+.cc-brain .cc-teach-lessons .cc-brain-form { margin: 4px 0; scroll-margin: 12px 0 76px; } /* clear of the sticky Save */
+.cc-brain .cc-teach-lesson:not([data-on]) label { opacity: 0.55; }
+.cc-brain .cc-teach-lesson input { position: absolute; opacity: 0; pointer-events: none; }
+.cc-brain .cc-teach-tick { display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.22); color: transparent; transition: background var(--cc-fast) var(--cc-ease), box-shadow var(--cc-fast) var(--cc-ease); }
+.cc-brain .cc-teach-tick svg { width: 12px; height: 12px; stroke-width: 3; }
+.cc-brain .cc-teach-lesson[data-on] .cc-teach-tick { background: #b993ff; box-shadow: none; color: #1b1927; }
+.cc-brain .cc-teach-lesson input:focus-visible + .cc-teach-tick { outline: 2px solid rgb(185 147 255 / 0.6); outline-offset: 2px; }
+.cc-brain .cc-teach-lesson-text { display: grid; gap: 3px; min-width: 0; }
+.cc-brain .cc-teach-lesson-text b { color: var(--cc-ink); font: 600 13px/1.35 var(--font-ui); }
+.cc-brain .cc-teach-lesson-text > span { color: var(--cc-ink-2); font: 400 12px/1.5 var(--font-ui); }
+.cc-brain .cc-teach-lesson-text small { color: var(--cc-ink-3); font: 500 11px/1.3 var(--font-ui); font-variant-numeric: tabular-nums; }
+/* the choice stays in reach however long the list */
+.cc-brain .cc-teach-lesson-text .cc-teach-replaces { color: #d8b77a; }
+.cc-brain .cc-teach-review > footer { position: sticky; bottom: -14px; display: flex; justify-content: flex-end; gap: 6px; margin: 12px -14px -14px; padding: 12px 14px 14px; border-top: 1px solid rgb(255 255 255 / 0.05); border-radius: 0 0 14px 14px; background: #221f2e; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-brain .cc-teach-card,
+  .cc-brain .cc-teach-spin,
+  .cc-brain .cc-teach-steps li[data-state=now] .cc-teach-step-bar i { animation: none; }
+}
+
+/* ---------- Export, Import and Reset ---------- */
+.cc-brain .cc-brain-foot { display: flex; align-items: center; gap: 4px; padding-top: 14px; border-top: 1px solid rgb(255 255 255 / 0.05); }
+.cc-brain .cc-btn.ghost:hover:not(:disabled) { background: rgb(255 255 255 / 0.06); }
+.cc-brain .cc-btn.ghost.cc-danger { color: #e0857d; }
+.cc-brain .cc-btn.ghost.cc-danger:hover:not(:disabled) { background: rgb(196 106 100 / 0.12); color: #eba29b; }
+.cc-brain .cc-brain-confirm { display: flex; flex: 1; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-radius: 12px; background: rgb(196 106 100 / 0.1); }
+.cc-brain .cc-brain-confirm p { flex: 1; margin: 0; color: var(--cc-ink-2); font: 400 12px/1.45 var(--font-ui); }
+.cc-brain .cc-brain-confirm b { color: var(--cc-ink); font-weight: 600; }
+.cc-brain .cc-btn.cc-danger-solid { flex: none; background: #c46a64; color: #fff; }
+.cc-brain .cc-btn.cc-danger-solid:hover { background: #d07a74; }
+
+/* ---------- About ---------- */
+.cc-settings .cc-about { align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.cc-settings .cc-about h3 { margin: 6px 0 0; font-size: 20px; }
+.cc-settings .cc-about dl { display: flex; gap: 8px; margin: 8px 0; }
+.cc-settings .cc-about dl > div { display: grid; gap: 4px; min-width: 110px; padding: 10px 14px; border-radius: 12px; background: rgb(255 255 255 / 0.04); }
+.cc-settings .cc-about dt { color: var(--cc-ink-3); font: 500 11px/1.2 var(--font-ui); }
+.cc-settings .cc-about dd { margin: 0; color: var(--cc-ink); font: 600 13px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 720px) {
+  .cc.cc-settings { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .cc-settings .cc-set-nav { flex-direction: row; align-items: center; padding: 12px; }
+  .cc-settings .cc-set-nav .cc-title { margin: 0 12px 0 4px; }
+  .cc-brain .cc-brain-stats { grid-template-columns: 1fr 1fr; }
+  .cc-brain .cc-brain-learn { grid-column: 1 / -1; }
+  .cc-brain .cc-brain-tools { flex-wrap: wrap; }
+  .cc-brain .cc-teach-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .cc-brain .cc-teach-link { grid-column: 1 / -1; }
+  .cc-brain .cc-teach-link-card { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- AI: who answers, whether it's ready, the model, the key, and what leaves the computer ---------- */
+.cc-aiset .cc-aiset-who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cc-aiset .cc-aiset-who button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.04);
+  color: var(--cc-ink-2);
+  text-align: start;
+  transition: background var(--cc-fast) var(--cc-ease), box-shadow var(--cc-fast) var(--cc-ease);
+}
+.cc-aiset .cc-aiset-who button > svg { flex: none; width: 20px; height: 20px; }
+.cc-aiset .cc-aiset-who button > span { display: grid; gap: 3px; min-width: 0; }
+.cc-aiset .cc-aiset-who b { color: var(--cc-ink); font: 600 13px/1.2 var(--font-ui); }
+.cc-aiset .cc-aiset-who small { color: var(--cc-ink-3); font: 400 11.5px/1.35 var(--font-ui); }
+.cc-aiset .cc-aiset-who button:hover:not(:disabled) { background: rgb(255 255 255 / 0.065); }
+.cc-aiset .cc-aiset-who button[aria-checked=true] { background: var(--cc-chosen-soft); box-shadow: inset 0 0 0 1px rgb(185 147 255 / 0.4); color: var(--cc-chosen); }
+
+.cc-aiset .cc-aiset-card { display: grid; align-content: start; gap: 14px; min-height: 0; padding: 14px; overflow-y: auto; border-radius: 14px; background: rgb(255 255 255 / 0.03); scrollbar-width: thin; }
+.cc-aiset .cc-aiset-state { display: flex; align-items: center; gap: 9px; color: var(--cc-ink-2); font: 500 12.5px/1.4 var(--font-ui); }
+.cc-aiset .cc-aiset-state > span:nth-child(2) { flex: 1; min-width: 0; }
+.cc-aiset .cc-aiset-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #e0a85d; box-shadow: 0 0 0 3px rgb(224 168 93 / 0.15); }
+.cc-aiset .cc-aiset-state[data-ready] { color: var(--cc-ink); }
+.cc-aiset .cc-aiset-state[data-ready] .cc-aiset-dot { background: #6fcf97; box-shadow: 0 0 0 3px rgb(111 207 151 / 0.15); }
+.cc-aiset .cc-aiset-state .cc-btn svg { width: 12px; height: 12px; }
+
+.cc-aiset .cc-aiset-models { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.cc-aiset .cc-aiset-models button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cc-ink-2);
+  text-align: start;
+}
+.cc-aiset .cc-aiset-models button:hover { background: rgb(255 255 255 / 0.04); }
+.cc-aiset .cc-aiset-models b { color: var(--cc-ink); font: 550 12.5px/1.2 var(--font-ui); white-space: nowrap; }
+.cc-aiset .cc-aiset-models small { flex: 1; min-width: 0; overflow: hidden; color: var(--cc-ink-3); font: 400 11.5px/1.2 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.cc-aiset .cc-aiset-radio { flex: none; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--cc-ink-3); }
+.cc-aiset .cc-aiset-models [aria-checked=true] { background: var(--cc-chosen-soft); }
+.cc-aiset .cc-aiset-models [aria-checked=true] .cc-aiset-radio { background: var(--cc-chosen); box-shadow: inset 0 0 0 3px #2a2540; }
+.cc-aiset .cc-aiset-badge { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: var(--cc-r-pill); background: rgb(255 255 255 / 0.06); color: var(--cc-ink-2); font: 550 10.5px/1 var(--font-ui); }
+.cc-aiset .cc-aiset-badge svg { width: 11px; height: 11px; }
+
+.cc-aiset .cc-aiset-claude { display: grid; gap: 14px; }
+.cc-aiset .cc-aiset-claude .cc-brain-select { max-width: 260px; }
+#modal .cc-aiset .cc-aiset-claude .cc-brain-select select { width: 100%; }
+.cc-aiset .cc-aiset-key { display: flex; align-items: flex-end; gap: 8px; }
+.cc-aiset .cc-aiset-key .cc-brain-field { flex: 1; min-width: 0; }
+.cc-aiset .cc-aiset-key .cc-btn.primary { height: 37px; }
+.cc-aiset .cc-aiset-key[data-set] { align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgb(111 207 151 / 0.08); color: var(--cc-ink-2); font: 500 12px/1.4 var(--font-ui); }
+.cc-aiset .cc-aiset-key[data-set] > svg { flex: none; width: 14px; height: 14px; color: #6fcf97; }
+.cc-aiset .cc-aiset-key[data-set] > span { flex: 1; }
+
+.cc-aiset .cc-aiset-privacy { display: flex; gap: 8px; margin: auto 0 0; color: var(--cc-ink-3); font: 400 11.5px/1.5 var(--font-ui); }
+.cc-aiset .cc-aiset-privacy svg { flex: none; width: 13px; height: 13px; margin-top: 2px; }

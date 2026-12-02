@@ -1,0 +1,52 @@
+/* Desktop-only styles: the parts the web editor does not have. Everything else comes from ui/web/. */
+
+/* The top bar is the window's title bar. It reaches the window's right edge so the window buttons sit in
+   the corner, as in system title bars. */
+.editor .ed-top.titlebar { padding-inline-end: 0; user-select: none; }
+.editor .ed-top.titlebar .ed-top-actions { gap: var(--space-1, 4px); }
+html.mac .editor .ed-top.titlebar { padding-inline-start: 78px; } /* room for macOS's traffic lights */
+
+/* Window buttons, sized and coloured like Windows 11's caption buttons (dark theme). The glyphs come
+   from the system's own icon font. */
+.win-controls { display: flex; align-self: stretch; margin-inline-start: 6px; }
+.win-btn {
+  width: 46px; height: 100%; display: grid; place-items: center;
+  border: 0; border-radius: 0; padding: 0; background: transparent; color: #ffffff;
+  font: 10px/1 'Segoe Fluent Icons', 'Segoe MDL2 Assets', sans-serif;
+  cursor: default;
+}
+.win-btn:hover { background: rgba(255, 255, 255, .0605); }
+.win-btn:active { background: rgba(255, 255, 255, .0419); color: rgba(255, 255, 255, .786); }
+.win-btn.win-close:hover { background: #c42b1c; color: #ffffff; }
+.win-btn.win-close:active { background: rgba(196, 43, 28, .9); color: rgba(255, 255, 255, .7); }
+.win-btn:focus-visible { outline: 2px solid var(--focus, #fff); outline-offset: -2px; }
+.editor .ed-top.titlebar .ed-top-actions { align-self: stretch; align-items: center; }
+
+/* Library media dragged over the timeline: the lane it would land on, or the edge where a new track would go. */
+.editor .ed-lane.ed-drop-to { box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.editor .ed-lane-new.ed-drop-to { min-height: 10px; background: color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* Find in timeline: a search box over the results. */
+.ed-find { display: grid; gap: 2px; width: 300px; max-height: 360px; overflow: auto; padding: 2px; }
+.ed-find .ed-search { display: flex; align-items: center; gap: 6px; height: 30px; margin-bottom: 4px; padding: 0 8px; border-radius: var(--radius-control); background: var(--ed-field, var(--surface-2)); }
+.ed-find .ed-search svg { width: 14px; height: 14px; color: var(--text-3); }
+.ed-find .ed-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: var(--type-caption); outline: none; }
+.ed-find .pop-item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pop .pop-icon-gap { flex: none; width: 15px; }
+
+/* A library file being dragged to the timeline: its name follows the pointer. */
+.ed-drag-ghost { position: fixed; left: 0; top: 0; z-index: 100; max-width: 220px; overflow: hidden; padding: 4px 8px; border-radius: 4px; background: var(--accent); color: var(--on-accent, #fff); font: var(--type-caption); text-overflow: ellipsis; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 12px rgb(0 0 0 / 40%); }
+body.ed-dragging-media, body.ed-dragging-media * { cursor: copy !important; user-select: none; }
+
+/* Editing on the picture: the selected layer's box, corner handles to scale, the top handle to turn. */
+.editor .ed-frame { position: relative; touch-action: none; overflow: visible; }
+.ed-tf { position: absolute; z-index: 2; box-sizing: border-box; border: 1.5px solid var(--accent); pointer-events: none; box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
+.ed-tf.ed-tf-held { border-style: dashed; }
+.ed-tf-h, .ed-tf-rot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 1.5px solid var(--accent); pointer-events: auto; box-sizing: border-box; }
+.ed-tf-nw { left: -6px; top: -6px; cursor: nwse-resize; }
+.ed-tf-ne { right: -6px; top: -6px; cursor: nesw-resize; }
+.ed-tf-sw { left: -6px; bottom: -6px; cursor: nesw-resize; }
+.ed-tf-se { right: -6px; bottom: -6px; cursor: nwse-resize; }
+.ed-tf-rot { left: calc(50% - 6px); top: 14px; width: 12px; height: 12px; cursor: grab; }
+.ed-tf-rot::after { content: ''; position: absolute; left: 3.75px; top: -14px; width: 1.5px; height: 13px; background: var(--accent); }
+

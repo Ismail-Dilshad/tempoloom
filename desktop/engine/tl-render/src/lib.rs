@@ -2,6 +2,10 @@
 //! transforms, blend modes, masks, keying and grading as WGSL shaders, with decoding on worker threads.
 //! Step 1 fixes what the compositor works out for a frame: which clips are visible, bottom to top.
 
+pub mod captions;
+pub mod export;
+pub mod transition;
+
 use tl_project::{Clip, Project, TrackKind};
 
 /// The clips seen at time `t`, in drawing order (bottom track first), skipping hidden tracks and sound.
@@ -24,22 +28,10 @@ pub fn visible_at(project: &Project, t: f64) -> Vec<&Clip> {
 mod tests {
     use super::*;
     use std::collections::BTreeMap;
-    use tl_project::Track;
 
     #[test]
     fn draws_lower_tracks_first_and_skips_hidden_and_audio() {
-        let mut p = Project::new("p", "Test");
-        p.tracks.insert(
-            0,
-            Track {
-                id: "t1".into(),
-                kind: TrackKind::Text,
-                name: None,
-                locked: false,
-                hidden: false,
-                muted: false,
-            },
-        );
+        let mut p = Project::new("p", "Test"); // tracks t1 (text), v1 (main), a1 (audio), top first
         let clip = |id: &str, track: &str| Clip {
             id: id.into(),
             track: track.into(),
@@ -49,11 +41,12 @@ mod tests {
             media: None,
             text: None,
             keyframes: BTreeMap::new(),
+            look: Default::default(),
         };
         p.clips = vec![clip("title", "t1"), clip("video", "v1"), clip("music", "a1")];
         let ids: Vec<_> = visible_at(&p, 1.0).iter().map(|c| c.id.as_str()).collect();
         assert_eq!(ids, ["video", "title"]);
-        p.tracks[0].hidden = true;
+        p.tracks[0].hidden = true; // hide the text track
         assert_eq!(visible_at(&p, 1.0).len(), 1);
         assert!(visible_at(&p, 2.0).is_empty());
     }

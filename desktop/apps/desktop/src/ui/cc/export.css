@@ -1,0 +1,134 @@
+/* Export, the player's scopes and the corner messages in CuteCut's design (base.css), like the sheets
+   (sheet.css): one flat soft card, fields in a gentle tint with their names above them, Export the one
+   purple thing. */
+
+/* ---------- Export: a card in the middle of the dimmed window ---------- */
+#modal .dialog:has(> .cc-export-dlg) {
+  width: min(720px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: #1b1927;
+  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.8), 0 2px 10px rgb(0 0 0 / 0.25);
+  animation: cc-sheet-in 180ms var(--cc-ease) both;
+}
+.cc.cc-export-dlg { display: grid; color: var(--cc-ink); }
+.cc-export-dlg .cc-x-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 14px 4px 20px; }
+.cc-export-dlg .cc-x-head .cc-title { font-size: 18px; }
+.cc-export-dlg .cc-x-body { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr); gap: 22px; padding: 14px 20px 18px; }
+
+/* the cover, and what the file will be under it */
+.cc-export-dlg .cc-x-side { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.cc-export-dlg .cc-x-cover {
+  display: grid;
+  place-items: center;
+  max-height: 340px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #000;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+.cc-export-dlg .cc-x-cover canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.cc-export-dlg .cc-x-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.cc-export-dlg .cc-x-facts > div { display: grid; flex: 1 1 auto; gap: 4px; padding: 9px 11px; border-radius: 10px; background: rgb(255 255 255 / 0.04); }
+.cc-export-dlg .cc-x-facts > div[hidden] { display: none; }
+.cc-export-dlg .cc-x-facts dt { color: var(--cc-ink-3); font: 500 11px/1.2 var(--font-ui); }
+.cc-export-dlg .cc-x-facts dd { margin: 0; color: var(--cc-ink); font: 600 12.5px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* the settings: each field's name above it, in a soft tint */
+.cc-export-dlg .cc-x-settings { display: grid; align-content: start; gap: 14px; min-width: 0; }
+.cc-export-dlg .cc-x-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+.cc-export-dlg .cc-x-field { display: grid; gap: 6px; min-width: 0; }
+.cc-export-dlg .cc-x-field[hidden] { display: none; }
+.cc-export-dlg .cc-x-field > span:first-child { color: var(--cc-ink-3); font: 500 11.5px/1.2 var(--font-ui); }
+.cc-export-dlg :is(.cc-x-input, .cc-x-select) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.05);
+  transition: background var(--cc-fast) var(--cc-ease), box-shadow var(--cc-fast) var(--cc-ease);
+}
+.cc-export-dlg :is(.cc-x-input, .cc-x-select):hover { background: rgb(255 255 255 / 0.07); }
+.cc-export-dlg :is(.cc-x-input, .cc-x-select):focus-within { background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(185 147 255 / 0.45); }
+#modal .cc-export-dlg :is(.cc-x-input input, .cc-x-select select) {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cc-ink);
+  font: 500 13px/1 var(--font-ui);
+  appearance: none;
+}
+#modal .cc-export-dlg .cc-x-select select { padding-inline-end: 32px; cursor: pointer; --editor-cursor: pointer; }
+.cc-export-dlg .cc-x-select select option { background: #211e2e; color: var(--cc-ink); }
+.cc-export-dlg .cc-x-select > svg { position: absolute; inset-inline-end: 11px; width: 14px; height: 14px; color: var(--cc-ink-3); pointer-events: none; }
+.cc-export-dlg .cc-x-note { margin: 0; color: var(--cc-ink-3); font: 400 11.5px/1.5 var(--font-ui); }
+.cc-export-dlg .cc-x-note.warn { padding: 10px 12px; border-radius: 10px; background: rgb(214 168 90 / 0.1); color: #dcc08f; }
+
+/* Check timeline on the left; Cancel and Export on the right */
+.cc-export-dlg .cc-x-foot { display: flex; align-items: center; gap: 6px; padding: 14px 20px 18px; border-top: 1px solid rgb(255 255 255 / 0.05); }
+.cc-export-dlg .cc-x-gap { flex: 1; }
+.cc-export-dlg .cc-x-foot .cc-btn { height: 34px; border-radius: 10px; }
+.cc-export-dlg .cc-x-foot .cc-btn.primary { padding: 0 18px; }
+.cc-export-dlg .cc-x-foot .cc-btn.ghost:hover:not(:disabled) { background: rgb(255 255 255 / 0.06); }
+.cc-export-dlg .cc-x-foot .cc-btn:first-child { margin-inline-start: -8px; }
+
+@media (max-width: 640px) {
+  .cc-export-dlg .cc-x-body { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- the player's scopes: three soft dark tiles along the bottom of the picture ---------- */
+#root .ed-view .ed-scopes {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  gap: 5px;
+  overflow: hidden;
+}
+#root .ed-view .ed-scopes canvas {
+  flex: 0 1 132px;
+  min-width: 0;
+  width: 132px;
+  height: 66px;
+  padding: 5px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(14 13 22 / 0.78);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  backdrop-filter: blur(6px);
+}
+#root .ed-view .ed-scopes canvas[data-scope=vector] { flex: 0 0 66px; width: 66px; }
+
+/* ---------- messages in the corner: a soft dark pill, a quiet tick or cross ---------- */
+html body #toasts.toasts { gap: 8px; }
+html body #toasts .toast {
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 8px 16px 8px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: #221f31;
+  box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.75), inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  color: var(--cc-ink);
+  cursor: pointer;
+  --editor-cursor: pointer;
+}
+html body #toasts .toast[data-state=success] { --toast-tone: #9fd7b5; --toast-badge-fill: rgb(118 163 131 / 0.18); }
+html body #toasts .toast[data-state=error] { --toast-tone: #eba29b; --toast-badge-fill: rgb(196 106 100 / 0.18); }
+html body #toasts .toast-badge { width: 26px; height: 26px; border-radius: 9px; }
+html body #toasts .toast-badge svg { width: 14px; height: 14px; }
+html body #toasts .toast-message { color: var(--cc-ink); font: 500 12.5px/1.4 var(--font-ui); }
+html body #toasts .toast:focus-visible { outline: none; box-shadow: var(--cc-ring); }

@@ -26,8 +26,8 @@ and how manual editing and the AI share the same screen. You write no product co
   doing while it works; ask before slow, costly or destructive actions.
 - **Every state**: empty, loading, partial, error, offline, missing media, very long names, right-to-left
   text, 4K and small windows, keyboard-only. A spec that shows only the happy path is not done.
-- **Visual system**: the existing tokens (`apps/desktop/src/ui/tokens.css`) and the current Tempoloom web editor's
-  look; dark first; hierarchy through spacing and weight before colour; one accent colour for actions,
+- **Visual system**: the web editor's design, which the desktop app copies exactly (`apps/desktop/src/ui/web/`,
+  tokens in `tokens.css`); a design change is made in the web editor first; dark first; hierarchy through spacing and weight before colour; one accent colour for actions,
   semantic colours for states; type scale and 4 px spacing grid.
 - **Accessibility**: WCAG 2.2 AA contrast, visible focus, target sizes, labels for icon buttons, motion
   that respects reduced-motion, no information by colour alone, screen-reader names for timeline items.

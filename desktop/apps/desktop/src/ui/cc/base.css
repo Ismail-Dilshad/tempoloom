@@ -1,0 +1,216 @@
+/* CuteCut's own design language, shared by every redesigned section (a section opts in with the `cc` class on
+   its root). Built on the brand: the main dark #0B0B12 and its layers (brand.css), the purple #7B5CFF for what
+   acts, the light purple #B993FF for what is chosen, and Fredoka (the logo's rounded letters) for section
+   titles only. Corners follow a hierarchy: the panel is softest, tiles next, controls tighter, chips round. */
+:root {
+  --cc-r-panel: 16px;
+  --cc-r-tile: 12px;
+  --cc-r-ctl: 10px;
+  --cc-r-pill: 999px;
+
+  --cc-ctl: 32px; /* a control's height */
+  --cc-ctl-sm: 26px;
+  --cc-pad: 14px; /* a section's inner edge */
+
+  --cc-ink: #f3f0ff; /* text */
+  --cc-ink-2: #aaa4c4; /* supporting text */
+  --cc-ink-3: #77718f; /* hints */
+  --cc-act: var(--brand-purple); /* what acts: primary buttons, switches on */
+  --cc-act-hover: #8d72ff;
+  --cc-chosen: var(--brand-light); /* what is chosen: rings, the active tool */
+  --cc-chosen-soft: rgb(185 147 255 / 0.14);
+  --cc-ring: 0 0 0 2px var(--brand-page), 0 0 0 4px var(--cc-chosen);
+
+  --cc-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --cc-fast: 120ms;
+}
+
+.cc [hidden] { display: none !important; }
+.cc :is(button, [role=button], [role=tab], [role=switch], select, summary, label:has(input[type=checkbox])) { cursor: pointer; --editor-cursor: pointer; }
+.cc :is(button, [role=tab], [role=switch]):disabled { cursor: not-allowed; --editor-cursor: not-allowed; }
+.cc :focus-visible { outline: none; box-shadow: var(--cc-ring); }
+
+/* The section's title: the one place the brand's rounded letters speak. */
+.cc .cc-title {
+  margin: 0;
+  font: 600 17px/1.2 var(--font-brand);
+  letter-spacing: 0.01em;
+  color: var(--cc-ink);
+}
+.cc .cc-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--cc-ink-2); }
+
+/* Buttons: primary (filled purple), quiet (a soft layer), and icon-only (square). */
+.cc .cc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: var(--cc-ctl);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--cc-r-ctl);
+  background: var(--brand-raised);
+  color: var(--cc-ink);
+  font: 550 12.5px/1 var(--font-ui);
+  white-space: nowrap;
+  transition: background var(--cc-fast) var(--cc-ease), transform var(--cc-fast) var(--cc-ease);
+}
+.cc .cc-btn svg { width: 15px; height: 15px; flex: none; }
+.cc .cc-btn:hover:not(:disabled) { background: var(--brand-hover); }
+.cc .cc-btn:active:not(:disabled) { transform: translateY(1px); }
+.cc .cc-btn:disabled { opacity: 0.45; }
+.cc .cc-btn.primary { background: var(--cc-act); color: #fff; }
+.cc .cc-btn.primary:hover:not(:disabled) { background: var(--cc-act-hover); }
+.cc .cc-btn.ghost { background: transparent; color: var(--cc-ink-2); }
+.cc .cc-btn.ghost:hover:not(:disabled) { background: var(--brand-raised); color: var(--cc-ink); }
+.cc .cc-btn.icon { width: var(--cc-ctl); padding: 0; }
+.cc .cc-btn.sm { height: var(--cc-ctl-sm); padding: 0 10px; font-size: 12px; }
+.cc .cc-btn.icon.sm { width: var(--cc-ctl-sm); padding: 0; }
+.cc .cc-btn[aria-pressed=true] { background: var(--cc-chosen-soft); color: var(--cc-chosen); }
+
+/* Chips: a row of choices, one chosen (categories). */
+.cc .cc-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
+.cc .cc-chips::-webkit-scrollbar { display: none; }
+.cc .cc-chip {
+  flex: none;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--brand-line);
+  border-radius: var(--cc-r-pill);
+  background: transparent;
+  color: var(--cc-ink-2);
+  font: 500 12px/1 var(--font-ui);
+  transition: background var(--cc-fast) var(--cc-ease), color var(--cc-fast) var(--cc-ease), border-color var(--cc-fast) var(--cc-ease);
+}
+.cc .cc-chip:hover { color: var(--cc-ink); border-color: #4a4466; }
+.cc .cc-chip[aria-pressed=true] { background: var(--cc-ink); border-color: var(--cc-ink); color: var(--brand-page); }
+
+/* A text field with its icon inside (search). */
+.cc .cc-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--cc-ctl);
+  padding: 0 11px;
+  border-radius: var(--cc-r-ctl);
+  background: var(--brand-field);
+  box-shadow: inset 0 0 0 1px var(--brand-line);
+  color: var(--cc-ink-3);
+  transition: box-shadow var(--cc-fast) var(--cc-ease);
+}
+.cc .cc-field svg { width: 15px; height: 15px; flex: none; }
+.cc .cc-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--cc-ink);
+  font: 400 12.5px/1 var(--font-ui);
+}
+.cc .cc-field input::placeholder { color: var(--cc-ink-3); }
+.cc .cc-field input::-webkit-search-cancel-button { filter: invert(0.7); cursor: pointer; --editor-cursor: pointer; }
+.cc .cc-field:hover { box-shadow: inset 0 0 0 1px #4a4466; }
+.cc .cc-field:focus-within { box-shadow: inset 0 0 0 1px var(--cc-chosen), 0 0 0 3px var(--cc-chosen-soft); color: var(--cc-chosen); }
+.cc .cc-field input:focus-visible { box-shadow: none; }
+
+/* A dropdown's button: the chosen value and a chevron. */
+.cc .cc-select { gap: 6px; padding: 0 10px 0 12px; color: var(--cc-ink-2); font-weight: 500; }
+.cc .cc-select svg:last-child { width: 13px; height: 13px; opacity: 0.7; transition: transform var(--cc-fast) var(--cc-ease); }
+.cc .cc-select[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+
+/* A switch: on or off, the purple when on. */
+.cc .cc-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cc-ink-2);
+  font: 500 12.5px/1.2 var(--font-ui);
+  text-align: start;
+}
+.cc .cc-switch .cc-track {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: var(--cc-r-pill);
+  background: var(--brand-line);
+  transition: background var(--cc-fast) var(--cc-ease);
+}
+.cc .cc-switch .cc-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cc-ink);
+  transition: transform var(--cc-fast) var(--cc-ease);
+}
+.cc .cc-switch[aria-checked=true] { color: var(--cc-ink); }
+.cc .cc-switch[aria-checked=true] .cc-track { background: var(--cc-act); }
+.cc .cc-switch[aria-checked=true] .cc-track::after { transform: translateX(14px); }
+.cc .cc-switch:hover .cc-track { background: #4a4466; }
+.cc .cc-switch[aria-checked=true]:hover .cc-track { background: var(--cc-act-hover); }
+.cc .cc-switch:focus-visible { box-shadow: none; }
+.cc .cc-switch:focus-visible .cc-track { box-shadow: var(--cc-ring); }
+
+/* A checkbox: a rounded square, the purple with a tick when on. */
+.cc input[type=checkbox].cc-check {
+  appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-radius: 6px;
+  background: var(--brand-field);
+  box-shadow: inset 0 0 0 1.5px var(--brand-line);
+  cursor: pointer; --editor-cursor: pointer;
+  transition: background var(--cc-fast) var(--cc-ease);
+}
+.cc input[type=checkbox].cc-check:hover { box-shadow: inset 0 0 0 1.5px #4a4466; }
+.cc input[type=checkbox].cc-check:checked {
+  background: var(--cc-act) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat;
+  box-shadow: none;
+}
+
+/* A slider: a thin track filled with the purple up to a round handle. Set --cc-fill (0–100%) for the fill. */
+.cc input[type=range].cc-range {
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer; --editor-cursor: pointer;
+}
+.cc input[type=range].cc-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--cc-r-pill);
+  background: linear-gradient(to right, var(--cc-act) var(--cc-fill, 50%), var(--brand-line) var(--cc-fill, 50%));
+}
+.cc input[type=range].cc-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--cc-ink);
+  box-shadow: 0 0 0 3px var(--cc-act);
+  transition: transform var(--cc-fast) var(--cc-ease);
+}
+.cc input[type=range].cc-range:hover::-webkit-slider-thumb { transform: scale(1.12); }
+.cc input[type=range].cc-range:focus-visible { box-shadow: none; }
+.cc input[type=range].cc-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--cc-act), 0 0 0 6px var(--cc-chosen-soft); }
+
+/* Scrollbars: thin, the line colour, round. */
+.cc * { scrollbar-width: thin; scrollbar-color: var(--brand-line) transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cc * { transition: none !important; }
+}

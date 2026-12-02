@@ -1,0 +1,722 @@
+[
+ {
+  "id": "mo-easing-never-linear",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Never move things linearly",
+  "body": "Real objects accelerate and decelerate. Use ease-out (cubic/quint) for entrances, ease-in for exits, ease-in-out for moves on screen. Linear only for constant loops (rotation, scrolling tickers, progress fills).",
+  "tags": [
+   "easing",
+   "curves"
+  ]
+ },
+ {
+  "id": "mo-durations",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Durations by size and distance",
+  "body": "Small UI elements 150–300 ms; cards and panels 300–500 ms; full-screen moves and scene transitions 500–800 ms. Larger distance = slightly longer. In a 30 s social video, nothing important animates slower than 0.8 s.",
+  "tags": [
+   "timing",
+   "duration"
+  ]
+ },
+ {
+  "id": "mo-stagger",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Stagger related elements 40–80 ms",
+  "body": "Lists, words, tiles and icons enter one after another, 40–80 ms apart (up to 120 ms for big cards). Same direction and easing for the group; the eye reads the order as hierarchy.",
+  "tags": [
+   "stagger",
+   "rhythm",
+   "lists"
+  ]
+ },
+ {
+  "id": "mo-overshoot",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Overshoot and settle for life",
+  "body": "A 5–12% overshoot (back or spring easing) makes pops feel physical. Use it on icons, badges, buttons and counters; not on large text blocks or backgrounds.",
+  "tags": [
+   "spring",
+   "back",
+   "overshoot"
+  ]
+ },
+ {
+  "id": "mo-anticipation",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Anticipation before a big move",
+  "body": "A tiny opposite move (2–6%) or a 60–120 ms hold before a large motion tells the viewer something is about to happen. Use before reveals, launches and swaps.",
+  "tags": [
+   "anticipation"
+  ]
+ },
+ {
+  "id": "mo-follow-through",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Follow-through and overlapping action",
+  "body": "Parts do not stop at the same time: a card lands, its shadow and content settle 60–150 ms later. Secondary elements trail the primary one.",
+  "tags": [
+   "overlap",
+   "secondary"
+  ]
+ },
+ {
+  "id": "mo-one-focus",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "One main motion at a time",
+  "body": "At any moment the eye should have one primary moving thing. Secondary motion is smaller, slower or lower contrast. Two competing big moves read as noise.",
+  "tags": [
+   "focus",
+   "hierarchy"
+  ]
+ },
+ {
+  "id": "mo-continuity",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Carry motion across cuts",
+  "body": "The direction and speed of the exit should feed the next entrance (exit left → enter from right; zoom in → next scene starts large). Matched motion hides the cut.",
+  "tags": [
+   "continuity",
+   "transitions",
+   "match"
+  ]
+ },
+ {
+  "id": "mo-hold-alive",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Holds stay alive",
+  "body": "After elements land, keep a subtle life: 1–3% push-in, slow drift, parallax, a blinking cursor, a counter ticking. A frozen frame longer than ~1.5 s reads as a mistake.",
+  "tags": [
+   "hold",
+   "drift",
+   "camera"
+  ]
+ },
+ {
+  "id": "mo-visual-event-rate",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "A visual event every 1–2 s",
+  "body": "Short-form social: a new visual event (element enters, number changes, cut, highlight) every 1–2 s; scenes of 2–5 s. Long-form explainers can breathe to 3–4 s between events.",
+  "tags": [
+   "pacing",
+   "retention"
+  ]
+ },
+ {
+  "id": "mo-arcs",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Move along arcs, not straight lines",
+  "body": "Objects travelling far (cards flying to avatars, icons to a cart) look natural on a slight arc. Combine with scale-down as they reach the target.",
+  "tags": [
+   "arcs",
+   "paths"
+  ]
+ },
+ {
+  "id": "mo-squash-ui",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Subtle squash for UI presses",
+  "body": "A button press: scale 0.94–0.96 for 80–120 ms then back with a slight overshoot, plus a ripple or colour change. Cursor clicks should always show this feedback.",
+  "tags": [
+   "press",
+   "click",
+   "feedback"
+  ]
+ },
+ {
+  "id": "mo-depth",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Depth with shadow, blur and parallax",
+  "body": "Front layers move faster than back layers (parallax 1.0 / 0.6 / 0.3). Bigger shadow and slight scale-up for elements coming forward; background blur to separate focus.",
+  "tags": [
+   "depth",
+   "parallax",
+   "shadow"
+  ]
+ },
+ {
+  "id": "mo-masking",
+  "domain": "motion",
+  "kind": "technique",
+  "title": "Reveal with masks",
+  "body": "Text and shapes rising from behind an invisible line (overflow clip) look more designed than fades. Wipe direction follows reading direction (right-to-left for Kurdish and Arabic).",
+  "tags": [
+   "mask",
+   "reveal",
+   "wipe"
+  ]
+ },
+ {
+  "id": "mo-number-count",
+  "domain": "motion",
+  "kind": "technique",
+  "title": "Count numbers up, never just show them",
+  "body": "Animate numbers from 0 (or the old value) with ease-out over 0.8–1.4 s, tabular figures so width stays stable, and a small pulse or colour flash when they land.",
+  "tags": [
+   "counter",
+   "numbers",
+   "statistics"
+  ]
+ },
+ {
+  "id": "mo-cursor-demo",
+  "domain": "motion",
+  "kind": "technique",
+  "title": "Cursor demonstrates the product",
+  "body": "A cursor gliding on an eased arc to a button, a press, a ripple and an immediate UI response shows \"how easy\" better than any sentence. Keep it 1–2 clicks per scene.",
+  "tags": [
+   "cursor",
+   "click",
+   "ui",
+   "demo"
+  ]
+ },
+ {
+  "id": "mo-kinetic-type-rules",
+  "domain": "motion",
+  "kind": "technique",
+  "title": "Kinetic typography rules",
+  "body": "Animate by word or phrase, never letter-by-letter for long lines (unreadable). Keep each phrase on screen at least 0.3 s per word. Emphasise one keyword per line with colour, scale (1.15–1.3×) or a highlight sweep.",
+  "tags": [
+   "kinetic",
+   "typography",
+   "text"
+  ]
+ },
+ {
+  "id": "mo-type-scale",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Type scale for vertical video",
+  "body": "At 1080×1920: headline 90–140 px, supporting 48–64 px, labels 32–40 px. 2–5 words per line, at most 3 lines on screen. Keep text inside 150 px top and 300 px bottom safe zones (platform UI).",
+  "tags": [
+   "typography",
+   "size",
+   "9:16"
+  ]
+ },
+ {
+  "id": "mo-contrast",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Contrast and readability",
+  "body": "Text on background at least 4.5:1 contrast (3:1 for very large display type). Never put text on busy footage without a scrim, shadow or solid shape behind it.",
+  "tags": [
+   "contrast",
+   "color",
+   "accessibility"
+  ]
+ },
+ {
+  "id": "mo-color-roles",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Colour roles: 60-30-10",
+  "body": "60% background/neutral, 30% brand primary, 10% accent for the things to notice (buttons, highlights, key numbers). An accent everywhere is no accent.",
+  "tags": [
+   "color",
+   "palette"
+  ]
+ },
+ {
+  "id": "mo-grid",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Use a grid and consistent margins",
+  "body": "Align everything to a 4 or 8 px grid, keep the same outer margins in every scene, and repeat positions for repeating elements so the video feels designed, not assembled.",
+  "tags": [
+   "layout",
+   "grid",
+   "composition"
+  ]
+ },
+ {
+  "id": "mo-focal-path",
+  "domain": "motion",
+  "kind": "principle",
+  "title": "Plan the eye path",
+  "body": "Place the next thing to look at where the eye already is, or lead it there with motion. Vertical video: top third for the message, centre for the visual, bottom kept clear for captions and UI.",
+  "tags": [
+   "composition",
+   "focus",
+   "z-pattern"
+  ]
+ },
+ {
+  "id": "mo-loop",
+  "domain": "motion",
+  "kind": "technique",
+  "title": "Seamless loops",
+  "body": "For looping backgrounds and GIF-like pieces, make the last frame match the first (same position, phase); use sine motion or full rotations so there is no jump.",
+  "tags": [
+   "loop",
+   "gif",
+   "background"
+  ]
+ },
+ {
+  "id": "mo-3d-objects",
+  "domain": "motion",
+  "kind": "technique",
+  "title": "3D hero objects",
+  "body": "Render 3D products or icons with soft studio light and a slow turntable or 10–20° rotation; one hero per scene, ground shadow for weight; match the palette to the brand.",
+  "tags": [
+   "3d",
+   "product",
+   "render"
+  ]
+ },
+ {
+  "id": "mo-icons",
+  "domain": "motion",
+  "kind": "technique",
+  "title": "Animated icons",
+  "body": "Icons should draw on (stroke) or pop with overshoot, not fade. Keep one icon family per video (same stroke width and corner style).",
+  "tags": [
+   "icons",
+   "lottie"
+  ]
+ },
+ {
+  "id": "tr-cut-default",
+  "domain": "both",
+  "kind": "principle",
+  "title": "The cut is the default transition",
+  "body": "Most changes should be cuts on action or on the beat. Use designed transitions to signal a change of idea, not between every shot.",
+  "tags": [
+   "transitions",
+   "cut"
+  ]
+ },
+ {
+  "id": "tr-match-cut",
+  "domain": "both",
+  "kind": "technique",
+  "title": "Match cut",
+  "body": "Cut between two shots with matching shape, motion or position (circle → coin → planet; hand swipe → page swipe). Feels clever and keeps flow.",
+  "tags": [
+   "match",
+   "cut",
+   "transitions"
+  ]
+ },
+ {
+  "id": "tr-whip",
+  "domain": "both",
+  "kind": "technique",
+  "title": "Whip pan / motion blur transition",
+  "body": "Fast directional move with motion blur over 6–10 frames out of one scene and into the next in the same direction. Great for energy and travel.",
+  "tags": [
+   "whip",
+   "pan",
+   "blur",
+   "transitions"
+  ]
+ },
+ {
+  "id": "tr-zoom-through",
+  "domain": "motion",
+  "kind": "technique",
+  "title": "Zoom-through",
+  "body": "Scale into an element (a screen, a letter, a hole) until it fills the frame and becomes the next scene. Add 4–10 px blur at peak speed.",
+  "tags": [
+   "zoom",
+   "transitions"
+  ]
+ },
+ {
+  "id": "tr-shape-wipe",
+  "domain": "motion",
+  "kind": "technique",
+  "title": "Shape and colour wipes",
+  "body": "A brand-coloured shape sweeps across, covering the old scene and uncovering the new. Keep direction consistent through the video; 0.4–0.6 s.",
+  "tags": [
+   "wipe",
+   "transitions",
+   "shape"
+  ]
+ },
+ {
+  "id": "tr-morph",
+  "domain": "motion",
+  "kind": "technique",
+  "title": "Morph between states",
+  "body": "The same element changes shape/size/position into the next layout (card → full screen, button → page). Strongest for product storytelling.",
+  "tags": [
+   "morph",
+   "shape"
+  ]
+ },
+ {
+  "id": "tr-l-j-cuts",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "J-cuts and L-cuts",
+  "body": "Let audio lead (J-cut: hear the next scene before seeing it) or trail (L-cut: keep the voice while cutting to b-roll). Makes dialogue edits smooth and natural.",
+  "tags": [
+   "audio",
+   "j-cut",
+   "l-cut",
+   "dialogue"
+  ]
+ },
+ {
+  "id": "ed-hook",
+  "domain": "editing",
+  "kind": "principle",
+  "title": "Hook in the first 1–3 seconds",
+  "body": "Open with the most interesting moment, a bold claim, a question or a visual surprise. No logos, greetings or slow fades first. On social, 50–70% of viewers decide in 2 s.",
+  "tags": [
+   "hook",
+   "retention",
+   "opening"
+  ]
+ },
+ {
+  "id": "ed-cut-on-action",
+  "domain": "editing",
+  "kind": "principle",
+  "title": "Cut on action",
+  "body": "Cut in the middle of a movement (a turn, a hand reaching); the motion carries the eye across the cut and hides it.",
+  "tags": [
+   "cut",
+   "action",
+   "continuity"
+  ]
+ },
+ {
+  "id": "ed-remove-dead-air",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "Remove dead air and fillers",
+  "body": "Cut pauses over ~0.5 s and filler words (um, uh, like, you know) in talking heads; keep breaths that sound natural. Hide jump cuts with punch-ins or b-roll.",
+  "tags": [
+   "silence",
+   "filler",
+   "pauses",
+   "tighten"
+  ]
+ },
+ {
+  "id": "ed-punch-in",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "Punch-ins hide jump cuts",
+  "body": "Alternate framing 100% / 115–130% between consecutive jump cuts so they feel deliberate. Punch in on emphasis words.",
+  "tags": [
+   "punch",
+   "zoom",
+   "jump",
+   "cut"
+  ]
+ },
+ {
+  "id": "ed-b-roll",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "B-roll on every claim",
+  "body": "When the speaker mentions something visual (a product, a place, a number), cut to it. 2–4 s per b-roll shot; return to the speaker for emotion and the close.",
+  "tags": [
+   "b-roll",
+   "cutaway"
+  ]
+ },
+ {
+  "id": "ed-pattern-interrupt",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "Pattern interrupts",
+  "body": "Every 3–6 s change something: angle, zoom, graphic, b-roll, sound effect, colour. Monotony is the main cause of drop-off.",
+  "tags": [
+   "retention",
+   "interrupt"
+  ]
+ },
+ {
+  "id": "ed-music-edit",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "Cut to the music",
+  "body": "Detect beats (media beats) and land cuts and big motions on beats or bar starts; hold quiet moments on phrases; end on the final hit, never mid-phrase.",
+  "tags": [
+   "music",
+   "beats",
+   "rhythm"
+  ]
+ },
+ {
+  "id": "ed-loudness",
+  "domain": "editing",
+  "kind": "fact",
+  "title": "Loudness targets",
+  "body": "Social and YouTube: integrated −14 LUFS, true peak −1 dBTP. Voice is the priority; music −18 to −22 dB under speech (ducking), back up in gaps.",
+  "tags": [
+   "audio",
+   "loudness",
+   "lufs"
+  ]
+ },
+ {
+  "id": "ed-sfx",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "Sound design on visual events",
+  "body": "Every pop, swipe and click deserves a short sound (whoosh, pop, click, riser into reveals) at low volume. Sound makes motion feel twice as smooth.",
+  "tags": [
+   "sfx",
+   "sound",
+   "design"
+  ]
+ },
+ {
+  "id": "ed-captions",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "Captions that people read",
+  "body": "2–5 words per line, max 2 lines, high contrast with outline or box, highlight the keyword, sync to speech within 100 ms, keep clear of platform UI (bottom 15–20%). Most social views are muted.",
+  "tags": [
+   "captions",
+   "subtitles"
+  ]
+ },
+ {
+  "id": "ed-color-grade",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "Colour: correct, then grade",
+  "body": "First balance exposure and white balance so skin looks natural and shots match; then apply one consistent look. Keep skin tones on the skin-tone line.",
+  "tags": [
+   "color",
+   "grading"
+  ]
+ },
+ {
+  "id": "ed-framing-vertical",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "Reframing to vertical",
+  "body": "Track the face and keep eyes near the upper third; leave headroom for captions and hook text; avoid cutting off hands during gestures.",
+  "tags": [
+   "reframe",
+   "9:16",
+   "crop"
+  ]
+ },
+ {
+  "id": "ed-end-cta",
+  "domain": "editing",
+  "kind": "principle",
+  "title": "End on the call to action",
+  "body": "Finish with one clear action (follow, download, visit) held at least 1.5 s with the brand. Do not fade to black early or end on a weak sentence.",
+  "tags": [
+   "cta",
+   "ending"
+  ]
+ },
+ {
+  "id": "ed-stabilize",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "Stabilise shaky footage",
+  "body": "Stabilise handheld shots with a small crop (5–8%); do not stabilise intentional camera moves. Re-check edges for warping.",
+  "tags": [
+   "stabilize"
+  ]
+ },
+ {
+  "id": "ed-speed-ramp",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "Speed ramps",
+  "body": "Ramp from normal to fast into a transition and slow back out, or slow down on the key moment. Keep ramps on beats for impact.",
+  "tags": [
+   "speed",
+   "ramp",
+   "slow",
+   "motion"
+  ]
+ },
+ {
+  "id": "ed-montage",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "Montage",
+  "body": "A fast sequence of related shots over music shows time passing or variety. Vary angles and sizes; build speed towards the end.",
+  "tags": [
+   "montage",
+   "sequence"
+  ]
+ },
+ {
+  "id": "ed-lower-thirds",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "Lower thirds and labels",
+  "body": "Name and title appear for 3–4 s on first appearance, animate in/out, sit in the lower third clear of captions, in brand style.",
+  "tags": [
+   "lower",
+   "third",
+   "names"
+  ]
+ },
+ {
+  "id": "ed-aspect-versions",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "One master, many formats",
+  "body": "Design for the tallest format first, keep key content in the centre-safe area, then make 1:1 and 16:9 versions by re-framing, not squashing.",
+  "tags": [
+   "formats",
+   "9:16",
+   "1:1",
+   "16:9"
+  ]
+ },
+ {
+  "id": "pf-tiktok-reels",
+  "domain": "both",
+  "kind": "fact",
+  "title": "TikTok, Reels, Shorts basics",
+  "body": "1080×1920, 30 fps. Hook in 1–2 s, 15–45 s performs well for promos, captions on, keep the bottom 20% and right edge clear of UI, loop-friendly endings.",
+  "tags": [
+   "platform",
+   "tiktok",
+   "reels",
+   "shorts"
+  ]
+ },
+ {
+  "id": "pf-youtube-long",
+  "domain": "both",
+  "kind": "fact",
+  "title": "YouTube long-form basics",
+  "body": "16:9, 1920×1080 or 4K, chapters, a 5–15 s cold open hook, visual change every 3–5 s, end screen space for the last 5–20 s.",
+  "tags": [
+   "platform",
+   "youtube"
+  ]
+ },
+ {
+  "id": "pf-linkedin",
+  "domain": "both",
+  "kind": "fact",
+  "title": "LinkedIn video basics",
+  "body": "1:1 or 4:5 performs well, autoplay muted so captions are required, 30–90 s, professional tone, data and outcomes up front.",
+  "tags": [
+   "platform",
+   "linkedin",
+   "b2b"
+  ]
+ },
+ {
+  "id": "pf-ads-6s",
+  "domain": "both",
+  "kind": "recipe",
+  "title": "6-second bumper ad",
+  "body": "One idea: brand or product in the first second, one benefit, one visual, logo and CTA in the last 1.5 s.",
+  "tags": [
+   "ad",
+   "bumper",
+   "6s"
+  ]
+ },
+ {
+  "id": "lg-rtl-motion",
+  "domain": "both",
+  "kind": "technique",
+  "title": "Right-to-left motion for Kurdish and Arabic",
+  "body": "For Sorani, Arabic and Persian: text reads right to left, so wipes, slides and lists enter from the right; progress fills right to left; never split or reverse shaped letters; use only the open fonts that cover every Kurdish letter.",
+  "tags": [
+   "kurdish",
+   "sorani",
+   "arabic",
+   "rtl"
+  ]
+ },
+ {
+  "id": "lg-sorani-captions",
+  "domain": "editing",
+  "kind": "technique",
+  "title": "Sorani captions",
+  "body": "Break lines at phrase boundaries, 2–4 words per line, a little more line height than Latin (1.4–1.6), keep numbers and Latin brand names in their own direction runs.",
+  "tags": [
+   "kurdish",
+   "sorani",
+   "captions"
+  ]
+ },
+ {
+  "id": "av-text-only",
+  "domain": "motion",
+  "kind": "avoid",
+  "title": "Text on a plain background is not a video",
+  "body": "A scene with only words on a background is rejected. Every sentence needs a visual that shows it (footage, a picture, a chart, the product or an object).",
+  "tags": [
+   "avoid",
+   "text",
+   "static"
+  ]
+ },
+ {
+  "id": "av-everything-moves",
+  "domain": "motion",
+  "kind": "avoid",
+  "title": "Do not animate everything at once",
+  "body": "Simultaneous unrelated motions compete. Stagger, prioritise, and let some elements rest.",
+  "tags": [
+   "avoid",
+   "noise"
+  ]
+ },
+ {
+  "id": "av-default-fades",
+  "domain": "motion",
+  "kind": "avoid",
+  "title": "Avoid plain cross-fades as the only transition",
+  "body": "Cross-fades between every scene look amateur and slow. Prefer cuts, matched motion, wipes or zooms that fit the style.",
+  "tags": [
+   "avoid",
+   "fade",
+   "transitions"
+  ]
+ },
+ {
+  "id": "av-tiny-text",
+  "domain": "both",
+  "kind": "avoid",
+  "title": "Avoid tiny text on mobile",
+  "body": "Nothing under ~32 px at 1080 width. If it does not fit, cut words or split the scene.",
+  "tags": [
+   "avoid",
+   "text",
+   "size",
+   "mobile"
+  ]
+ },
+ {
+  "id": "av-music-over-voice",
+  "domain": "editing",
+  "kind": "avoid",
+  "title": "Music must not fight the voice",
+  "body": "Duck music under speech; avoid vocals in background music under narration.",
+  "tags": [
+   "avoid",
+   "audio",
+   "music",
+   "voice"
+  ]
+ }
+]

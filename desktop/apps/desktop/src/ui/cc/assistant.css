@@ -1,0 +1,337 @@
+/* Ask AI in CuteCut's design (base.css), matching the library, player and details: a rounded panel with a
+   Fredoka title and quiet icon buttons, a calm start with ideas, the chat's messages as soft bubbles, and one
+   soft prompt box that grows with its text. */
+/* (#root: outweighs the web editor's #panel rules) */
+#root .editor #panel.cc-ai {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cc-r-panel);
+  background: var(--brand-panel);
+  color: var(--cc-ink);
+}
+
+/* ---------- the head: the title, then Chats, New chat and Close ---------- */
+#root .cc-ai .cc-ai-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 50px;
+  padding: 0 10px 0 var(--cc-pad);
+}
+#root .cc-ai .cc-ai-head .cc-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#root .cc-ai .cc-ai-head .cc-btn[aria-expanded=true] { background: var(--cc-chosen-soft); color: var(--cc-chosen); }
+
+/* ---------- the chat ---------- */
+#root .cc-ai .cc-ai-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px var(--cc-pad) 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brand-line) transparent;
+}
+#root .cc-ai .cc-ai-thread { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+#root .cc-ai .cc-ai-msg {
+  position: relative;
+  justify-self: end;
+  max-width: 78%; /* room for its tools beside it */
+  padding: 9px 13px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--brand-raised);
+}
+#root .cc-ai .cc-ai-msg p {
+  margin: 0;
+  color: var(--cc-ink);
+  font: 450 13px/1.5 var(--font-ui);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* remember and copy, beside a message when the pointer is on it */
+#root .cc-ai .cc-ai-msg-tools {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: calc(100% + 4px);
+  display: flex;
+  gap: 2px;
+  translate: 0 -50%;
+  opacity: 0;
+  transition: opacity var(--cc-fast) var(--cc-ease);
+}
+#root .cc-ai .cc-ai-msg-tools svg { width: 13px; height: 13px; }
+#root .cc-ai .cc-ai-msg:is(:hover, :focus-within) .cc-ai-msg-tools { opacity: 1; }
+#root .cc-ai .cc-ai-wait {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 4px 0 0;
+  padding: 11px 12px;
+  border-radius: var(--cc-r-tile);
+  background: var(--cc-chosen-soft);
+  color: var(--cc-ink-2);
+  font: 500 12px/1.45 var(--font-ui);
+}
+#root .cc-ai .cc-ai-wait svg { width: 15px; height: 15px; flex: none; margin-top: 1px; color: var(--cc-chosen); }
+
+/* ---------- a new chat: what to ask, and ideas to start from (like the details' empty state) ---------- */
+#root .cc-ai .cc-ai-start {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-bottom: 24px;
+  text-align: center;
+}
+#root .cc-ai .cc-ai-start-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--cc-chosen-soft);
+  color: var(--cc-chosen);
+}
+#root .cc-ai .cc-ai-start-icon svg { width: 18px; height: 18px; }
+#root .cc-ai .cc-ai-start h3 { margin: 0; color: var(--cc-ink); font: 600 13.5px/1.3 var(--font-ui); }
+#root .cc-ai .cc-ai-start p { margin: 0; max-width: 30ch; color: var(--cc-ink-3); font: 400 12px/1.5 var(--font-ui); text-wrap: balance; }
+#root .cc-ai .cc-ai-ideas { display: grid; gap: 6px; width: 100%; max-width: 340px; margin-top: 16px; }
+#root .cc-ai .cc-ai-idea {
+  min-height: 38px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: var(--cc-r-tile);
+  background: rgb(255 255 255 / 0.035);
+  color: var(--cc-ink-2);
+  font: 500 12.5px/1.35 var(--font-ui);
+  text-align: start;
+  transition: background var(--cc-fast) var(--cc-ease), color var(--cc-fast) var(--cc-ease);
+}
+#root .cc-ai .cc-ai-idea:hover { background: var(--brand-raised); color: var(--cc-ink); }
+
+/* ---------- the prompt box: references, the text, then + and Send ---------- */
+#root .cc-ai .cc-ai-compose {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  margin: 0 10px 10px;
+  padding: 12px 10px 8px;
+  border-radius: 16px;
+  background: var(--brand-raised);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 6px 18px -10px rgb(0 0 0 / 0.6);
+  transition: box-shadow var(--cc-fast) var(--cc-ease);
+}
+#root .cc-ai .cc-ai-compose:focus-within { box-shadow: inset 0 0 0 1px rgb(185 147 255 / 0.4), 0 0 0 3px rgb(185 147 255 / 0.08); }
+#root .cc-ai .cc-ai-compose textarea {
+  display: block;
+  width: 100%;
+  min-height: 22px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cc-ink);
+  font: 450 13px/1.55 var(--font-ui);
+  scrollbar-width: thin;
+}
+#root .cc-ai .cc-ai-compose textarea::placeholder { color: var(--cc-ink-3); }
+#root .cc-ai .cc-ai-compose textarea:focus-visible { box-shadow: none; }
+#root .cc-ai .cc-ai-compose-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#root .cc-ai .cc-ai-add { width: 28px; height: 28px; border-radius: 50%; color: var(--cc-ink-2); }
+#root .cc-ai .cc-ai-add svg { width: 16px; height: 16px; }
+#root .cc-ai .cc-ai-add[aria-expanded=true] { background: var(--cc-chosen-soft); color: var(--cc-chosen); }
+#root .cc-ai .cc-ai-send { flex: none; width: 30px; height: 30px; border-radius: 50%; }
+#root .cc-ai .cc-ai-send svg { width: 14px; height: 14px; margin-inline-start: -1px; }
+#root .cc-ai .cc-ai-send:disabled { background: rgb(255 255 255 / 0.06); color: var(--cc-ink-3); opacity: 1; }
+
+/* references: soft chips with their kind's icon, above the text (and on the sent message) */
+#root .cc-ai .cc-ai-refs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+#root .cc-ai .cc-ai-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--cc-ink-2);
+  font: 550 11.5px/1 var(--font-ui);
+}
+#root .cc-ai .cc-ai-ref > svg { flex: none; width: 13px; height: 13px; color: var(--cc-chosen); }
+#root .cc-ai .cc-ai-ref-name { min-width: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#root .cc-ai .cc-ai-ref-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-inline-end: -3px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cc-ink-3);
+}
+#root .cc-ai .cc-ai-ref-x svg { width: 11px; height: 11px; }
+#root .cc-ai .cc-ai-ref-x:hover { background: rgb(255 255 255 / 0.1); color: var(--cc-ink); }
+#root .cc-ai .cc-ai-msg .cc-ai-refs { margin-bottom: 7px; }
+#root .cc-ai .cc-ai-msg .cc-ai-ref { height: 24px; background: rgb(0 0 0 / 0.22); }
+
+/* the + menu's media, scrolling when there is a lot */
+.cc-ai-add-media { display: grid; max-height: 220px; overflow-y: auto; scrollbar-width: thin; }
+.dropdown-surface:has(.cc-ai-add-media) { min-width: 240px; max-width: 300px; }
+.cc-ai-add-media .pop-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- the chat list ---------- */
+.cc.cc-ai-list { width: 280px; max-width: calc(100vw - 16px); }
+.cc-ai-list .cc-ai-list-head { margin: 2px 8px 6px; color: var(--cc-ink-3); font: 600 11.5px/1.3 var(--font-ui); }
+.cc-ai-list ul { display: grid; gap: 2px; max-height: 320px; margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.cc-ai-list .cc-ai-row { display: flex; align-items: center; gap: 2px; border-radius: var(--cc-r-ctl); }
+.cc-ai-list .cc-ai-row:hover { background: var(--brand-hover); }
+.cc-ai-list .cc-ai-row[aria-current=true] { background: var(--cc-chosen-soft); }
+.cc-ai-list .cc-ai-row-open {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 4px 7px 10px;
+  border: 0;
+  border-radius: var(--cc-r-ctl);
+  background: transparent;
+  text-align: start;
+}
+.cc-ai-list .cc-ai-row-title { overflow: hidden; color: var(--cc-ink); font: 550 12.5px/1.35 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.cc-ai-list .cc-ai-row[aria-current=true] .cc-ai-row-title { color: var(--cc-chosen); }
+.cc-ai-list .cc-ai-row-meta { display: flex; gap: 10px; color: var(--cc-ink-3); font: 400 11px/1.3 var(--font-ui); }
+.cc-ai-list .cc-ai-row-delete { flex: none; margin-inline-end: 4px; opacity: 0; }
+.cc-ai-list .cc-ai-row-delete svg { width: 14px; height: 14px; }
+.cc-ai-list .cc-ai-row:is(:hover, :focus-within) .cc-ai-row-delete { opacity: 1; }
+.cc-ai-list .cc-ai-row-delete:hover { color: #e0857d; }
+
+/* ---------- who answers (in the head), and the AI's answers ---------- */
+#root .cc-ai .cc-ai-model {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  max-width: 150px;
+  height: 24px;
+  margin-inline-end: 4px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--cc-r-pill);
+  background: rgb(255 255 255 / 0.05);
+  color: var(--cc-ink-3);
+  font: 550 11px/1 var(--font-ui);
+  transition: background var(--cc-fast) var(--cc-ease), color var(--cc-fast) var(--cc-ease);
+}
+#root .cc-ai .cc-ai-model span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#root .cc-ai .cc-ai-model svg { flex: none; width: 12px; height: 12px; }
+#root .cc-ai .cc-ai-model:hover { background: var(--brand-raised); color: var(--cc-ink); }
+#root .cc-ai .cc-ai-gap { flex: none; width: 2px; }
+
+/* an answer: the AI's mark, then its words on the panel itself (no bubble), from the start edge */
+#root .cc-ai .cc-ai-msg.cc-ai-answer {
+  display: flex;
+  justify-self: stretch;
+  gap: 10px;
+  max-width: none;
+  padding: 2px 0;
+  border-radius: 0;
+  background: transparent;
+}
+#root .cc-ai .cc-ai-answer-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--cc-chosen-soft);
+  color: var(--cc-chosen);
+}
+#root .cc-ai .cc-ai-answer-mark svg { width: 13px; height: 13px; }
+#root .cc-ai .cc-ai-answer[data-state=writing] .cc-ai-answer-mark svg { animation: cc-ai-breathe 1.6s var(--cc-ease) infinite; }
+#root .cc-ai .cc-ai-answer-body { display: grid; flex: 1; gap: 8px; min-width: 0; padding-top: 2px; }
+#root .cc-ai .cc-ai-answer-text { color: var(--cc-ink); font: 450 13px/1.6 var(--font-ui); overflow-wrap: anywhere; }
+#root .cc-ai .cc-ai-answer-text > :not(:first-child) { margin-top: 10px; } /* (outweighs .cc-ai-msg p) */
+#root .cc-ai .cc-ai-answer-text p { margin: 0; font: inherit; white-space: pre-wrap; }
+#root .cc-ai .cc-ai-answer-text > .cc-ai-heading:not(:first-child) { margin-top: 14px; }
+#root .cc-ai .cc-ai-answer-text .cc-ai-heading { font-weight: 650; }
+#root .cc-ai .cc-ai-answer-text :is(ul, ol) { display: grid; gap: 4px; margin-block: 0; padding-inline-start: 20px; }
+#root .cc-ai .cc-ai-answer-text li::marker { color: var(--cc-ink-3); }
+#root .cc-ai .cc-ai-answer-text strong { font-weight: 650; }
+#root .cc-ai .cc-ai-answer-text code { padding: 1px 5px; border-radius: 5px; background: rgb(255 255 255 / 0.07); font: 500 12px/1.4 ui-monospace, monospace; }
+/* the caret while it writes, at the end of its last line */
+#root .cc-ai .cc-ai-answer[data-state=writing] .cc-ai-answer-text > p:last-child::after,
+#root .cc-ai .cc-ai-answer[data-state=writing] .cc-ai-answer-text > :is(ul, ol):last-child > li:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  margin-inline-start: 2px;
+  border-radius: 2px;
+  background: var(--cc-chosen);
+  vertical-align: -2px;
+  animation: cc-ai-blink 1s steps(2, start) infinite;
+}
+#root .cc-ai .cc-ai-thinking { display: flex; align-items: center; gap: 9px; margin: 0; color: var(--cc-ink-3); font: 450 12.5px/1.5 var(--font-ui); }
+#root .cc-ai .cc-ai-dots { display: inline-flex; gap: 4px; }
+#root .cc-ai .cc-ai-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--cc-chosen); animation: cc-ai-dot 1.2s var(--cc-ease) infinite; }
+#root .cc-ai .cc-ai-dots i:nth-child(2) { animation-delay: 0.15s; }
+#root .cc-ai .cc-ai-dots i:nth-child(3) { animation-delay: 0.3s; }
+#root .cc-ai .cc-ai-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--cc-r-tile);
+  background: rgb(196 106 100 / 0.1);
+  color: #eba29b;
+  font: 450 12px/1.45 var(--font-ui);
+}
+#root .cc-ai .cc-ai-failed > span { flex: 1 1 180px; }
+#root .cc-ai .cc-ai-failed .cc-btn { color: var(--cc-ink); }
+#root .cc-ai .cc-ai-note { margin: 0; color: var(--cc-ink-3); font: 500 11.5px/1.3 var(--font-ui); }
+#root .cc-ai .cc-ai-used { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--cc-ink-3); font: 450 11.5px/1.4 var(--font-ui); }
+#root .cc-ai .cc-ai-used svg { flex: none; width: 12px; height: 12px; margin-top: 2px; color: var(--cc-chosen); }
+#root .cc-ai .cc-ai-answer-tools { display: flex; gap: 2px; margin-inline-start: -6px; opacity: 0; transition: opacity var(--cc-fast) var(--cc-ease); }
+#root .cc-ai .cc-ai-answer-tools svg { width: 13px; height: 13px; }
+#root .cc-ai .cc-ai-answer:is(:hover, :focus-within, :last-child) .cc-ai-answer-tools { opacity: 1; }
+
+/* Stop, in place of Send while an answer is written */
+#root .cc-ai .cc-ai-send.cc-ai-stop { background: var(--cc-ink); color: var(--brand-page); }
+#root .cc-ai .cc-ai-send.cc-ai-stop svg { width: 11px; height: 11px; margin: 0; }
+
+/* why it can't answer yet, with the way to set it up */
+#root .cc-ai .cc-ai-wait { flex-wrap: wrap; }
+#root .cc-ai .cc-ai-wait > span { flex: 1 1 200px; }
+#root .cc-ai .cc-ai-wait b { color: var(--cc-ink); font-weight: 600; }
+#root .cc-ai .cc-ai-wait .cc-btn { margin-inline-start: 24px; }
+#root .cc-ai .cc-ai-start .cc-ai-wait { max-width: 340px; margin-top: 16px; text-align: start; }
+
+@keyframes cc-ai-dot { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+@keyframes cc-ai-blink { to { visibility: hidden; } }
+@keyframes cc-ai-breathe { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) {
+  #root .cc-ai :is(.cc-ai-dots i, .cc-ai-answer-text *, .cc-ai-answer-mark svg),
+  #root .cc-ai .cc-ai-answer-text *::after { animation: none; }
+}
+#root .cc-ai .cc-ai-ask { justify-self: start; align-self: flex-start; gap: 6px; }
+#root .cc-ai .cc-ai-ask svg { width: 13px; height: 13px; color: var(--cc-chosen); }

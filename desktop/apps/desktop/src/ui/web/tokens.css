@@ -1,0 +1,93 @@
+/* Copied from src/teach/ui/tokens.css (the web editor) by scripts/sync-web-design.mjs. Edit the web file and re-run it. */
+/* Design tokens: every colour, size, radius, shadow and timing the page uses.
+   Components read these names for the Studio's dark interface.
+
+   Direction, "screening room": the interface is the dim room around a lit screen. Surfaces are
+   soft slate rather than black, so the work (thumbnails, the player, the canvas) is the brightest
+   thing in view. Light comes from above: raised surfaces carry a faint top highlight and a long,
+   soft drop. The one bright moment is the prompt box, which glows like a projector beam when it
+   has focus. Corners grow with hierarchy: controls 10, menus 12, cards 16, sheets 22. */
+@font-face{font-family:'App UI';src:url(/fonts/Inter-Variable.ttf) format('truetype');font-weight:100 900;font-display:swap}
+@font-face{font-family:'App UI';src:url(/fonts/NotoSansArabic-Variable.ttf) format('truetype');font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Fredoka;src:url(/fonts/Fredoka-Variable.ttf) format('truetype');font-weight:300 700;font-display:swap}
+
+:root{
+ --selection-tint:color-mix(in srgb,var(--surface-1),var(--accent) 7%);
+ --divider:color-mix(in srgb,var(--line) 60%,transparent);
+ color-scheme:dark;
+ /* colour: slate room, lit work */
+ --business-control:rgb(255 255 255 / 4%);--business-hover:rgb(255 255 255 / 8%);
+ --bg:#17181F;--chrome:#131419;--surface-1:#1E2028;--surface-2:var(--surface-1);--surface-3:#272A34;
+ --surface-inset:#121319;--surface-hover:#2E313D;
+ /* every slider: the timeline zoom slider's look */
+ --slider-track-colour:#454545;--slider-fill-default:#dedede;--slider-thumb:#f5f5f5;
+ /* every button with words (the one button, components.css): change these to restyle them all */
+ --btn-bg:#3d3d3d;--btn-hover:#474747;--btn-text:var(--text);--btn-on:#4a4a4a;--btn-on-text:var(--accent-hover);
+ --btn-primary:var(--accent-fill);--btn-primary-hover:var(--accent-fill-hover);--btn-primary-text:var(--on-accent);--btn-primary-icon:#ffffff;--btn-danger-bg:rgb(255 138 138 / 14%);--btn-danger-hover:rgb(255 138 138 / 22%);--btn-height:28px;--btn-radius:8px;
+ --pill-icon-bg:#555555;
+ /* every dialog (.dlg): the Export dialog's look */
+ --dlg-bg:#2b2b2b;--dlg-line:#3a3a3a;--dlg-label:#d4d4d4;--dlg-scroll:#555555;--dlg-radius:8px;--dlg-width:760px;
+ /* every dropdown field (select): the Export dialog's look */
+ --field-bg:#3a3a3a;--field-hover:#424242;--field-open:#474747;--field-height:24px;
+ /* library files */
+ --media-tile-bg:#2e2e2e;--media-added-name:#d9ab6a;
+ /* the editor's top bar */
+ --top-bar-bg:#1b1b1b;--top-btn-height:22px;--top-btn-radius:4px;
+ /* the Settings dialog */
+ --settings-width:680px;--settings-tabs-bg:#1b1b1b;--settings-tab-on:#3a3a3a;--settings-panel-bg:#1f1f1f;
+ /* every tooltip */
+ --tooltip-bg:#2e2e2e;--tooltip-border:#202020;--tooltip-text:var(--text);--tooltip-key:#454545;--tooltip-radius:6px;
+ /* every dropdown (menus, select lists, popovers) */
+ --dropdown-bg:#2e2e2e;--dropdown-border:#202020;--dropdown-hover:#383838;--dropdown-divider:#414141;
+ --line:#2B2E39;--line-strong:#434756;
+ --text:#EDEFF5;--text-2:#A9AEBF;--text-3:#9198AB;
+ --accent:#22C3D6;--accent-hover:#3FD0E0;--accent-press:#1AA9BA;--accent-soft:rgb(34 195 214/.15);--on-accent:#062A2F;
+ --accent-fill:#22C3D6;--accent-fill-hover:#3FD0E0;--accent-fill-press:#1AA9BA;
+ --good:#5FD4AE;--warn:#F0C566;--bad:#FF8A8A;
+ --good-soft:rgb(95 212 174/.13);--warn-soft:rgb(240 197 102/.13);--bad-soft:rgb(255 138 138/.13);
+ --on-good:#06281C;--on-warn:#2E2203;--on-bad:#2E0A0A;
+ --scrim:rgb(8 9 14 / 62%);
+ /* light from above: a hairline highlight on the top edge, then a long soft drop */
+ --highlight:inset 0 1px 0 rgb(255 255 255 / 5%);
+ --shadow-rest:var(--highlight),0 1px 2px rgb(0 0 0 / 22%);
+ --shadow-pop:var(--highlight),0 2px 6px rgb(0 0 0 / 22%),0 14px 36px -10px rgb(0 0 0 / 55%);
+ --shadow-float:var(--highlight),0 4px 12px rgb(0 0 0 / 25%),0 32px 72px -16px rgb(0 0 0 / 65%);
+ --glow:0 0 0 1px color-mix(in srgb,var(--accent) 42%,transparent),0 0 0 5px color-mix(in srgb,var(--accent) 10%,transparent),0 18px 60px -12px color-mix(in srgb,var(--accent-fill) 45%,transparent);
+ --focus-ring:0 0 0 2px var(--bg),0 0 0 4px color-mix(in srgb,var(--accent) 85%,transparent);
+ /* type: one family, tuned softer (single-storey a, open digits, rounded quotes) */
+ --font-ui:'App UI',system-ui,-apple-system,'Segoe UI',sans-serif;
+ --font-brand:Fredoka,var(--font-ui);
+ --font-mono:ui-monospace,'SF Mono',Consolas,monospace;
+ --font-features:'cv11','ss01','ss03','calt';
+ --type-display:600 32px/38px var(--font-ui);
+ --type-title-1:600 23px/30px var(--font-ui);
+ --type-title-2:600 18px/24px var(--font-ui);
+ --type-title-3:600 15px/22px var(--font-ui);
+ --type-body:400 14px/21px var(--font-ui);
+ --type-body-strong:500 14px/21px var(--font-ui);
+ --type-small:400 13px/19px var(--font-ui);
+ --type-caption:500 12px/16px var(--font-ui);
+ --tracking-tight:-.018em;--tracking-title:-.011em;
+ /* spacing (4-point scale) */
+ --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;--space-12:48px;--space-16:64px;
+ /* radius: grows with hierarchy */
+ --radius-control:10px;--radius-surface:16px;--radius-menu:12px;--radius-sheet:22px;
+ --control-height:36px;--control-compact-height:32px;--control-font-size:13px;
+ --control-icon-size:16px;
+ --radius-xs:6px;--radius-sm:var(--radius-control);--radius-md:var(--radius-menu);--radius-lg:var(--radius-surface);--radius-xl:var(--radius-sheet);--radius-full:999px;
+ /* motion: quick to start, slow to settle */
+ --dur-fast:140ms;--dur-base:220ms;--dur-slow:320ms;--ease:cubic-bezier(.22,1,.36,1);--ease-in-out:cubic-bezier(.65,0,.35,1);
+ /* layout */
+ --topbar-h:85px;--rail-w:240px;--rail-w-collapsed:80px;--panel-w:480px;--dock-w:600px;--dock-space:224px;--content-max:1280px;
+ /* layers */
+ --z-dock:20;--z-chrome:30;--z-panel:40;--z-menu:50;--z-dialog:60;--z-toast:70;--z-tooltip:80;
+
+ /* Older names the screens still use, mapped onto the tokens. */
+ --side:var(--surface-1);--panel:var(--surface-2);--raise:var(--surface-3);--cream:var(--text);--dim:var(--text-2);
+
+ --bad-bg:var(--bad-soft);--bad-ink:var(--bad);--shadow:var(--shadow-pop);--r:var(--radius-md);
+ --surface-shadow:var(--shadow-rest);
+}
+@media(max-width:767px){:root{--topbar-h:81px}}
+@media(max-width:639px){:root{--topbar-h:73px}}
+@media(prefers-reduced-motion:reduce){:root{--dur-fast:0ms;--dur-base:0ms;--dur-slow:0ms}}

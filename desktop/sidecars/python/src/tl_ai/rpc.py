@@ -42,6 +42,18 @@ def capabilities() -> dict[str, Any]:
     return {"version": __version__, "methods": sorted(METHODS)}
 
 
+_out: IO[str] | None = None
+
+
+def notify(name: str, params: dict[str, Any]) -> None:
+    """A notice while a method runs (its progress): a JSON-RPC notification, which has no id."""
+    if _out is not None:
+        _out.write(
+            json.dumps({"jsonrpc": "2.0", "method": name, "params": params}, ensure_ascii=False) + "\n"
+        )
+        _out.flush()
+
+
 def _error(id_: Any, code: int, message: str) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": id_, "error": {"code": code, "message": message}}
 
@@ -71,6 +83,8 @@ def handle(line: str) -> dict[str, Any] | None:
 
 
 def serve(stdin: IO[str] = sys.stdin, stdout: IO[str] = sys.stdout) -> None:
+    global _out
+    _out = stdout
     for line in stdin:
         if not line.strip():
             continue

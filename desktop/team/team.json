@@ -270,7 +270,11 @@
       "ui"
     ],
     [
-      "desktop/apps/desktop/src/lib/sample.ts",
+      "desktop/apps/desktop/public/**",
+      "ui"
+    ],
+    [
+      "desktop/scripts/sync-web-design.mjs",
       "ui"
     ],
     [

@@ -1,0 +1,33 @@
+/* The cursor tells what an action does. The editor routes every cursor through --editor-cursor (editor-studio.css
+   forces it with !important, so overlays and drags keep one cursor); this sets it for each kind of thing.
+   :where() keeps these at no weight, so a part that sets its own cursor (the resize handles) still wins, and the
+   variable is inherited, so an icon inside a button shows the button's cursor. */
+
+/* Click to act: buttons, tabs, menu rows, switches, links, choices. */
+:where(button, [role=button], [role=tab], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=option], [role=switch], a[href], summary, select, label:has(> input[type=checkbox]), label:has(> input[type=radio]), input:is([type=checkbox], [type=radio], [type=color], [type=file], [type=range])) {
+  --editor-cursor: pointer;
+}
+/* Not now: switched off. */
+:where(button, [role=button], [role=tab], [role=menuitem], [role=menuitemradio], [role=option], [role=switch], select, input):is(:disabled, [aria-disabled=true]),
+:where(fieldset:disabled) :where(*) {
+  --editor-cursor: not-allowed;
+}
+/* Type here. */
+:where(input:not([type]), input:is([type=text], [type=search], [type=number], [type=email], [type=url], [type=password]), textarea, [contenteditable=true]) {
+  --editor-cursor: text;
+}
+
+/* Timeline: clips are picked up and moved, their edges trimmed; the ruler and the playhead seek. */
+:where(.editor .ed-clip) { --editor-cursor: grab; }
+:where(.editor .ed-clip .ed-h) { --editor-cursor: ew-resize; }
+:where(.editor .ed-ruler, .editor .ed-marker) { --editor-cursor: pointer; }
+:where(.editor .ed-playhead) { --editor-cursor: ew-resize; }
+
+/* Player: the selected picture moves; its corners scale it, its knob turns it. */
+:where(.editor .ed-tf:not(.ed-tf-held)) { --editor-cursor: move; }
+:where(.editor .ed-tf-nw, .editor .ed-tf-se) { --editor-cursor: nwse-resize; }
+:where(.editor .ed-tf-ne, .editor .ed-tf-sw) { --editor-cursor: nesw-resize; }
+:where(.editor .ed-tf-rot) { --editor-cursor: grab; }
+
+/* While something is being dragged, the hand closes everywhere. */
+body:has(.editor .ed-clip[data-dragging]) { --editor-active-resize-cursor: grabbing; }

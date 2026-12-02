@@ -7,6 +7,8 @@
 //!
 //! Step 1 defines the data; connecting (stdio JSON-RPC) and serving come with step 5.
 
+pub mod chat;
+
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 

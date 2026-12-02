@@ -9,6 +9,14 @@ dependencies = []
 [project.scripts]
 tl-ai = "tl_ai.__main__:main"
 
+[project.optional-dependencies]
+speech = [
+    "numpy>=2",
+    "sherpa-onnx>=2.0.3",
+]
+# Videos from a pasted link, for the brain.
+link = ["yt-dlp>=2025.1.1"]
+
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6"]
 # Capabilities are added as optional groups as they are built (step 5), so the base install stays small:

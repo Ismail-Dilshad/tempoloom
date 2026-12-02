@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Tempoloom",
+  "productName": "CuteCut",
   "version": "0.1.0",
   "identifier": "app.tempoloom.desktop",
   "build": {
@@ -13,30 +13,47 @@
     "windows": [
       {
         "label": "main",
-        "title": "Tempoloom",
+        "title": "CuteCut",
         "width": 1440,
         "height": 900,
-        "minWidth": 1100,
-        "minHeight": 680,
-        "center": true,
-        "backgroundColor": "#17181F"
+        "fullscreen": true,
+        "resizable": false,
+        "maximizable": false,
+        "backgroundColor": "#17181F",
+        "create": false
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data: blob:; media-src 'self' asset: http://asset.localhost blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data: blob: https:; media-src 'self' asset: http://asset.localhost blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost",
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
     }
   },
   "bundle": {
     "active": true,
     "targets": "all",
     "category": "Video",
-    "shortDescription": "AI-native video editor",
+    "shortDescription": "CuteCut: a friendly desktop video editor",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "longDescription": "CuteCut is a modern, easy-to-use desktop video editor, from quick edits to professional projects, with an AI that can help.",
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "icons/installer/nsis-header.bmp",
+        "sidebarImage": "icons/installer/nsis-sidebar.bmp"
+      },
+      "wix": {
+        "bannerPath": "icons/installer/msi-banner.bmp",
+        "dialogImagePath": "icons/installer/msi-dialog.bmp"
+      }
+    }
   }
 }

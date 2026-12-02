@@ -36,9 +36,11 @@ hand, asks the AI, or mixes both.
 - **Mixed editing**: AI changes are visibly marked (dashed outline and origin badge), reviewable per
   clip (keep/undo), and never take focus from what the user is doing. The Manual/Mixed/Auto switch only
   changes what the assistant may do on its own, never what the user can do.
-- **Design system**: colours, spacing, radii and type only from `ui/tokens.css`; dark theme first with
-  contrast at least WCAG AA; focus rings visible; motion respects `prefers-reduced-motion`; icons from
-  lucide-react; hit targets of at least 24 px.
+- **Same design as the web editor**: the app uses the web editor's own stylesheets, copied into `ui/web/` by
+  `scripts/sync-web-design.mjs` (never edit them by hand: change the web file and re-run the script), the
+  same page structure and class names (`ed-*`), and the same icons (`ui/Icon.tsx`). A new component copies
+  the web editor's markup for it. Desktop-only styles go in their own file, never in `ui/web/`.
+- **The name** comes from `app/brand.ts` (temporary: CutCat); there is no logo until the user supplies one.
 - **Accessibility**: semantic elements and roles, labelled controls, keyboard paths for every action,
   live regions for background job progress.
 - **Tests**: Testing Library by role and name (what the user sees), not by class or internals; one
@@ -74,7 +76,8 @@ You may change only these (when several rules match a file, the last one in `tea
 - `desktop/apps/desktop/src/features/**`
 - `desktop/apps/desktop/src/ui/**`
 - `desktop/apps/desktop/src/assets/**`
-- `desktop/apps/desktop/src/lib/sample.ts`
+- `desktop/apps/desktop/public/**`
+- `desktop/scripts/sync-web-design.mjs`
 
 Lockfiles (`Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`) may change only as the side effect of a dependency your brief allows.
 Every other file belongs to another role (director, architect, researcher, designer, docs, security, perf, core, media, audio, render, ai, qa, shell, ml, backend, build). If your job needs a change there, stop and put it under **Requests** in your report: say which file, what change and why. Never make it yourself.

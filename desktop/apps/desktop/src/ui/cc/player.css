@@ -1,0 +1,181 @@
+/* The player in CuteCut's design (base.css), matching the library: a rounded panel with a Fredoka title, the
+   picture in a recessed well, and a controls bar where the round purple Play button is the one bold thing;
+   every other control is a quiet icon button that tints light purple when it is on. */
+/* (#root: outweighs the shared panel rule, whose :is() holds an id) */
+#root .editor .ed-view.cc-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cc-r-panel);
+  background: var(--brand-panel);
+  color: var(--cc-ink);
+}
+
+/* ---------- the head: title, the selected clip's buttons, the preview menu ---------- */
+.cc-view .cc-view-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 50px;
+  padding: 0 10px 0 var(--cc-pad);
+}
+.cc-view .cc-view-head .cc-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-view .cc-view-tools { display: flex; gap: 2px; padding-inline-end: 6px; margin-inline-end: 2px; border-inline-end: 1px solid var(--brand-line); }
+
+/* ---------- the stage: one colour with the panel, so only the video's own frame shows ---------- */
+.cc-view .cc-stage {
+  margin: 0 10px;
+  border-radius: var(--cc-r-tile);
+  background: transparent;
+  overflow: hidden;
+}
+.cc-view .cc-stage:fullscreen { margin: 0; border-radius: 0; background: #000; }
+.cc-view .ed-frame { background: #000; box-shadow: none; }
+.cc-view .cc-stage:fullscreen .ed-frame { box-shadow: none; }
+
+/* The selected layer: its box and handles in the light purple, as everything chosen is. */
+.cc-view .ed-tf { border-color: var(--cc-chosen); }
+.cc-view :is(.ed-tf-h, .ed-tf-rot) { border-color: var(--cc-chosen); background: var(--cc-ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.5); }
+.cc-view .ed-tf-rot::after { background: var(--cc-chosen); }
+.cc-view .ed-tf-h:hover, .cc-view .ed-tf-rot:hover { background: var(--cc-chosen); }
+
+/* The angle while turning. */
+.cc-view .cc-turn {
+  top: 10px;
+  padding: 4px 10px;
+  border-radius: var(--cc-r-pill);
+  background: rgb(11 11 18 / 0.82);
+  color: var(--cc-ink);
+  font: 600 12px/1.2 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A new ratio: the frame eases to its new size. */
+.cc-view .ed-frame.cc-frame-ease { transition: width 240ms var(--cc-ease), height 240ms var(--cc-ease); }
+
+/* Nothing on the timeline yet: the empty frame in the project's own colour (black, or the background chosen in
+   Modify) on the panel's colour, with a calm invitation over it. */
+.cc-view .cc-stage-empty .ed-frame { border-radius: 6px; transition: background 240ms var(--cc-ease); }
+.cc-view .cc-stage-empty .ed-preview-canvas { visibility: hidden; }
+.cc-view .cc-view-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  text-align: center;
+  z-index: 1;
+  pointer-events: none;
+  animation: cc-empty-in 420ms var(--cc-ease) both;
+}
+@keyframes cc-empty-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+.cc-view .cc-view-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: rgb(185 147 255 / 0.08);
+  box-shadow: 0 0 0 6px rgb(185 147 255 / 0.035);
+  color: var(--cc-chosen);
+}
+.cc-view .cc-view-empty-icon svg { width: 20px; height: 20px; }
+.cc-view .cc-view-empty h3 { margin: 0; color: var(--cc-ink); font: 600 14px/1.3 var(--font-brand); letter-spacing: 0.01em; }
+.cc-view .cc-view-empty p { margin: 0; max-width: 26ch; text-wrap: balance; color: var(--cc-ink-3); font: 400 12px/1.5 var(--font-ui); }
+/* On a light frame (white, cream) the words and the icon turn dark. */
+.cc-view .cc-view-empty.on-light h3 { color: #1b1830; }
+.cc-view .cc-view-empty.on-light p { color: #5d5873; }
+.cc-view .cc-view-empty.on-light .cc-view-empty-icon { background: rgb(123 92 255 / 0.12); box-shadow: 0 0 0 6px rgb(123 92 255 / 0.06); color: var(--cc-act); }
+
+/* Exporting: a card over the picture with how far it is and a way to stop. */
+.cc-view .cc-export { background: rgb(11 11 18 / 0.72); backdrop-filter: blur(8px); }
+.cc-view .cc-export-card {
+  display: grid;
+  gap: 10px;
+  width: min(300px, 86%);
+  padding: 18px;
+  border-radius: var(--cc-r-tile);
+  background: var(--brand-raised);
+  box-shadow: 0 18px 44px -14px rgb(0 0 0 / 0.7);
+  text-align: start;
+}
+.cc-view .cc-export-card b { font: 600 14px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; }
+.cc-view .cc-export-card .cc-note { opacity: 1; font: 400 12px/1.5 var(--font-ui); color: var(--cc-ink-2); }
+.cc-view .cc-export-bar { height: 4px; border-radius: var(--cc-r-pill); background: var(--brand-line); overflow: hidden; opacity: 1; }
+.cc-view .cc-export-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--cc-act); transition: width 300ms var(--cc-ease); }
+.cc-view .cc-export-card .cc-btn { justify-self: end; }
+
+/* ---------- the controls: time, Play in the middle, the preview's tools ---------- */
+.cc-view .cc-controls {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  height: 60px;
+  padding: 0 10px 0 var(--cc-pad);
+}
+.cc-view .cc-controls-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cc-view .cc-time { overflow: hidden; color: var(--cc-ink-3); font: 500 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-view .cc-time b { color: var(--cc-ink); font-weight: 600; }
+.cc-view .cc-meter { flex: none; width: 20px; height: 16px; margin: 0; }
+.cc-view .cc-rate {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: var(--cc-r-pill);
+  background: var(--cc-chosen-soft);
+  color: var(--cc-chosen);
+  font: 600 11px/1.2 var(--font-ui);
+}
+.cc-view .cc-play {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cc-act);
+  color: #fff;
+  box-shadow: 0 8px 20px -8px rgb(123 92 255 / 0.8);
+  transition: background var(--cc-fast) var(--cc-ease), transform var(--cc-fast) var(--cc-ease);
+}
+.cc-view .cc-play svg { width: 18px; height: 18px; }
+.cc-view .cc-play:hover { background: var(--cc-act-hover); }
+.cc-view .cc-play:active { transform: scale(0.95); }
+.cc-view .cc-controls-tools { display: flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; }
+.cc-view .cc-ratio { margin-inline: 4px; }
+
+/* A narrow player keeps the essentials: the time, Play, the volume, the ratio and full screen (double-click
+   beside the picture for full screen when even that button has no room). */
+@container editor-preview (max-width: 420px) {
+  .cc-view .cc-time-end, .cc-view .cc-meter { display: none; }
+}
+@container editor-preview (max-width: 300px) {
+  .cc-view .cc-controls { gap: 6px; padding-inline-start: 10px; }
+  .cc-view .cc-time { font-size: 11px; }
+  .cc-view .cc-play { width: 36px; height: 36px; }
+  .cc-view .cc-ratio { margin-inline: 0; padding-inline: 8px 6px; }
+  .cc-view .cc-controls-tools [data-full] { display: none; }
+}
+
+/* ---------- the preview volume (right-click the speaker; a click mutes) ---------- */
+.cc.cc-vol { width: 220px; padding: 8px 6px 4px; }
+.cc.cc-vol label { display: grid; gap: 10px; }
+.cc.cc-vol .cc-vol-head { display: flex; justify-content: space-between; color: var(--cc-ink-2); font: 500 12px/1.2 var(--font-ui); }
+.cc.cc-vol output { color: var(--cc-ink); font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-view .cc-play, .cc-view .cc-export-bar > span, .cc-view .ed-frame.cc-frame-ease { transition: none; }
+  .cc-view .cc-view-empty { animation: none; }
+}
