@@ -182,7 +182,7 @@ export function TeachBar({t, paused}: {t: Teaching; paused: boolean}) {
           <span>Learn from this edit</span>
         </button>
       </span>
-      <label className="cc-field cc-teach-link">
+      <label className="cc-input-surface cc-field cc-teach-link">
         <Icon name="link-2" />
         <input
           type="url"

@@ -57,7 +57,7 @@ export function SizeFields({w, h, onW, onH, ids, step = 1}: {w: number; h: numbe
   const field = (id: string, label: string, value: number, set: (v: number) => void, first = false) => (
     <div className="cc-sheet-field">
       <label htmlFor={id}>{label}</label>
-      <span className="cc-sheet-input">
+      <span className="cc-sheet-input cc-input-surface">
         <SoftNumber id={id} value={value} min={16} max={8192} step={step} autoFocus={first} onInput={set} />
         <span aria-hidden="true">px</span>
       </span>

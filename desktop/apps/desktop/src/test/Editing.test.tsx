@@ -392,10 +392,30 @@ describe('editing a project', () => {
     fireEvent.keyDown(window, {key: 'Escape'});
     fireEvent.click(await within(props()).findByRole('button', {name: 'Modify'}));
     const settings = screen.getByRole('dialog', {name: 'Project settings'});
-    fireEvent.input(within(settings).getByLabelText('Background'), {target: {value: '#336699'}});
+    fireEvent.click(within(settings).getByRole('button', {name: 'Background'}));
+    const picker = within(settings).getByRole('dialog', {name: 'Background colour picker'});
+    fireEvent.change(within(picker).getByLabelText('Hex colour'), {target: {value: '#33'}});
+    expect(within(picker).getByRole('button', {name: 'Use colour'})).toBeDisabled();
+    fireEvent.change(within(picker).getByLabelText('Hex colour'), {target: {value: '#336699'}});
+    fireEvent.click(within(picker).getByRole('button', {name: 'Use colour'}));
+    fireEvent.click(within(settings).getByRole('button', {name: 'Background'}));
+    const reopened = within(settings).getByRole('dialog', {name: 'Background colour picker'});
+    fireEvent.change(within(reopened).getByRole('slider', {name: 'Red'}), {target: {value: '255'}});
+    fireEvent.keyDown(reopened, {key: 'Escape'});
     fireEvent.click(within(settings).getByRole('button', {name: 'Apply'}));
     await waitFor(() => expect(shell.state.project.background).toBe('#336699'));
     expect(within(props()).getByText('#336699')).toBeInTheDocument();
+    fireEvent.click(within(props()).getByRole('button', {name: 'Modify'}));
+    const modify = screen.getByRole('dialog', {name: 'Project settings'});
+    fireEvent.click(within(modify).getByRole('button', {name: 'Background'}));
+    const gradient = within(modify).getByRole('dialog', {name: 'Background colour picker'});
+    fireEvent.click(within(gradient).getByRole('button', {name: 'Gradient'}));
+    fireEvent.click(within(gradient).getByRole('button', {name: 'End colour'}));
+    fireEvent.click(within(gradient).getByRole('button', {name: 'RGB'}));
+    fireEvent.change(within(gradient).getByLabelText('RGB colour'), {target: {value: '255, 128, 0'}});
+    fireEvent.click(within(gradient).getByRole('button', {name: 'Use colour'}));
+    fireEvent.click(within(modify).getByRole('button', {name: 'Apply'}));
+    await waitFor(() => expect(shell.state.project.background).toBe('linear-gradient(90deg in srgb, #336699, #ff8000)'));
   });
 
   it('searches the library', async () => {
@@ -442,15 +462,20 @@ describe('editing a project', () => {
     const dialog = await screen.findByRole('dialog', {name: 'Export'});
     expect(within(dialog).getByText('1920 × 1080')).toBeInTheDocument(); // 1080p of a 16:9 project
     expect(within(dialog).getByText('Length').nextElementSibling).toHaveTextContent('4s');
+    expect(within(dialog).getByRole('button', {name: 'Frame rate'})).toHaveTextContent('60 fps');
+    expect(within(dialog).getByRole('button', {name: 'Bit rate'})).toHaveTextContent('Best (recommended)');
     // a vertical preset warns that the video is 16:9, and sets its resolution, rate and quality
-    fireEvent.change(within(dialog).getByRole('combobox', {name: 'Preset'}), {target: {value: 'social'}});
+    fireEvent.click(within(dialog).getByRole('button', {name: 'Preset'}));
+    fireEvent.click(screen.getByRole('menuitemradio', {name: /^TikTok/}));
     expect(within(dialog).getByText(/This preset is 9:16; your video is 16:9/)).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByRole('combobox', {name: 'Resolution'}), {target: {value: '720'}});
-    expect(within(dialog).getByRole('combobox', {name: 'Preset'})).toHaveValue('custom'); // a change of your own
-    fireEvent.change(within(dialog).getByRole('combobox', {name: 'Bit rate'}), {target: {value: 'best'}});
+    fireEvent.click(within(dialog).getByRole('button', {name: 'Resolution'}));
+    fireEvent.click(screen.getByRole('menuitemradio', {name: '720p'}));
+    expect(within(dialog).getByRole('button', {name: 'Preset'})).toHaveTextContent('Custom'); // a change of your own
+    fireEvent.click(within(dialog).getByRole('button', {name: 'Bit rate'}));
+    fireEvent.click(screen.getByRole('menuitemradio', {name: 'High'}));
     fireEvent.click(within(dialog).getByRole('button', {name: 'Export'}));
 
-    await waitFor(() => expect(shell.exports.start).toHaveBeenCalledWith({width: 1280, height: 720, fps: 30, crf: 16, path: 'C:/out/My film.mp4', range: null}));
+    await waitFor(() => expect(shell.exports.start).toHaveBeenCalledWith({width: 1280, height: 720, fps: 60, crf: 19, path: 'C:/out/My film.mp4', range: null}));
     expect(screen.queryByRole('dialog', {name: 'Export'})).toBeNull();
     const player = screen.getByRole('region', {name: 'Player'});
     act(() => shell.exports.progress?.(0.42));
@@ -531,12 +556,14 @@ describe('editing a project', () => {
     // Export: a GIF is at most 480p; sound only hides the picture settings
     fireEvent.click(screen.getByRole('button', {name: 'Export'}));
     const dialog = await screen.findByRole('dialog', {name: 'Export'});
-    fireEvent.change(within(dialog).getByRole('combobox', {name: 'Format'}), {target: {value: 'gif'}});
+    fireEvent.click(within(dialog).getByRole('button', {name: 'Format'}));
+    fireEvent.click(screen.getByRole('menuitemradio', {name: 'gif'}));
     expect(within(dialog).getByText('854 × 480')).toBeInTheDocument();
-    expect(within(dialog).getByRole('combobox', {name: 'Bit rate', hidden: true}).closest('label')).not.toBeVisible();
-    fireEvent.change(within(dialog).getByRole('combobox', {name: 'Preset'}), {target: {value: 'sound'}});
-    expect(within(dialog).getByRole('combobox', {name: 'Format'})).toHaveValue('mp3');
-    expect(within(dialog).getByRole('combobox', {name: 'Resolution', hidden: true}).closest('label')).not.toBeVisible();
+    expect(within(dialog).queryByRole('button', {name: 'Bit rate'})).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', {name: 'Preset'}));
+    fireEvent.click(screen.getByRole('menuitemradio', {name: 'Sound only (MP3)'}));
+    expect(within(dialog).getByRole('button', {name: 'Format'})).toHaveTextContent('mp3 (sound only)');
+    expect(within(dialog).queryByRole('button', {name: 'Resolution'})).not.toBeInTheDocument();
     expect(within(dialog).getByText(/Sound only: the same mix/)).toBeInTheDocument();
   });
 });

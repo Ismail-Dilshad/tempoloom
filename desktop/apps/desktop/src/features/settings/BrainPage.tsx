@@ -3,6 +3,7 @@
 // change or delete anything, teach it from a video (Teach.tsx), pause learning, move it to another computer
 // (export and import), or reset it to the starter knowledge.
 import {useCallback, useEffect, useRef, useState} from 'react';
+import {SearchField} from '@/ui/SearchField';
 import {Icon} from '@/ui/Icon';
 import {KINDS, NoteForm} from './NoteForm';
 import {TeachBar, TeachStageView, useTeach} from './Teach';
@@ -52,6 +53,7 @@ export function BrainPage({onNotice, teach}: {onNotice: (message: string, bad?: 
   const [open, setOpen] = useState<string | null>(null);
   /** The item being changed, or 'new' for a note being written. */
   const [editing, setEditing] = useState<string | null>(null);
+  const [showTeaching, setShowTeaching] = useState(false);
   const [resetting, setResetting] = useState(false);
   const asked = useRef(0);
 
@@ -128,21 +130,10 @@ export function BrainPage({onNotice, teach}: {onNotice: (message: string, bad?: 
 
   return (
     <div className="cc-set-body cc-brain">
-      <header className="cc-brain-head">
+      <header className="cc-set-heading">
         <div>
           <h3>Brain</h3>
-          <p className="cc-set-note">What the AI knows about editing and motion. It learns only what you approve, and it is kept on this computer.</p>
-        </div>
-      </header>
-
-      <div className="cc-brain-stats" aria-label="What the brain holds">
-        <div>
-          <b>{stats?.total ?? '–'}</b>
-          <span>Things it knows</span>
-        </div>
-        <div>
-          <b>{stats?.learned ?? '–'}</b>
-          <span>From you</span>
+          <p className="cc-set-note">{stats ? `${stats.total} ${stats.total === 1 ? 'entry' : 'entries'} · ${stats.learned} from you` : 'Loading knowledge…'}</p>
         </div>
         <button
           type="button"
@@ -153,20 +144,12 @@ export function BrainPage({onNotice, teach}: {onNotice: (message: string, bad?: 
           onClick={() => stats && void run(() => brain.pause(!stats.paused), stats.paused ? 'Learning is on' : 'Learning paused')}
         >
           <span className="cc-track" aria-hidden="true" />
-          <span>
-            <b>Learning</b>
-            <small>{stats?.paused ? 'Paused: it keeps what it knows, and takes in nothing new' : 'On: it offers what it learns for you to approve'}</small>
-          </span>
+          <span>Learning</span>
         </button>
-      </div>
-
-      <TeachBar t={t} paused={stats?.paused ?? false} />
+      </header>
 
       <div className="cc-brain-tools" hidden={teaching}>
-        <label className="cc-field cc-brain-search">
-          <Icon name="search" />
-          <input type="search" value={query} placeholder="Search the brain" aria-label="Search the brain" onChange={e => setQuery(e.target.value)} />
-        </label>
+        <SearchField className="cc-set-search" value={query} label="Search the brain" onChange={e => setQuery(e.target.value)} />
         <div className="cc-brain-scopes" role="radiogroup" aria-label="Show">
           {SCOPES.map(([id, label]) => (
             <button key={id} type="button" role="radio" aria-checked={scope === id} onClick={() => setScope(id)}>
@@ -188,29 +171,29 @@ export function BrainPage({onNotice, teach}: {onNotice: (message: string, bad?: 
         </button>
       </div>
 
-      <div className="cc-brain-list-wrap">
+      <div className="cc-set-scroll">
         {teaching && <TeachStageView t={t} />}
         {!teaching && editing === 'new' && <NoteForm onSave={save} onCancel={() => setEditing(null)} />}
         {teaching || items === null ? null : items.length === 0 ? (
-          <p className="cc-brain-empty">{query ? `Nothing in the brain matches “${query.trim()}”.` : scope === 'mine' ? 'Nothing from you yet. Add a note to teach it how you like to work.' : 'Nothing here.'}</p>
+          <p className="cc-set-empty">{query ? `Nothing in the brain matches “${query.trim()}”.` : scope === 'mine' ? 'Nothing from you yet. Add a note to teach it how you like to work.' : 'Nothing here.'}</p>
         ) : (
-          <ul className="cc-brain-list" aria-label="Knowledge">
+          <ul className="cc-set-rows" aria-label="Knowledge">
             {items.map(it =>
               editing === it.id ? (
                 <li key={it.id}>
                   <NoteForm draft={it} onSave={save} onCancel={() => setEditing(null)} />
                 </li>
               ) : (
-                <li key={it.id} className="cc-brain-item" data-open={open === it.id ? '' : undefined} data-domain={it.domain}>
-                  <button type="button" className="cc-brain-row" aria-expanded={open === it.id} onClick={() => setOpen(open === it.id ? null : it.id)}>
-                    <span className="cc-brain-dot" aria-hidden="true" />
-                    <span className="cc-brain-text">
+                <li key={it.id} className="cc-set-entry" data-open={open === it.id ? '' : undefined}>
+                  <button type="button" className="cc-set-row" aria-expanded={open === it.id} onClick={() => setOpen(open === it.id ? null : it.id)}>
+                    <span className="cc-set-row-text">
                       <b dir="auto">{it.title}</b>
-                      <span className="cc-brain-body" dir="auto">
+                      <span className="cc-set-row-caption" dir="auto">
                         {it.body}
                       </span>
                     </span>
-                    <span className="cc-brain-kind">{kindName(it.kind)}</span>
+                    <span className="cc-set-row-tag">{kindName(it.kind)}</span>
+                    <Icon name="chevron-down" />
                   </button>
                   {open === it.id && (
                     <footer className="cc-brain-more">
@@ -237,6 +220,10 @@ export function BrainPage({onNotice, teach}: {onNotice: (message: string, bad?: 
             )}
           </ul>
         )}
+      </div>
+
+      <div id="brain-teaching-controls" hidden={!showTeaching}>
+        <TeachBar t={t} paused={stats?.paused ?? false} />
       </div>
 
       <footer className="cc-brain-foot">
@@ -267,6 +254,11 @@ export function BrainPage({onNotice, teach}: {onNotice: (message: string, bad?: 
           </div>
         ) : (
           <>
+            <button type="button" className="cc-btn sm ghost" aria-expanded={showTeaching} aria-controls="brain-teaching-controls" onClick={() => setShowTeaching(!showTeaching)}>
+              <Icon name="sparkles" />
+              Teach Brain
+            </button>
+            <span className="cc-brain-gap" />
             <button type="button" className="cc-btn sm ghost" onClick={() => void exportBrain()}>
               <Icon name="download" />
               <span>Export…</span>
@@ -275,7 +267,6 @@ export function BrainPage({onNotice, teach}: {onNotice: (message: string, bad?: 
               <Icon name="upload" />
               <span>Import…</span>
             </button>
-            <span className="cc-brain-gap" />
             <button type="button" className="cc-btn sm ghost cc-danger" onClick={() => setResetting(true)}>
               <Icon name="rotate-ccw" />
               <span>Reset brain…</span>

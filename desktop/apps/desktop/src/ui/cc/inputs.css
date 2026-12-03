@@ -1,0 +1,41 @@
+/* Apply the surface to the wrapper for compound fields and to the input for standalone fields.
+   Each editor control keeps its own dimensions and type scale. */
+:root {
+  --cc-input-bg: color-mix(in srgb, var(--brand-head) 72%, var(--brand-raised));
+  --cc-input-line: color-mix(in srgb, var(--brand-line) 76%, var(--brand-head));
+  --cc-input-hint: color-mix(in srgb, var(--cc-ink-2) 78%, var(--cc-ink-3));
+}
+
+:is(#root, #modal, body) .cc :is(input, textarea, label, span, form, div).cc-input-surface {
+  background: var(--cc-input-bg);
+  border-color: transparent;
+  border-radius: var(--cc-r-ctl);
+  box-shadow: inset 0 0 0 1px var(--cc-input-line);
+  caret-color: var(--cc-chosen);
+  transition: background var(--cc-fast) var(--cc-ease), box-shadow var(--cc-fast) var(--cc-ease);
+
+  &:hover {
+    background: var(--brand-raised);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-line) 80%, var(--cc-ink-2));
+  }
+  &:focus-within {
+    background: var(--brand-head);
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--cc-chosen), 0 0 0 2px var(--cc-chosen-soft);
+  }
+  &:is(:disabled, :has(input:disabled), :has(textarea:disabled)) {
+    background: var(--cc-input-bg);
+    box-shadow: inset 0 0 0 1px var(--cc-input-line);
+  }
+}
+
+:is(#root, #modal, body) .cc .cc-input-surface::placeholder,
+:is(#root, #modal, body) .cc .cc-input-surface :is(input, textarea)::placeholder {
+  color: var(--cc-input-hint);
+  opacity: 1;
+}
+
+@media (forced-colors: active) {
+  .cc .cc-input-surface { outline: 1px solid ButtonBorder; }
+  :is(#root, #modal, body) .cc .cc-input-surface:focus-within { outline: 2px solid Highlight; }
+}

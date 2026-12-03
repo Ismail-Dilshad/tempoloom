@@ -10,7 +10,7 @@ import {BrainPage} from './BrainPage';
 
 export type Page = 'ai' | 'brain' | 'about';
 const PAGES: [Page, string, IconName][] = [
-  ['ai', 'AI', 'sparkles'],
+  ['ai', 'AI Models', 'sparkles'],
   ['brain', 'Brain', 'brain'],
   ['about', 'About', 'info'],
 ];
@@ -70,7 +70,7 @@ function About() {
           <dd>{info?.projectFormat ?? '–'}</dd>
         </div>
       </dl>
-      <p className="cc-set-note">Your projects, media and the brain stay on this computer. Ask AI sends only what Settings → AI says.</p>
+      <p className="cc-set-note">Your projects, media and the brain stay on this computer. Ask AI sends only what Settings → AI Models says.</p>
     </div>
   );
 }

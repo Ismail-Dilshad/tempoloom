@@ -3,6 +3,8 @@
    acts, the light purple #B993FF for what is chosen, and Fredoka (the logo's rounded letters) for section
    titles only. Corners follow a hierarchy: the panel is softest, tiles next, controls tighter, chips round. */
 :root {
+  --cc-popup-bg: #211e2e;
+  --cc-popup-hover: color-mix(in srgb, var(--cc-popup-bg) 92%, var(--cc-ink));
   --cc-r-panel: 16px;
   --cc-r-tile: 12px;
   --cc-r-ctl: 10px;
@@ -121,6 +123,19 @@
 .cc .cc-select svg:last-child { width: 13px; height: 13px; opacity: 0.7; transition: transform var(--cc-fast) var(--cc-ease); }
 .cc .cc-select[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
 
+.cc .cc-select-field { justify-content: space-between; min-width: 0; height: 36px; }
+.cc .cc-select-field {
+  color: var(--cc-ink);
+  background: var(--brand-raised);
+}
+.cc .cc-select[aria-expanded=true], .cc .cc-select:focus-visible {
+  color: var(--cc-ink);
+  background: var(--brand-hover);
+  box-shadow: none;
+}
+.cc .cc-select:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.cc .cc-select-field > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* A switch: on or off, the purple when on. */
 .cc .cc-switch {
   display: inline-flex;
@@ -180,7 +195,7 @@
   box-shadow: none;
 }
 
-/* A slider: a thin track filled with the purple up to a round handle. Set --cc-fill (0–100%) for the fill. */
+/* A slider: a thin track filled with the purple up to a round handle. Set --cc-fill (0â€“100%) for the fill. */
 .cc input[type=range].cc-range {
   appearance: none;
   width: 100%;

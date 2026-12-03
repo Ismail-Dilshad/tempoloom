@@ -2,9 +2,10 @@
 // A tile's + (or a double-click, or Enter) puts the file at the end of the timeline; dragging it drops it where
 // it is let go; Delete takes it out of the project. A right-click offers these, and teaching the brain from a
 // video.
-import {useRef, useState} from 'react';
+import {useState} from 'react';
+import {SearchField} from '@/ui/SearchField';
 import {Icon, type IconName} from '@/ui/Icon';
-import {Popup} from '@/ui/Popup';
+import {Dropdown} from '@/ui/Dropdown';
 import {ContextMenu, type MenuEntry} from '@/ui/ContextMenu';
 import {short} from '@/lib/time';
 import type {Clip, Media} from '@/types/project';
@@ -54,20 +55,8 @@ export function MediaBrowser({media, clips, category, onAdd, onRemove, onTeach, 
   return (
     <>
       <div className="cc-lib-tools">
-        <label className="cc-field">
-          <Icon name="search" />
-          <input
-            type="search"
-            maxLength={160}
-            placeholder="Search media"
-            aria-label="Search media"
-            dir="auto"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            data-media-search=""
-          />
-        </label>
-        <SortMenu sort={sort} onSort={setSort} />
+        <SearchField label="Search media" maxLength={160} value={query} onChange={e => setQuery(e.target.value)} data-media-search="" />
+        <Dropdown label="Sort media" value={sort} options={SORTS} onChange={setSort} compact />
       </div>
       <div className="cc-tiles" data-media-browser="" role="listbox" aria-label="Media files">
         {visible.map(m => (
@@ -104,57 +93,6 @@ function tileMenu(m: Media, onAdd: (id: string) => void, onRemove: (id: string) 
   if (onTeach && m.kind === 'video') items.push({label: 'Teach the brain…', icon: 'sparkles', disabled: !m.path, run: () => m.path && onTeach(m.path)});
   items.push('-', {label: 'Remove from project', icon: 'trash-2', danger: true, kbd: 'Del', run: () => onRemove(m.id)});
   return items;
-}
-
-/** The sort order: a button showing it, opening a short list to choose from. */
-function SortMenu({sort, onSort}: {sort: Sort; onSort: (s: Sort) => void}) {
-  const button = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        type="button"
-        ref={button}
-        className="cc-btn sm cc-select"
-        data-media-sort=""
-        aria-label="Sort media"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(o => !o)}
-      >
-        <span>{SORTS.find(s => s[0] === sort)![1]}</span>
-        <Icon name="chevron-down" />
-      </button>
-      {open && button.current && (
-        <Popup
-          anchor={button.current}
-          label="Sort media"
-          align="end"
-          onClose={refocus => {
-            setOpen(false);
-            if (refocus) button.current?.focus();
-          }}
-        >
-          {SORTS.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="menuitemradio"
-              className="pop-item"
-              aria-checked={sort === id}
-              onClick={() => {
-                onSort(id);
-                setOpen(false);
-                button.current?.focus();
-              }}
-            >
-              <span>{label}</span>
-            </button>
-          ))}
-        </Popup>
-      )}
-    </>
-  );
 }
 
 interface TileProps {

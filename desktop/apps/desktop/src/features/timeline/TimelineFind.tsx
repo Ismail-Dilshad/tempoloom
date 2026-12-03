@@ -1,6 +1,7 @@
 // Find in timeline (Ctrl+F), as the web editor's: type part of a file name or a text, pick a result, and the
 // playhead goes to that clip and selects it.
 import {useState} from 'react';
+import {SearchField} from '@/ui/SearchField';
 import {Icon} from '@/ui/Icon';
 import {Popup} from '@/ui/Popup';
 import {timecode} from '@/lib/time';
@@ -30,10 +31,7 @@ export function TimelineFind({anchor, project, onPick, onClose}: {anchor: HTMLEl
           }
         }}
       >
-        <label className="ed-search cc-find-field">
-          <Icon name="search" />
-          <input autoFocus type="search" placeholder="Find a clip or a text" aria-label="Find in timeline" value={query} onChange={e => setQuery(e.target.value)} />
-        </label>
+        <SearchField className="cc-find-field" autoFocus placeholder="Find a clip or a text" label="Find in timeline" value={query} onChange={e => setQuery(e.target.value)} />
         {query.trim() && !found.length && <p className="cc-find-none">Nothing on the timeline matches.</p>}
         {found.map(c => (
           <button

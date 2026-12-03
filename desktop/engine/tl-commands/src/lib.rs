@@ -560,7 +560,7 @@ fn run(p: &mut Project, command: &Command) -> Result<Command, CommandError> {
             }
         }
         Command::SetBackground { color } => {
-            if color.as_deref().is_some_and(|c| !is_colour(c)) {
+            if color.as_deref().is_some_and(|c| !is_colour(c) && tl_project::gradient_stops(c).is_none()) {
                 return Err(CommandError::OutOfRange("background colour"));
             }
             Command::SetBackground {

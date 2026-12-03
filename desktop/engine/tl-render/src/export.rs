@@ -804,7 +804,18 @@ fn plan_part(p: &Project, out: &str, s: &ExportSettings, part: Part) -> Result<E
                 "-f".into(),
                 "lavfi".into(),
                 "-i".into(),
-                format!("color=c={}:s={w}x{h}:r={}:d={}", background(p), s.fps, num(total)),
+                if let Some((kind, a, b)) = p.background.as_deref().and_then(tl_project::gradient_stops) {
+                    use tl_project::GradientType;
+                    let (shape, x0, y0, x1, y1) = match kind {
+                        GradientType::Horizontal => ("linear", 0, 0, w - 1, 0),
+                        GradientType::Vertical => ("linear", 0, 0, 0, h - 1),
+                        GradientType::Radial => ("radial", w / 2, h / 2, w / 2 - w.min(h) / 2, h / 2),
+                    };
+                    format!("gradients=s={w}x{h}:r={}:d={}:c0={}:c1={}:type={shape}:x0={x0}:y0={y0}:x1={x1}:y1={y1}:speed=0:seed=0",
+                        s.fps, num(total), colour(Some(a)), colour(Some(b)))
+                } else {
+                    format!("color=c={}:s={w}x{h}:r={}:d={}", background(p), s.fps, num(total))
+                },
             ],
         );
         let _ = write!(graph, "[{base}:v]format=rgba[b0];");
@@ -1602,7 +1613,7 @@ mod live {
         std::fs::copy(fonts.join("NotoSansArabic-Bold.ttf"), dir.join(FONT_ARABIC)).unwrap();
 
         let mut p = Project::new("p", "Live");
-        p.background = Some("#203040".into());
+        p.background = Some("linear-gradient(90deg in srgb, #203040, #804020)".into());
         p.media = vec![
             Media {
                 id: "m".into(),

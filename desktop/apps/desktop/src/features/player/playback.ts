@@ -9,6 +9,7 @@
 //
 // Kept outside React: it ticks 60 times a second, and only the parts that show the time subscribe to it.
 import {captionFrame, highlightOf} from '@/features/captions/captions';
+import {parseGradient} from '@/lib/background';
 import {mediaUrl} from '@/lib/ipc';
 import type {Adjust, Clip, Media, Project} from '@/types/project';
 import {at, valueAt} from './keyframes';
@@ -496,7 +497,19 @@ export class Playback {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
-    g.fillStyle = p.background ?? '#000';
+    const fill = parseGradient(p.background);
+    if (fill) {
+      const {type, stops} = fill;
+      const {width, height} = cv;
+      const gradient = type === 'Radial'
+        ? g.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, Math.min(width, height) / 2)
+        : g.createLinearGradient(0, 0, type === 'Horizontal' ? width : 0, type === 'Vertical' ? height : 0);
+      gradient.addColorStop(0, stops[0]);
+      gradient.addColorStop(1, stops[1]);
+      g.fillStyle = gradient;
+    } else {
+      g.fillStyle = p.background ?? '#000';
+    }
     g.fillRect(0, 0, cv.width, cv.height);
     // The canvas is the project's frame; positions are in its pixels.
     const k = cv.width / p.width;

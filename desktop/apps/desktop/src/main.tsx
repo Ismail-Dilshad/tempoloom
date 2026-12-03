@@ -22,6 +22,8 @@ import '@/ui/cc/settings.css';
 import '@/ui/cc/menus.css';
 import '@/ui/cc/sheet.css';
 import '@/ui/cc/cursors.css';
+import '@/ui/cc/inputs.css';
+import '@/ui/cc/colour.css';
 import {nativeWindowButtons} from '@/lib/ipc';
 
 if (nativeWindowButtons) document.documentElement.classList.add('mac');

@@ -1,7 +1,7 @@
 // A note in the brain's own words: written fresh, or changing an item or a lesson (a correction) before it is
 // kept. Used by the Brain page and by the lessons to review.
 import {useEffect, useRef, useState} from 'react';
-import {Icon} from '@/ui/Icon';
+import {Dropdown} from '@/ui/Dropdown';
 import type {BrainDomain, BrainDraft, BrainKind} from '@/lib/ipc';
 
 export const KINDS: [BrainKind, string][] = [
@@ -50,13 +50,13 @@ export function NoteForm({draft, label, onSave, onCancel}: {draft?: BrainDraft; 
         }
       }}
     >
-      <label className="cc-brain-field">
+      <label className="cc-set-field">
         <span>Title</span>
-        <input autoFocus value={title} maxLength={120} dir="auto" placeholder="My brand colour" onChange={e => setTitle(e.target.value)} />
+        <input className="cc-input-surface" autoFocus value={title} maxLength={120} dir="auto" placeholder="My brand colour" onChange={e => setTitle(e.target.value)} />
       </label>
-      <label className="cc-brain-field">
+      <label className="cc-set-field">
         <span>What it should know</span>
-        <textarea rows={3} value={body} maxLength={4000} dir="auto" placeholder="Titles and lower thirds use #7B5CFF, in Fredoka." onChange={e => setBody(e.target.value)} />
+        <textarea className="cc-input-surface" rows={3} value={body} maxLength={4000} dir="auto" placeholder="Titles and lower thirds use #7B5CFF, in Fredoka." onChange={e => setBody(e.target.value)} />
       </label>
       <div className="cc-brain-form-row">
         <div className="cc-brain-seg" role="radiogroup" aria-label="Subject">
@@ -66,16 +66,7 @@ export function NoteForm({draft, label, onSave, onCancel}: {draft?: BrainDraft; 
             </button>
           ))}
         </div>
-        <label className="cc-brain-select">
-          <select aria-label="Kind" value={kind} onChange={e => setKind(e.target.value as BrainKind)}>
-            {KINDS.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <Icon name="chevron-down" />
-        </label>
+        <Dropdown label="Kind" value={kind} options={KINDS} onChange={setKind} />
         <span className="cc-brain-gap" />
         <button type="button" className="cc-btn sm ghost" onClick={onCancel}>
           Cancel

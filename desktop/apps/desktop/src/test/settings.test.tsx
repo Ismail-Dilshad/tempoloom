@@ -5,9 +5,9 @@
 // and an API key that is kept by Windows and never shown again.
 import {describe, expect, it, vi, beforeEach} from 'vitest';
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
-import type {BrainDraft, BrainFilter, BrainItem, BrainSource} from '@/lib/ipc';
+import type {AiProvider, AiSettings, BrainDraft, BrainFilter, BrainItem, BrainSource} from '@/lib/ipc';
 
-const state = vi.hoisted(() => ({items: [] as BrainItem[], paused: false, next: 1, provider: 'ollama' as 'ollama' | 'claude', model: 'qwen2.5-coder:7b', keySet: false}));
+const state = vi.hoisted(() => ({items: [] as BrainItem[], paused: false, next: 1, provider: 'ollama' as AiProvider, apiBase: '', apiModel: '', apiConnection: '', connections: {} as NonNullable<AiSettings['connections']>, endpoints: [] as string[], model: 'qwen2.5-coder:7b', keySet: false}));
 const starter = (id: string, title: string, domain: BrainItem['domain']): BrainItem => ({
   id,
   domain,
@@ -103,41 +103,48 @@ vi.mock('@/lib/ipc', async original => {
     },
     ai: {
       setup: vi.fn(async () => ({
-        settings: {provider: state.provider, ollamaModel: state.model, ollamaUrl: 'http://127.0.0.1:11434', claudeModel: 'claude-opus-5-5'},
+        apiKeySet: false, connectedEndpoints: state.endpoints,
+        settings: {provider: state.provider, apiConnection: state.apiConnection, connections: state.connections, apiBase: state.apiBase, apiModel: state.apiModel, ollamaModel: state.model, ollamaUrl: 'http://127.0.0.1:11434', claudeModel: 'claude-opus-5-5'},
         keySet: state.keySet,
         claudeModels: [
           ['claude-opus-5-5', 'Claude Opus 5.5'],
           ['claude-sonnet-5-5', 'Claude Sonnet 5.5'],
         ],
       })),
-      save: vi.fn(async (s: {provider: 'ollama' | 'claude'; ollamaModel: string}) => {
+      save: vi.fn(async (s: AiSettings) => {
+        state.apiConnection = s.apiConnection ?? "";
+        state.connections = s.connections ?? {};
+        state.apiBase = s.apiBase;
+        state.apiModel = s.apiModel;
         state.provider = s.provider;
         state.model = s.ollamaModel;
         return s;
       }),
-      setKey: vi.fn(async () => {
-        state.keySet = true;
+      setKey: vi.fn(async (_key: string, endpoint?: string) => {
+        if (endpoint) state.endpoints = [...state.endpoints, endpoint];
+        else state.keySet = true;
       }),
-      clearKey: vi.fn(async () => {
-        state.keySet = false;
+      clearKey: vi.fn(async (endpoint?: string) => {
+        if (endpoint) state.endpoints = state.endpoints.filter(value => value !== endpoint);
+        else state.keySet = false;
       }),
-      status: vi.fn(async () =>
-        state.provider === 'ollama'
-          ? {
-              provider: 'ollama',
-              ready: true,
-              model: state.model,
-              local: true,
-              problem: null,
-              models: [
-                {name: 'qwen2.5-coder:7b', cloud: false, size: 4_683_087_332, about: 'Qwen 2.5, 7B'},
-                {name: 'glm-5.2:cloud', cloud: true, size: null, about: 'GLM 5.2'},
-              ],
-            }
-          : state.keySet
-            ? {provider: 'claude', ready: true, model: 'Claude Opus 5.5', local: false, problem: null, models: []}
-            : {provider: 'claude', ready: false, model: null, local: false, problem: 'Add your Anthropic API key to use Claude.', models: []},
-      ),
+      status: vi.fn(async (provider = state.provider, id = state.apiConnection) => {
+        if (provider === 'ollama') return {
+          provider, ready: true, model: state.model, local: true, problem: null,
+          models: [
+            {name: 'qwen2.5-coder:7b', cloud: false, size: 4_683_087_332, about: 'Qwen 2.5, 7B'},
+            {name: 'glm-5.2:cloud', cloud: true, size: null, about: 'GLM 5.2'},
+          ],
+        };
+        if (provider === 'compatible') return {
+          provider, ready: true, model: state.connections[id]?.model, local: false, problem: null,
+          models: [{name: id + '-test', size: null, about: '', cloud: false}],
+        };
+        return {
+          provider, ready: state.keySet, model: 'Claude Opus 5.5', local: false, problem: null,
+          models: [{name: 'claude-opus-5-5', size: null, about: 'Claude Opus 5.5', cloud: false}],
+        };
+      }),
     },
   };
 });
@@ -149,7 +156,7 @@ beforeEach(() => {
   state.items = [starter('mo-ease', 'Never move things linearly', 'motion'), starter('ed-j-cut', 'Lead with sound (J-cuts)', 'editing')];
   state.items.push({...starter('u-0', 'Fast talking-head cuts', 'editing'), kind: 'style', source: {kind: 'link', url: 'https://www.youtube.com/watch?v=x', title: 'How I edit'}});
   state.paused = false;
-  Object.assign(state, {provider: 'ollama', model: 'qwen2.5-coder:7b', keySet: false});
+  Object.assign(state, {provider: 'ollama', apiBase: '', apiModel: '', apiConnection: '', connections: {}, endpoints: [], model: 'qwen2.5-coder:7b', keySet: false});
   vi.clearAllMocks();
 });
 
@@ -166,8 +173,7 @@ describe('Settings → Brain', () => {
   it('shows what it knows, searches it and filters by subject and by you', async () => {
     const {page} = await open();
     expect(rows(page)).toHaveLength(3);
-    expect(within(page).getByText('Things it knows').previousSibling).toHaveTextContent('3');
-    expect(within(page).getByText('From you').previousSibling).toHaveTextContent('1');
+    expect(within(page).getByText('3 entries · 1 from you')).toBeInTheDocument();
     fireEvent.change(within(page).getByRole('searchbox', {name: 'Search the brain'}), {target: {value: 'j-cut'}});
     await waitFor(() => expect(rows(page)).toHaveLength(1));
     fireEvent.change(within(page).getByRole('searchbox', {name: 'Search the brain'}), {target: {value: 'nothing like this'}});
@@ -203,7 +209,8 @@ describe('Settings → Brain', () => {
     fireEvent.change(within(form).getByRole('textbox', {name: 'Title'}), {target: {value: 'My brand colour'}});
     fireEvent.change(within(form).getByRole('textbox', {name: 'What it should know'}), {target: {value: 'Titles use #7B5CFF.'}});
     fireEvent.click(within(form).getByRole('radio', {name: 'Motion'}));
-    fireEvent.change(within(form).getByRole('combobox', {name: 'Kind'}), {target: {value: 'rule'}});
+    fireEvent.click(within(form).getByRole('button', {name: 'Kind'}));
+    fireEvent.click(screen.getByRole('menuitemradio', {name: 'Rule'}));
     fireEvent.click(save);
     await waitFor(() => expect(ipc.brain.add).toHaveBeenCalledWith({title: 'My brand colour', body: 'Titles use #7B5CFF.', domain: 'motion', kind: 'rule', tags: undefined}));
     expect(notice).toHaveBeenCalledWith('Saved to the brain');
@@ -237,6 +244,7 @@ describe('Settings → Brain', () => {
 
   it('learns from a pasted link, saving only the lessons you keep', async () => {
     const {page, notice} = await open();
+    fireEvent.click(within(page).getByRole('button', {name: 'Teach Brain'}));
     const bar = within(page).getByRole('form', {name: 'Teach the brain'});
     const lookUp = within(bar).getByRole('button', {name: 'Look up'});
     fireEvent.change(within(bar).getByRole('textbox', {name: 'Video link'}), {target: {value: 'youtube.com/x'}});
@@ -270,6 +278,7 @@ describe('Settings → Brain', () => {
 
   it('learns your habits from this edit, with a lesson corrected before it is kept', async () => {
     const {page} = await open();
+    fireEvent.click(within(page).getByRole('button', {name: 'Teach Brain'}));
     fireEvent.click(within(page).getByRole('button', {name: 'Learn from this edit'}));
     const review = await within(page).findByRole('region', {name: 'Lessons to review'});
     expect(within(review).getByText('Your habits in Summer vlog')).toBeInTheDocument();
@@ -296,6 +305,7 @@ describe('Settings → Brain', () => {
     let answer = (_: unknown) => {};
     vi.mocked(ipc.teach.linkInfo).mockImplementationOnce(() => new Promise(res => (answer = res as typeof answer)));
     const {page} = await open();
+    fireEvent.click(within(page).getByRole('button', {name: 'Teach Brain'}));
     const bar = within(page).getByRole('form', {name: 'Teach the brain'});
     fireEvent.change(within(bar).getByRole('textbox', {name: 'Video link'}), {target: {value: 'https://youtu.be/slow'}});
     fireEvent.click(within(bar).getByRole('button', {name: 'Look up'}));
@@ -309,6 +319,7 @@ describe('Settings → Brain', () => {
   it('cannot be taught while learning is paused', async () => {
     state.paused = true;
     const {page} = await open();
+    fireEvent.click(within(page).getByRole('button', {name: 'Teach Brain'}));
     const bar = within(page).getByRole('form', {name: 'Teach the brain'});
     expect(within(bar).getByRole('textbox', {name: 'Video link'})).toBeDisabled();
     expect(within(bar).getByRole('button', {name: 'Choose a video…'})).toBeDisabled();
@@ -323,44 +334,58 @@ describe('Settings → Brain', () => {
   });
 });
 
-describe('Settings → AI', () => {
-  const openAi = async () => {
-    const changed = vi.fn();
-    window.addEventListener('cutecut-ai-changed', changed);
+describe('Settings → AI Models', () => {
+  async function openConnect() {
     render(<Settings onClose={() => {}} onNotice={vi.fn()} start="ai" />);
-    const page = await screen.findByRole('region', {name: 'AI'});
-    return {page, changed};
-  };
+    const page = within(await screen.findByRole('region', {name: 'AI Models'}));
+    await page.findByRole('button', {name: 'Connect Google'});
+    return page;
+  }
 
-  it('chooses a model on this computer, marking cloud models', async () => {
-    const {page, changed} = await openAi();
-    expect(await within(page).findByText('Ready: qwen2.5-coder:7b, on this computer')).toBeInTheDocument();
-    const models = within(page).getByRole('radiogroup', {name: 'Model'});
-    expect(within(models).getByRole('radio', {name: /qwen2\.5-coder:7b/})).toHaveAttribute('aria-checked', 'true');
-    const cloud = within(models).getByRole('radio', {name: /glm-5\.2:cloud/});
-    expect(cloud).toHaveTextContent('Cloud');
-    await act(async () => fireEvent.click(cloud));
+  it('lists installed Ollama models and switches only when the model is applied', async () => {
+    const page = await openConnect();
+    fireEvent.click(page.getByRole('button', {name: 'Manage Ollama'}));
+    const cloud = await page.findByRole('button', {name: /glm-5.2:cloud/});
+    expect(cloud).toHaveTextContent('Ollama Cloud');
+    fireEvent.click(cloud);
+    expect(ipc.ai.save).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(page.getByRole('button', {name: 'Use model'})));
     expect(ipc.ai.save).toHaveBeenCalledWith(expect.objectContaining({provider: 'ollama', ollamaModel: 'glm-5.2:cloud'}));
-    expect(changed).toHaveBeenCalled();
-    expect(within(page).getByText(/sends your message, an outline of the project/)).toBeInTheDocument();
   });
 
-  it('keeps a Claude key without ever showing it, and removes it', async () => {
-    const {page} = await openAi();
-    await act(async () => fireEvent.click(within(page).getByRole('radio', {name: /Claude/})));
-    expect(await within(page).findByText('Add your Anthropic API key to use Claude.')).toBeInTheDocument();
-    expect(within(page).getByText(/are sent to Anthropic/)).toBeInTheDocument();
-    const key = within(page).getByLabelText('Anthropic API key');
+  it('discovers models by provider and keeps credentials and selections independent', async () => {
+    const page = await openConnect();
+    for (const [name, id, endpoint] of [
+      ['Google', 'google', 'https://generativelanguage.googleapis.com/v1beta/openai'],
+      ['OpenAI', 'openai', 'https://api.openai.com/v1'],
+    ]) {
+      fireEvent.click(page.getByRole('button', {name: 'Connect ' + name}));
+      fireEvent.change(page.getByLabelText(name + ' API key'), {target: {value: id + '-secret'}});
+      await act(async () => fireEvent.click(page.getByRole('button', {name: 'Connect'})));
+      expect(ipc.ai.setKey).toHaveBeenCalledWith(id + '-secret', endpoint);
+      expect(state.apiConnection).not.toBe(id);
+      fireEvent.click(await page.findByRole('button', {name: id + '-test'}));
+      await act(async () => fireEvent.click(page.getByRole('button', {name: 'Use model'})));
+      expect(state.apiConnection).toBe(id);
+    }
+    expect(state.connections.google?.model).toBe('google-test');
+    expect(state.connections.openai).toMatchObject({model: 'openai-test', protocol: 'responses'});
+    expect(state.endpoints).toHaveLength(2);
+    expect(document.body.innerHTML).not.toContain('-secret');
+  });
+
+  it('stores and removes a Claude key', async () => {
+    const page = await openConnect();
+    fireEvent.click(page.getByRole('button', {name: 'Connect Anthropic'}));
+    const key = page.getByLabelText('Anthropic API key');
     expect(key).toHaveAttribute('type', 'password');
     fireEvent.change(key, {target: {value: 'sk-ant-secret-123'}});
-    await act(async () => fireEvent.click(within(page).getByRole('button', {name: 'Save key'})));
-    expect(ipc.ai.setKey).toHaveBeenCalledWith('sk-ant-secret-123');
-    expect(await within(page).findByText('Ready: Claude Opus 5.5, online')).toBeInTheDocument();
-    expect(within(page).getByText('Your API key is kept in Windows Credential Manager.')).toBeInTheDocument();
-    expect(within(page).queryByLabelText('Anthropic API key')).toBeNull();
-    expect(document.body.innerHTML).not.toContain('sk-ant-secret');
-    await act(async () => fireEvent.click(within(page).getByRole('button', {name: 'Remove key'})));
+    await act(async () => fireEvent.click(page.getByRole('button', {name: 'Connect'})));
+    await page.findByRole('button', {name: /Claude Opus/});
+    expect(key).toHaveValue('');
+    expect(ipc.ai.setKey).toHaveBeenCalledWith('sk-ant-secret-123', undefined);
+    await act(async () => fireEvent.click(page.getByRole('button', {name: 'Remove key'})));
     expect(ipc.ai.clearKey).toHaveBeenCalled();
-    expect(within(page).getByLabelText('Anthropic API key')).toHaveValue('');
+    expect(page.queryByRole('button', {name: 'Use model'})).toBeNull();
   });
 });

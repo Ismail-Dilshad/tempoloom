@@ -2,8 +2,8 @@
 // quiet start with ideas, then the chat's messages; and one soft prompt box (Enter sends, Shift+Enter adds a
 // line) whose + adds references: the selected clips, the playhead's time or media from the project, shown as
 // chips on the message. Chats are kept for each project (chats.ts). The AI answers in the chat as it writes
-// (answers.ts; Settings → AI chooses who answers), with Stop, Retry and what the brain lent each answer; when it
-// cannot answer yet, the panel says why and opens Settings → AI. It advises for now: it cannot change the edit.
+// (answers.ts; Settings → AI Models chooses who answers), with Stop, Retry and what the brain lent each answer; when it
+// cannot answer yet, the panel says why and opens Settings → AI Models. It advises for now: it cannot change the edit.
 import {useEffect, useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {Icon, type IconName} from '@/ui/Icon';
 import {Popup} from '@/ui/Popup';
@@ -16,7 +16,7 @@ import type {Id, MediaKind, Project} from '@/types/project';
 import {refKey, useChats, type Chat, type Message, type Reference} from './chats';
 
 const IDEAS = ['How can I make my opening hook stronger?', 'Is my pacing too slow anywhere?', 'Caption ideas that fit my brand'];
-/** Settings → AI saved something: the panel asks who answers again. */
+/** Settings → AI Models saved something: the panel asks who answers again. */
 export const AI_CHANGED = 'cutecut-ai-changed';
 const MAX_PROMPT = 160; // the prompt box grows with its text up to this height, then scrolls
 
@@ -45,7 +45,7 @@ interface Props {
   onClose: () => void;
   /** Says what happened (saved to the brain, or why not). */
   onNotice?: (message: string, bad?: boolean) => void;
-  /** Opens Settings → AI. */
+  /** Opens Settings → AI Models. */
   onSettings?: () => void;
 }
 
@@ -60,7 +60,7 @@ export function Assistant({project, selection, playhead, onClose, onNotice, onSe
 
   useEffect(() => open(project.id), [open, project.id]);
 
-  // who answers (again when Settings → AI changes it)
+  // who answers (again when Settings → AI Models changes it)
   useEffect(() => {
     let live = true;
     const check = () =>
@@ -238,7 +238,7 @@ export function Assistant({project, selection, playhead, onClose, onNotice, onSe
       </div>
 
       <form
-        className="cc-ai-compose"
+        className="cc-input-surface cc-ai-compose"
         onSubmit={e => {
           e.preventDefault();
           submit();
@@ -339,7 +339,7 @@ function NotReady({status, onSettings}: {status: AiStatus; onSettings?: () => vo
     <div className="cc-ai-wait" role="status">
       <Icon name="sparkles" />
       <span>
-        <b>The AI can’t answer yet.</b> {status.problem ?? 'Choose who answers in Settings → AI.'} Your messages are kept in the chat.
+        <b>The AI can’t answer yet.</b> {status.problem ?? 'Choose who answers in Settings → AI Models.'} Your messages are kept in the chat.
       </span>
       {onSettings && (
         <button type="button" className="cc-btn sm" onClick={onSettings}>

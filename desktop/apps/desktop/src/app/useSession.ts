@@ -3,7 +3,7 @@
 // with the new snapshot. Errors become toasts. Outside the desktop app the editor shows an empty project.
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {hasShell, onFilesDropped, pick, project} from '@/lib/ipc';
-import {MAIN_TRACK, type Edit, type Project, type Snapshot} from '@/types/project';
+import {DEFAULT_FPS, MAIN_TRACK, type Edit, type Project, type Snapshot} from '@/types/project';
 
 const empty: Project = {
   version: 1,
@@ -11,7 +11,7 @@ const empty: Project = {
   name: 'Untitled project',
   width: 1280,
   height: 720,
-  fps: 30,
+  fps: DEFAULT_FPS,
   tracks: [
     {id: 't1', kind: 'text'},
     {id: MAIN_TRACK, kind: 'video'},

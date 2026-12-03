@@ -3,6 +3,8 @@
 // resolution, frame rate, bit rate and format two by two); Check timeline, Cancel and Export at the foot.
 // FFmpeg makes the file: MP4, WebM, a looping GIF, or the sound alone.
 import {useEffect, useRef, useState} from 'react';
+import {DEFAULT_FPS} from '@/types/project';
+import {Dropdown} from '@/ui/Dropdown';
 import {Icon} from '@/ui/Icon';
 import {Modal} from '@/ui/Modal';
 import {ratioOf} from '@/features/player/Player';
@@ -17,8 +19,8 @@ const RESOLUTIONS: [number, string][] = [
 type Quality = 'standard' | 'high' | 'best';
 const QUALITIES: [Quality, string][] = [
   ['standard', 'Smaller file'],
-  ['high', 'Recommended'],
-  ['best', 'Best'],
+  ['high', 'High'],
+  ['best', 'Best (recommended)'],
 ];
 /** The encoder's quality for each choice: x264's as the web editor's MP4 export; VP9 counts higher for the same look. */
 export const CRF: Record<Quality, number> = {standard: 23, high: 19, best: 16};
@@ -39,13 +41,14 @@ interface Preset {
   label: string;
   set?: {ratio?: string; res?: number; fps?: number; quality?: Quality; format?: Format};
 }
+const videoDefaults = {fps: DEFAULT_FPS, quality: 'best'} as const;
 const PRESETS: Preset[] = [
   {id: 'custom', label: 'Custom'},
-  {id: 'social', label: 'TikTok · Reels · Shorts', set: {ratio: '9:16', res: 1080, fps: 30, quality: 'high'}},
-  {id: 'youtube', label: 'YouTube 1080p', set: {ratio: '16:9', res: 1080, fps: 30, quality: 'high'}},
-  {id: 'youtube4k', label: 'YouTube 4K', set: {ratio: '16:9', res: 2160, fps: 30, quality: 'best'}},
-  {id: 'insta', label: 'Instagram post (4:5)', set: {ratio: '4:5', res: 1080, fps: 30, quality: 'high'}},
-  {id: 'square', label: 'Square post (1:1)', set: {ratio: '1:1', res: 1080, fps: 30, quality: 'high'}},
+  {id: 'social', label: 'TikTok · Reels · Shorts', set: {ratio: '9:16', res: 1080, ...videoDefaults}},
+  {id: 'youtube', label: 'YouTube 1080p', set: {ratio: '16:9', res: 1080, ...videoDefaults}},
+  {id: 'youtube4k', label: 'YouTube 4K', set: {ratio: '16:9', res: 2160, ...videoDefaults}},
+  {id: 'insta', label: 'Instagram post (4:5)', set: {ratio: '4:5', res: 1080, ...videoDefaults}},
+  {id: 'square', label: 'Square post (1:1)', set: {ratio: '1:1', res: 1080, ...videoDefaults}},
   {id: 'gif', label: 'GIF (loop, no sound)', set: {res: 480, fps: 15, format: 'gif'}},
   {id: 'sound', label: 'Sound only (MP3)', set: {format: 'mp3'}},
 ];
@@ -100,8 +103,8 @@ export function ExportDialog({project, duration: whole, range, onlyRange, previe
   const [name, setName] = useState(project.name);
   const [preset, setPreset] = useState('custom');
   const [res, setRes] = useState(1080);
-  const [fps, setFps] = useState(project.fps);
-  const [quality, setQuality] = useState<Quality>('high');
+  const [fps, setFps] = useState<number>(videoDefaults.fps);
+  const [quality, setQuality] = useState<Quality>(videoDefaults.quality);
   const [format, setFormat] = useState<Format>('mp4');
   const sound = soundOnly(format);
   const gif = format === 'gif';
@@ -140,20 +143,11 @@ export function ExportDialog({project, duration: whole, range, onlyRange, previe
     setFormat(set.format ?? 'mp4');
   };
 
-  const select = <T extends string | number>(label: string, value: T, options: [T, string][], set: (v: T) => void, hidden = false, num = false) => (
-    <label className="cc-x-field" hidden={hidden}>
+  const select = <T extends string | number>(label: string, value: T, options: [T, string][], set: (v: T) => void, hidden = false) => (
+    <div className="cc-x-field" hidden={hidden}>
       <span>{label}</span>
-      <span className="cc-x-select">
-        <select aria-label={label} value={value} onChange={e => set((num ? Number(e.target.value) : e.target.value) as T)}>
-          {options.map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
-        <Icon name="chevron-down" />
-      </span>
-    </label>
+      <Dropdown label={label} value={value} options={options} onChange={set} />
+    </div>
   );
 
   return (
@@ -196,7 +190,7 @@ export function ExportDialog({project, duration: whole, range, onlyRange, previe
           <div className="cc-x-settings">
             <label className="cc-x-field">
               <span>Name</span>
-              <span className="cc-x-input">
+              <span className="cc-input-surface cc-x-input">
                 <input value={name} maxLength={80} dir="auto" onChange={e => setName(e.target.value)} />
               </span>
             </label>
@@ -217,8 +211,8 @@ export function ExportDialog({project, duration: whole, range, onlyRange, previe
               choosePreset,
             )}
             <div className="cc-x-pair">
-              {select('Resolution', res, RESOLUTIONS, custom(setRes), sound, true)}
-              {select('Frame rate', fps, rates.map(r => [r, `${r} fps`] as [number, string]), custom(setFps), sound, true)}
+              {select('Resolution', res, RESOLUTIONS, custom(setRes), sound)}
+              {select('Frame rate', fps, rates.map(r => [r, `${r} fps`] as [number, string]), custom(setFps), sound)}
               {select('Bit rate', quality, QUALITIES, custom(setQuality), sound || gif)}
               {select('Format', format, FORMATS, custom(setFormat))}
             </div>

@@ -44,7 +44,7 @@
 .cc-export-dlg .cc-x-field { display: grid; gap: 6px; min-width: 0; }
 .cc-export-dlg .cc-x-field[hidden] { display: none; }
 .cc-export-dlg .cc-x-field > span:first-child { color: var(--cc-ink-3); font: 500 11.5px/1.2 var(--font-ui); }
-.cc-export-dlg :is(.cc-x-input, .cc-x-select) {
+.cc-export-dlg .cc-x-input {
   position: relative;
   display: flex;
   align-items: center;
@@ -53,9 +53,9 @@
   background: rgb(255 255 255 / 0.05);
   transition: background var(--cc-fast) var(--cc-ease), box-shadow var(--cc-fast) var(--cc-ease);
 }
-.cc-export-dlg :is(.cc-x-input, .cc-x-select):hover { background: rgb(255 255 255 / 0.07); }
-.cc-export-dlg :is(.cc-x-input, .cc-x-select):focus-within { background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(185 147 255 / 0.45); }
-#modal .cc-export-dlg :is(.cc-x-input input, .cc-x-select select) {
+.cc-export-dlg .cc-x-input:hover { background: rgb(255 255 255 / 0.07); }
+.cc-export-dlg .cc-x-input:focus-within { background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(185 147 255 / 0.45); }
+#modal .cc-export-dlg .cc-x-input input {
   flex: 1;
   width: 100%;
   min-width: 0;
@@ -72,9 +72,6 @@
   font: 500 13px/1 var(--font-ui);
   appearance: none;
 }
-#modal .cc-export-dlg .cc-x-select select { padding-inline-end: 32px; cursor: pointer; --editor-cursor: pointer; }
-.cc-export-dlg .cc-x-select select option { background: #211e2e; color: var(--cc-ink); }
-.cc-export-dlg .cc-x-select > svg { position: absolute; inset-inline-end: 11px; width: 14px; height: 14px; color: var(--cc-ink-3); pointer-events: none; }
 .cc-export-dlg .cc-x-note { margin: 0; color: var(--cc-ink-3); font: 400 11.5px/1.5 var(--font-ui); }
 .cc-export-dlg .cc-x-note.warn { padding: 10px 12px; border-radius: 10px; background: rgb(214 168 90 / 0.1); color: #dcc08f; }
 

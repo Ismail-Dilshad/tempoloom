@@ -224,7 +224,7 @@ function PlayheadClock({pb, fps, ms}: {pb: Playback; fps: number; ms: boolean}) 
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <input
-      className="cc-tl-clock"
+      className="cc-input-surface cc-tl-clock"
       aria-label="Playhead time"
       data-tooltip="Type a time to go there"
       spellCheck={false}

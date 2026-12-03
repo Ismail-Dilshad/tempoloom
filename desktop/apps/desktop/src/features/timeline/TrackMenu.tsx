@@ -161,7 +161,7 @@ export function Mixer({project, onApply, onClose}: {project: Project; onApply: (
                 onPointerUp={e => commit(Number((e.target as HTMLInputElement).value))}
                 onKeyUp={e => commit(Number((e.target as HTMLInputElement).value))}
               />
-              <span className="cc-sheet-input cc-mix-num">
+              <span className="cc-input-surface cc-sheet-input cc-mix-num">
                 <SoftNumber id={`ed-mix-${t.id}`} value={shown} min={0} max={200} step={1} label={`${label(t)} volume in percent`} onCommit={commit} />
                 <span aria-hidden="true">%</span>
               </span>

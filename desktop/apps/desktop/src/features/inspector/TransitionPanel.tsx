@@ -47,7 +47,7 @@ export function TransitionPanel({clip, onPreview, onLength}: Props) {
                 onPointerUp={e => commit(Number((e.target as HTMLInputElement).value))}
                 onKeyUp={e => commit(Number((e.target as HTMLInputElement).value))}
               />
-              <span className="cc-num cc-num-read">
+              <span className="cc-input-surface cc-num cc-num-read">
                 <b data-trd="">{dur.toFixed(1)}</b>
                 <i>s</i>
               </span>

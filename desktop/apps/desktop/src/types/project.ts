@@ -1,6 +1,8 @@
 // The project model as the interface sees it. It mirrors engine/tl-project (Rust is the source of
 // truth); keep the two in step when either changes.
 
+export const DEFAULT_FPS = 60;
+
 export type Id = string;
 export type TrackKind = 'video' | 'audio' | 'text' | 'overlay';
 export type MediaKind = 'video' | 'audio' | 'image';

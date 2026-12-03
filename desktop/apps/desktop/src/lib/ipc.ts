@@ -318,15 +318,24 @@ export const teach = {
   },
 };
 
-// Ask AI's answers (Settings → AI): Ollama on this computer by default, or Claude with your own key (kept in
+// Ask AI's answers (Settings → AI Models): Ollama on this computer by default, or Claude with your own key (kept in
 // Windows Credential Manager; the window never sees it again). An answer streams as pieces, then ends.
-export type AiProvider = 'ollama' | 'claude';
+export type AiProvider = 'ollama' | 'claude' | 'compatible';
+export interface AiConnection {
+  base: string;
+  model: string;
+  protocol: 'chatCompletions' | 'responses';
+}
 export interface AiSettings {
   provider: AiProvider;
   /** Empty: the best model installed. */
   ollamaModel: string;
   ollamaUrl: string;
   claudeModel: string;
+  apiBase: string;
+  apiModel: string;
+  apiConnection?: string;
+  connections?: Record<string, AiConnection>;
 }
 /** A model Ollama has: on this computer, or run by Ollama's cloud. */
 export interface LocalModel {
@@ -338,6 +347,8 @@ export interface LocalModel {
 export interface AiSetup {
   settings: AiSettings;
   keySet: boolean;
+  apiKeySet: boolean;
+  connectedEndpoints?: string[];
   claudeModels: [string, string][];
 }
 export interface AiStatus {
@@ -370,12 +381,12 @@ export interface AiAsk {
 export const ai = {
   setup: () => invoke<AiSetup>('ai_setup'),
   save: (settings: AiSettings) => invoke<AiSettings>('ai_settings_set', {settings}),
-  setKey: (key: string) => invoke<void>('ai_key_set', {key}),
-  clearKey: () => invoke<void>('ai_key_clear'),
+  setKey: (key: string, endpoint?: string) => invoke<void>('ai_key_set', {key, endpoint}),
+  clearKey: (endpoint?: string) => invoke<void>('ai_key_clear', {endpoint}),
   /** Who would answer now; outside the desktop app, nobody. */
-  status: async (): Promise<AiStatus> =>
+  status: async (provider?: AiProvider, connection?: string): Promise<AiStatus> =>
     isTauri()
-      ? invoke<AiStatus>('ai_status')
+      ? invoke<AiStatus>('ai_status', {provider, connection})
       : {provider: 'ollama', ready: false, model: null, local: true, problem: 'The AI answers in the CuteCut desktop app.', models: []},
   chat: (ask: AiAsk) => invoke<void>('ai_chat', {...ask}),
   cancel: (id: string) => invoke<void>('ai_cancel', {id}),

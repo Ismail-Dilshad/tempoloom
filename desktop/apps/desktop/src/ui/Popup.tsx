@@ -5,6 +5,7 @@ import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 
 interface Props {
+  id?: string;
   anchor: HTMLElement;
   label: string;
   role?: 'menu' | 'dialog';
@@ -13,7 +14,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function Popup({anchor, label, role = 'menu', align = 'start', onClose, children}: Props) {
+export function Popup({id, anchor, label, role = 'menu', align = 'start', onClose, children}: Props) {
   const el = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState({left: -9999, top: -9999});
 
@@ -28,7 +29,10 @@ export function Popup({anchor, label, role = 'menu', align = 'start', onClose, c
       left: Math.max(8, Math.min(left, innerWidth - w - 8)),
       top: up ? Math.max(8, r.top - h - 6) : Math.min(innerHeight - h - 8, r.bottom + 6),
     });
-    if (role === 'menu') pop.querySelector<HTMLElement>('.pop-item:not(:disabled)')?.focus();
+    if (role === 'menu') {
+      const selected = pop.querySelector<HTMLElement>('.pop-item[aria-checked=true]:not(:disabled)');
+      (selected ?? pop.querySelector<HTMLElement>('.pop-item:not(:disabled)'))?.focus();
+    }
     anchor.setAttribute('aria-expanded', 'true');
     const outside = (e: PointerEvent) => {
       const t = e.target as Node;
@@ -48,7 +52,7 @@ export function Popup({anchor, label, role = 'menu', align = 'start', onClose, c
       e.preventDefault();
       e.stopPropagation();
       onClose(true);
-    } else if (e.key === 'Tab') onClose(false);
+    } else if (e.key === 'Tab') onClose(true);
     else if (role === 'menu' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       e.preventDefault();
       items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
@@ -56,9 +60,9 @@ export function Popup({anchor, label, role = 'menu', align = 'start', onClose, c
   };
 
   return createPortal(
-    <div ref={el} className="pop dropdown-surface" role={role} aria-label={label} style={{position: 'fixed', left: at.left, top: at.top}} onKeyDown={keys}>
+    <div ref={el} id={id} className="pop dropdown-surface" role={role} aria-label={label} style={{position: 'fixed', left: at.left, top: at.top}} onKeyDown={keys}>
       {children}
     </div>,
-    document.body,
+    anchor.closest('[aria-modal=true]') ?? document.body,
   );
 }

@@ -1,6 +1,4 @@
-/* The player in CuteCut's design (base.css), matching the library: a rounded panel with a Fredoka title, the
-   picture in a recessed well, and a controls bar where the round purple Play button is the one bold thing;
-   every other control is a quiet icon button that tints light purple when it is on. */
+/* The preview panel, picture and playback controls. */
 /* (#root: outweighs the shared panel rule, whose :is() holds an id) */
 #root .editor .ed-view.cc-view {
   display: flex;
@@ -140,18 +138,17 @@
 .cc-view .cc-play {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: var(--cc-ctl);
+  height: var(--cc-ctl);
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--cc-act);
-  color: #fff;
-  box-shadow: 0 8px 20px -8px rgb(123 92 255 / 0.8);
-  transition: background var(--cc-fast) var(--cc-ease), transform var(--cc-fast) var(--cc-ease);
+  background: transparent;
+  color: var(--cc-ink);
+  transition: color var(--cc-fast) var(--cc-ease), transform var(--cc-fast) var(--cc-ease);
 }
-.cc-view .cc-play svg { width: 18px; height: 18px; }
-.cc-view .cc-play:hover { background: var(--cc-act-hover); }
+.cc-view .cc-play svg { width: 15px; height: 15px; }
+.cc-view .cc-play:hover { color: var(--cc-chosen); }
 .cc-view .cc-play:active { transform: scale(0.95); }
 .cc-view .cc-controls-tools { display: flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; }
 .cc-view .cc-ratio { margin-inline: 4px; }
@@ -164,7 +161,6 @@
 @container editor-preview (max-width: 300px) {
   .cc-view .cc-controls { gap: 6px; padding-inline-start: 10px; }
   .cc-view .cc-time { font-size: 11px; }
-  .cc-view .cc-play { width: 36px; height: 36px; }
   .cc-view .cc-ratio { margin-inline: 0; padding-inline: 8px 6px; }
   .cc-view .cc-controls-tools [data-full] { display: none; }
 }

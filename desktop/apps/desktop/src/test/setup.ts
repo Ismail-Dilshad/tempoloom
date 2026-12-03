@@ -16,3 +16,7 @@ afterEach(() => {
 
 // jsdom has no canvas: drawing code gets no context and skips, without jsdom's "not implemented" noise.
 HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
+
+// jsdom does not implement the dialog top layer. Expose the native open state to DOM tests.
+HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+HTMLDialogElement.prototype.close ??= function () { this.open = false; };

@@ -170,6 +170,7 @@ export function RenamePop({
         }}
       >
         <input
+          className="cc-input-surface"
           ref={input}
           type="text"
           dir="auto"

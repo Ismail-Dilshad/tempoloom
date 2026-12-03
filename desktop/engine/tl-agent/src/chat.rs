@@ -19,7 +19,7 @@ pub const CLAUDE_FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 /// Ollama's window: enough for the brain, the project and a conversation, small enough for a laptop.
 pub const OLLAMA_CONTEXT: u32 = 16_384;
 
-/// The models Claude can answer with, as offered in Settings → AI.
+/// The models Claude can answer with, as offered in Settings → AI Models.
 pub const CLAUDE_MODELS: [(&str, &str); 3] = [
     ("claude-opus-5-5", "Claude Opus 5.5"),
     ("claude-sonnet-5-5", "Claude Sonnet 5.5"),
@@ -33,9 +33,26 @@ pub enum Provider {
     #[default]
     Ollama,
     Claude,
+    Compatible,
 }
 
-/// The AI's settings (Settings → AI), kept in the app's data folder. The Claude key is not here: it is kept in
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum ApiProtocol {
+    #[default]
+    ChatCompletions,
+    Responses,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ApiConnection {
+    pub base: String,
+    pub model: String,
+    pub protocol: ApiProtocol,
+}
+
+/// The AI's settings (Settings → AI Models), kept in the app's data folder. The Claude key is not here: it is kept in
 /// the system's credential store.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -45,6 +62,10 @@ pub struct AiSettings {
     pub ollama_model: String,
     pub ollama_url: String,
     pub claude_model: String,
+    pub api_base: String,
+    pub api_model: String,
+    pub api_connection: String,
+    pub connections: std::collections::BTreeMap<String, ApiConnection>,
 }
 
 impl Default for AiSettings {
@@ -54,16 +75,40 @@ impl Default for AiSettings {
             ollama_model: String::new(),
             ollama_url: OLLAMA_URL.into(),
             claude_model: CLAUDE_MODEL.into(),
+            api_base: String::new(),
+            api_model: String::new(),
+            api_connection: String::new(),
+            connections: Default::default(),
         }
     }
 }
 
 impl AiSettings {
+    pub fn active_api(&self) -> ApiConnection {
+        self.connections
+            .get(&self.api_connection)
+            .cloned()
+            .unwrap_or_else(|| ApiConnection {
+                base: self.api_base.clone(),
+                model: self.api_model.clone(),
+                protocol: ApiProtocol::ChatCompletions,
+            })
+    }
+
     /// Only known Claude models and a local Ollama address are kept (a hand-edited file cannot send the
     /// conversation somewhere else).
     pub fn cleaned(mut self) -> Self {
-        if !CLAUDE_MODELS.iter().any(|(id, _)| *id == self.claude_model) {
+        let model = self.claude_model.trim();
+        if !model.starts_with("claude-")
+            || model.len() <= 7
+            || model.len() > 128
+            || !model
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"-._:".contains(&c))
+        {
             self.claude_model = CLAUDE_MODEL.into();
+        } else {
+            self.claude_model = model.to_owned();
         }
         let local = ["http://127.0.0.1:", "http://localhost:", "http://[::1]:"];
         if !local.iter().any(|p| self.ollama_url.starts_with(p)) {
@@ -74,7 +119,7 @@ impl AiSettings {
     }
 }
 
-/// An Ollama model as Settings → AI lists it.
+/// An Ollama model as Settings → AI Models lists it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LocalModel {
     pub name: String,
@@ -260,15 +305,19 @@ pub fn ollama_request(model: &str, system: &str, turns: &[Turn]) -> Value {
 
 /// Claude's Messages request (streamed), with the server-side fallback for refused answers.
 pub fn claude_request(model: &str, system: &str, turns: &[Turn]) -> Value {
-    json!({
+    let known = CLAUDE_MODELS.iter().any(|(id, _)| *id == model);
+    let mut request = json!({
         "model": model,
-        "max_tokens": 16_000,
+        "max_tokens": if known { 16_000 } else { 4_096 },
         "stream": true,
         "system": system,
-        "output_config": {"effort": "medium"},
-        "fallbacks": "default",
         "messages": turns.iter().map(|t| json!({"role": t.role, "content": t.text})).collect::<Vec<_>>(),
-    })
+    });
+    if known {
+        request["output_config"] = json!({"effort":"medium"});
+        request["fallbacks"] = json!("default");
+    }
+    request
 }
 
 /// A piece of a streamed answer.
@@ -342,7 +391,7 @@ pub fn claude_failure(status: u16, body: &str) -> String {
         .ok()
         .and_then(|v| v["error"]["message"].as_str().map(str::to_string));
     match status {
-        401 => "Claude did not accept the API key. Check it in Settings → AI.".into(),
+        401 => "Claude did not accept the API key. Check it in Settings → AI Models.".into(),
         402 => "Your Anthropic account needs credit to answer.".into(),
         403 => "This API key may not use that model.".into(),
         429 => "Claude is busy for this key right now. Try again in a moment.".into(),
@@ -463,7 +512,7 @@ mod tests {
         ));
         assert_eq!(
             claude_failure(401, "{}"),
-            "Claude did not accept the API key. Check it in Settings → AI."
+            "Claude did not accept the API key. Check it in Settings → AI Models."
         );
     }
 

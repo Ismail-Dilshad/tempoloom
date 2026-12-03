@@ -35,9 +35,27 @@ pub struct Project {
     /// The marked in and out points (I and O), if any: what "In to out" exports.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub range: Option<Range>,
-    /// The colour behind every picture (#rrggbb); none is black.
+    /// A solid #rrggbb or a two-stop sRGB gradient; none is black.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background: Option<String>,
+}
+
+#[derive(Debug)]
+pub enum GradientType {
+    Horizontal,
+    Vertical,
+    Radial,
+}
+
+pub fn gradient_stops(background: &str) -> Option<(GradientType, &str, &str)> {
+    let (kind, inner) = [
+        (GradientType::Horizontal, "linear-gradient(90deg in srgb, "),
+        (GradientType::Vertical, "linear-gradient(180deg in srgb, "),
+        (GradientType::Radial, "radial-gradient(circle closest-side in srgb, "),
+    ].into_iter().find_map(|(kind, prefix)| Some((kind, background.strip_prefix(prefix)?.strip_suffix(')')?)))?;
+    let (start, end) = inner.split_once(", ")?;
+    let hex = |s: &str| s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|b| b.is_ascii_hexdigit());
+    (hex(start) && hex(end)).then_some((kind, start, end))
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -506,7 +524,7 @@ pub enum ProjectError {
 }
 
 impl Project {
-    /// An empty project as the editor starts one: 1280 × 720 at 30 fps, with a text track, the main video
+    /// An empty project as the editor starts one: 1280 × 720 at 60 fps, with a text track, the main video
     /// track and an audio track, top to bottom (the first track is drawn on top). The timeline shows a
     /// track once it has clips, the main one always.
     pub fn new(id: impl Into<Id>, name: impl Into<String>) -> Self {
@@ -526,7 +544,7 @@ impl Project {
             name: name.into(),
             width: 1280,
             height: 720,
-            fps: 30,
+            fps: 60,
             tracks: vec![
                 track("t1", TrackKind::Text),
                 track(MAIN_TRACK, TrackKind::Video),

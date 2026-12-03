@@ -8,6 +8,8 @@
 // duplicate and delete.
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {Icon} from '@/ui/Icon';
+import {parseGradient} from '@/lib/background';
+import {ColourPicker} from '@/ui/ColourPicker';
 import {Popup} from '@/ui/Popup';
 import {Sheet, SizeFields, sizeOk} from '@/ui/Sheet';
 import {timecode} from '@/lib/time';
@@ -79,7 +81,7 @@ export function Inspector({project, saved, playback, selection, onPreview, onCha
 }
 
 /** A colour's name for people: Black for the default, else its #rrggbb. */
-const colourName = (c?: string) => c ?? 'Black';
+const colourName = (c?: string) => parseGradient(c) ? 'Gradient' : c ?? 'Black';
 
 function ProjectView({project, background, onFormat, onBackground}: {project: ProjectDetails; background?: string; onFormat: Props['onFormat']; onBackground: Props['onBackground']}) {
   const [modifyAt, setModifyAt] = useState<HTMLElement | null>(null);
@@ -180,16 +182,13 @@ function FormatPop({
         </div>
         <div className="cc-sheet-field">
           <span id="ed-fmt-bg-label">
-            Background <b>{preset ? preset[1] : bg.toUpperCase()}</b>
+            Background <b>{preset ? preset[1] : parseGradient(bg) ? 'Gradient' : bg.toUpperCase()}</b>
           </span>
           <div className="cc-sheet-colours" role="radiogroup" aria-labelledby="ed-fmt-bg-label">
             {BACKGROUNDS.map(([c, name]) => (
               <button key={c} type="button" role="radio" aria-checked={bg.toLowerCase() === c} aria-label={name} data-tooltip={name} style={{background: c}} onClick={() => setBg(c)} />
             ))}
-            <span className={`cc-sheet-pick${preset ? '' : ' on'}`} data-tooltip="Any colour">
-              <input id="ed-fmt-bg" type="color" aria-label="Background" value={bg} onChange={e => setBg(e.target.value)} />
-              <Icon name="plus" />
-            </span>
+            <ColourPicker id="ed-fmt-bg" label="Background" value={bg} onChange={setBg} allowGradient custom />
           </div>
         </div>
       </Sheet>
@@ -377,7 +376,7 @@ function ClipProperties({
           onPointerUp={e => set(k, Number((e.target as HTMLInputElement).value), true)}
           onKeyUp={e => set(k, Number((e.target as HTMLInputElement).value), true)}
         />
-        <span className="cc-num">
+        <span className="cc-input-surface cc-num">
           <NumberBox id={`ed-${k}`} value={shown} min={r.min} max={r.max} step={r.step} onCommit={v => set(k, v, true)} />
           {r.suffix && <i>{r.suffix}</i>}
         </span>
@@ -409,23 +408,9 @@ function ClipProperties({
   };
   /** A colour dot at a row's end: the picture follows while it is chosen, saved when the chooser closes. */
   const colourDot = (key: 'color' | 'stroke_color' | 'box_color', label: string, def: string) => (
-    <span className="cc-dot-pick" key={key} data-tooltip={label} style={{background: local[key] ?? def}}>
-      <input
-        id={`ed-${key}`}
-        type="color"
-        aria-label={label}
-        value={local[key] ?? def}
-        onChange={e => {
-          const next = {...local, [key]: e.target.value};
-          setLocal(next);
-          onPreview(next);
-        }}
-        onBlur={() => {
-          onPreview(null);
-          if (local[key] !== clip[key]) onChange(local);
-        }}
-      />
-    </span>
+    <ColourPicker key={key} id={`ed-${key}`} label={label} value={local[key] ?? def}
+      onPreview={colour => onPreview(colour === null ? null : {...local, [key]: colour})}
+      onChange={colour => save({...local, [key]: colour})} />
   );
   /** An on/off switch saved at once, in its own row. */
   const toggle = (key: 'muted', label: string, on: boolean, change: () => void) => (
@@ -461,7 +446,7 @@ function ClipProperties({
         {(['fade_in', 'fade_out'] as const).map(k => {
           const r = rows[k];
           return (
-            <span className="cc-num" key={k}>
+            <span className="cc-input-surface cc-num" key={k}>
               <b className="cc-num-tag" aria-hidden="true">
                 {k === 'fade_in' ? 'In' : 'Out'}
               </b>
@@ -655,7 +640,7 @@ function TextBox({value, onCommit}: {value: string; onCommit: (text: string) => 
   return (
     <textarea
       ref={box}
-      className="cc-textarea"
+      className="cc-input-surface cc-textarea"
       aria-label="Text"
       dir="auto"
       rows={3}
