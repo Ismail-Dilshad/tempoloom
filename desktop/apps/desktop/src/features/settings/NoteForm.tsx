@@ -2,6 +2,7 @@
 // kept. Used by the Brain page and by the lessons to review.
 import {useEffect, useRef, useState} from 'react';
 import {Dropdown} from '@/ui/Dropdown';
+import {Pills} from './parts';
 import type {BrainDomain, BrainDraft, BrainKind} from '@/lib/ipc';
 
 export const KINDS: [BrainKind, string][] = [
@@ -36,7 +37,7 @@ export function NoteForm({draft, label, onSave, onCancel}: {draft?: BrainDraft; 
   return (
     <form
       ref={form}
-      className="cc-brain-form"
+      className="cc-set-panel cc-note-form"
       aria-label={label ?? (draft ? 'Change this item' : 'New note')}
       onSubmit={e => {
         e.preventDefault();
@@ -58,16 +59,10 @@ export function NoteForm({draft, label, onSave, onCancel}: {draft?: BrainDraft; 
         <span>What it should know</span>
         <textarea className="cc-input-surface" rows={3} value={body} maxLength={4000} dir="auto" placeholder="Titles and lower thirds use #7B5CFF, in Fredoka." onChange={e => setBody(e.target.value)} />
       </label>
-      <div className="cc-brain-form-row">
-        <div className="cc-brain-seg" role="radiogroup" aria-label="Subject">
-          {DOMAINS.map(([id, name]) => (
-            <button key={id} type="button" role="radio" aria-checked={domain === id} onClick={() => setDomain(id)}>
-              {name}
-            </button>
-          ))}
-        </div>
+      <div className="cc-note-form-row">
+        <Pills label="Subject" value={domain} onChange={setDomain} options={DOMAINS.map(([id, name]) => ({id, label: name}))} />
         <Dropdown label="Kind" value={kind} options={KINDS} onChange={setKind} />
-        <span className="cc-brain-gap" />
+        <span className="cc-set-gap" />
         <button type="button" className="cc-btn sm ghost" onClick={onCancel}>
           Cancel
         </button>

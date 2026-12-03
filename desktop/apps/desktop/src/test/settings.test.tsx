@@ -1,7 +1,8 @@
-// Settings → Brain: it lists and searches what the AI knows, shows where each thing came from, adds and changes
-// your notes, deletes, pauses learning, and resets only after you confirm. Teaching it from a video: a link is
-// looked up, studied into lessons, and only the lessons you keep are saved. Teaching it from your own edit
-// gives your habits, and any lesson can be corrected before it is kept. Settings → AI: who answers in Ask AI,
+// Settings → Brain: it lists and searches what the AI knows (each filter with how much it holds), shows where
+// each thing came from, adds and changes your notes, deletes, pauses learning, and resets only after you
+// confirm. Settings → Teach: a link (pasted any way) is looked up, studied into lessons, and only the lessons
+// you keep are saved; a prompt asks the AI for lessons about it too. Teaching it from your own edit gives your
+// habits, and any lesson can be corrected before it is kept. Settings → AI: who answers in Ask AI,
 // and an API key that is kept by Windows and never shown again.
 import {describe, expect, it, vi, beforeEach} from 'vitest';
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
@@ -67,9 +68,10 @@ vi.mock('@/lib/ipc', async original => {
       }),
     },
     teach: {
-      linkInfo: vi.fn(async (url: string) => ({
-        url,
-        page: url,
+      // the helper answers with the link it found in what was pasted, completed
+      linkInfo: vi.fn(async (pasted: string) => ({
+        url: pasted.replace(/^.*?((?:https?:\/\/)?[\w.-]+\.[a-z]{2,}\/\S*).*$/i, '$1').replace(/^(?!https?:)/, 'https://'),
+        page: pasted,
         title: 'How I edit',
         creator: 'Ana',
         site: 'Youtube',
@@ -156,6 +158,7 @@ beforeEach(() => {
   state.items = [starter('mo-ease', 'Never move things linearly', 'motion'), starter('ed-j-cut', 'Lead with sound (J-cuts)', 'editing')];
   state.items.push({...starter('u-0', 'Fast talking-head cuts', 'editing'), kind: 'style', source: {kind: 'link', url: 'https://www.youtube.com/watch?v=x', title: 'How I edit'}});
   state.paused = false;
+  localStorage.clear();
   Object.assign(state, {provider: 'ollama', apiBase: '', apiModel: '', apiConnection: '', connections: {}, endpoints: [], model: 'qwen2.5-coder:7b', keySet: false});
   vi.clearAllMocks();
 });
@@ -173,15 +176,16 @@ describe('Settings → Brain', () => {
   it('shows what it knows, searches it and filters by subject and by you', async () => {
     const {page} = await open();
     expect(rows(page)).toHaveLength(3);
-    expect(within(page).getByText('3 entries · 1 from you')).toBeInTheDocument();
+    expect(within(page).getByRole('radio', {name: /^All/})).toHaveTextContent('All3');
+    expect(within(page).getByRole('radio', {name: /^Yours/})).toHaveTextContent('Yours1');
     fireEvent.change(within(page).getByRole('searchbox', {name: 'Search the brain'}), {target: {value: 'j-cut'}});
     await waitFor(() => expect(rows(page)).toHaveLength(1));
     fireEvent.change(within(page).getByRole('searchbox', {name: 'Search the brain'}), {target: {value: 'nothing like this'}});
     expect(await within(page).findByText('Nothing in the brain matches “nothing like this”.')).toBeInTheDocument();
     fireEvent.change(within(page).getByRole('searchbox', {name: 'Search the brain'}), {target: {value: ''}});
-    fireEvent.click(within(page).getByRole('radio', {name: 'Motion'}));
+    fireEvent.click(within(page).getByRole('radio', {name: /^Motion/}));
     await waitFor(() => expect(rows(page).map(r => r.querySelector('b')?.textContent)).toEqual(['Never move things linearly']));
-    fireEvent.click(within(page).getByRole('radio', {name: 'Yours'}));
+    fireEvent.click(within(page).getByRole('radio', {name: /^Yours/}));
     await waitFor(() => expect(rows(page).map(r => r.querySelector('b')?.textContent)).toEqual(['Fast talking-head cuts']));
   });
 
@@ -202,13 +206,13 @@ describe('Settings → Brain', () => {
 
   it('adds a note of yours, with its subject and kind', async () => {
     const {page, notice} = await open();
-    fireEvent.click(within(page).getByRole('button', {name: 'Add a note'}));
+    fireEvent.click(within(page).getByRole('button', {name: 'New note'}));
     const form = within(page).getByRole('form', {name: 'New note'});
     const save = within(form).getByRole('button', {name: 'Save note'});
     expect(save).toBeDisabled();
     fireEvent.change(within(form).getByRole('textbox', {name: 'Title'}), {target: {value: 'My brand colour'}});
     fireEvent.change(within(form).getByRole('textbox', {name: 'What it should know'}), {target: {value: 'Titles use #7B5CFF.'}});
-    fireEvent.click(within(form).getByRole('radio', {name: 'Motion'}));
+    fireEvent.click(within(form).getByRole('radio', {name: /^Motion/}));
     fireEvent.click(within(form).getByRole('button', {name: 'Kind'}));
     fireEvent.click(screen.getByRole('menuitemradio', {name: 'Rule'}));
     fireEvent.click(save);
@@ -242,53 +246,108 @@ describe('Settings → Brain', () => {
     expect(notice).toHaveBeenCalledWith('Brain exported');
   });
 
-  it('learns from a pasted link, saving only the lessons you keep', async () => {
+  const teachPage = async () => {
     const {page, notice} = await open();
-    fireEvent.click(within(page).getByRole('button', {name: 'Teach Brain'}));
-    const bar = within(page).getByRole('form', {name: 'Teach the brain'});
-    const lookUp = within(bar).getByRole('button', {name: 'Look up'});
-    fireEvent.change(within(bar).getByRole('textbox', {name: 'Video link'}), {target: {value: 'youtube.com/x'}});
-    expect(lookUp).toBeDisabled(); // only full https links
-    fireEvent.change(within(bar).getByRole('textbox', {name: 'Video link'}), {target: {value: 'https://youtu.be/x'}});
+    fireEvent.click(within(page).getByRole('button', {name: 'Teach it…'}));
+    const teaching = await screen.findByRole('region', {name: 'Teach'});
+    return {page: teaching, notice, form: within(teaching).getByRole('form', {name: 'Teach the brain'})};
+  };
+
+  it('learns from a pasted link, saving only the lessons you keep, then shows them in Brain', async () => {
+    const {page, form, notice} = await teachPage();
+    const lookUp = within(form).getByRole('button', {name: 'Look up'});
+    const link = within(form).getByRole('textbox', {name: 'Video link'});
+    fireEvent.change(link, {target: {value: 'not a link'}});
+    expect(lookUp).toBeDisabled();
+    fireEvent.change(link, {target: {value: 'Look at this youtu.be/x'}}); // the helper finds and completes it
+    expect(lookUp).toBeEnabled();
     fireEvent.click(lookUp);
+    expect(ipc.teach.linkInfo).toHaveBeenCalledWith('Look at this youtu.be/x', null); // no sign-in unless you turn it on
     const found = await within(page).findByRole('region', {name: 'Video found'});
     expect(within(found).getByText('How I edit')).toBeInTheDocument();
     expect(within(found).getByText('81 MB')).toBeInTheDocument();
     expect(within(found).getByText('10:35')).toBeInTheDocument();
     fireEvent.click(within(found).getByRole('button', {name: 'Learn from it'}));
-    expect(ipc.teach.study).toHaveBeenCalledWith({kind: 'link', url: 'https://youtu.be/x'});
+    expect(ipc.teach.study).toHaveBeenCalledWith({kind: 'link', url: 'https://youtu.be/x'}, undefined);
     const review = await within(page).findByRole('region', {name: 'Lessons to review'});
     expect(within(review).getByText('Measured: 31 cuts in 60 s')).toBeInTheDocument();
     fireEvent.click(within(review).getByRole('checkbox', {name: /A warm colour look/}));
     await act(async () => fireEvent.click(within(review).getByRole('button', {name: 'Save 1 to the brain'})));
     expect(ipc.brain.learn).toHaveBeenCalledWith([expect.objectContaining({title: 'Cut about every 1.8 s'})], {kind: 'link', url: 'https://youtu.be/x', title: 'How I edit'});
     expect(notice).toHaveBeenCalledWith('Saved 1 lesson to the brain');
-    await waitFor(() => expect(rows(page)[0]).toHaveTextContent('Cut about every 1.8 s'));
+    const brainPage = await screen.findByRole('region', {name: 'Brain'});
+    expect(within(brainPage).getByRole('radio', {name: /^Yours/})).toHaveAttribute('aria-checked', 'true');
+    await waitFor(() => expect(rows(brainPage)[0]).toHaveTextContent('Cut about every 1.8 s'));
   });
 
-  it('studies a video file it is given, and discards the lessons if you say so', async () => {
+  it('asks the AI for lessons about what you want to learn, marked as its own', async () => {
+    vi.mocked(ipc.teach.study).mockImplementationOnce(async () => ({
+      name: 'How I edit',
+      source: {kind: 'link', url: 'https://youtu.be/x', title: 'How I edit'},
+      prompt: 'the beat cuts',
+      lessons: [
+        {draft: {domain: 'editing', kind: 'technique', title: 'Cut on the kick', body: 'Cut a frame before the kick.', tags: ['asked']}, why: 'written by qwen for “the beat cuts”'},
+        {draft: {domain: 'editing', kind: 'style', title: 'Cut about every 1.8 s', body: 'Quick cutting.', tags: []}, why: '31 cuts in 60 s'},
+      ],
+    }));
+    const {page, form} = await teachPage();
+    fireEvent.change(within(form).getByRole('textbox', {name: 'Video link'}), {target: {value: 'https://www.tiktok.com/@a/video/1'}});
+    fireEvent.change(within(form).getByRole('textbox', {name: /What should it learn/}), {target: {value: '  the beat cuts '}});
+    expect(within(form).getByText(/writes lessons for this from what it measures/)).toBeInTheDocument();
+    fireEvent.click(within(form).getByRole('button', {name: 'Look up'}));
+    fireEvent.click(within(await within(page).findByRole('region', {name: 'Video found'})).getByRole('button', {name: 'Learn from it'}));
+    expect(ipc.teach.study).toHaveBeenCalledWith({kind: 'link', url: 'https://www.tiktok.com/@a/video/1'}, 'the beat cuts');
+    const review = await within(page).findByRole('region', {name: 'Lessons to review'});
+    expect(within(review).getByText('the beat cuts')).toBeInTheDocument();
+    const ai = within(review).getByRole('checkbox', {name: /Cut on the kick/}).closest('li')!;
+    expect(ai).toHaveTextContent('AI');
+    expect(ai).toHaveTextContent('Written by qwen for “the beat cuts”');
+  });
+
+  it('studies a video file it is given once you say so, and discards the lessons if you say so', async () => {
     const notice = vi.fn();
     render(<Settings onClose={() => {}} onNotice={notice} teach="C:/clips/vlog.mp4" />);
-    const review = await screen.findByRole('region', {name: 'Lessons to review'});
-    expect(ipc.teach.study).toHaveBeenCalledWith({kind: 'file', path: 'C:/clips/vlog.mp4'});
+    const page = await screen.findByRole('region', {name: 'Teach'});
+    expect(within(page).getByRole('radio', {name: 'Video file'})).toHaveAttribute('aria-checked', 'true');
+    expect(within(page).getByText('vlog.mp4')).toBeInTheDocument();
+    expect(ipc.teach.study).not.toHaveBeenCalled(); // there is time to say what to learn first
+    fireEvent.change(within(page).getByRole('textbox', {name: /What should it learn/}), {target: {value: 'the colour'}});
+    fireEvent.click(within(page).getByRole('button', {name: 'Learn from it'}));
+    const review = await within(page).findByRole('region', {name: 'Lessons to review'});
+    expect(ipc.teach.study).toHaveBeenCalledWith({kind: 'file', path: 'C:/clips/vlog.mp4'}, 'the colour');
     fireEvent.click(within(review).getByRole('button', {name: 'Discard'}));
-    expect(screen.queryByRole('region', {name: 'Lessons to review'})).not.toBeInTheDocument();
+    expect(within(page).queryByRole('region', {name: 'Lessons to review'})).not.toBeInTheDocument();
     expect(ipc.brain.learn).not.toHaveBeenCalled();
   });
 
+  it('keeps teaching while you look at another page', async () => {
+    let answer = (_: unknown) => {};
+    vi.mocked(ipc.teach.study).mockImplementationOnce(() => new Promise(res => (answer = res as typeof answer)));
+    render(<Settings onClose={() => {}} onNotice={() => {}} teach="C:/clips/vlog.mp4" />);
+    fireEvent.click(within(await screen.findByRole('region', {name: 'Teach'})).getByRole('button', {name: 'Learn from it'}));
+    fireEvent.click(screen.getByRole('button', {name: 'About'}));
+    expect(screen.getByLabelText('Learning')).toBeInTheDocument(); // a dot on Teach
+    await act(async () =>
+      answer({name: 'vlog.mp4', source: {kind: 'video', name: 'vlog.mp4'}, lessons: [{draft: {domain: 'editing', kind: 'style', title: 'Slow cuts', body: 'b', tags: []}, why: 'w'}]}),
+    );
+    fireEvent.click(screen.getByRole('button', {name: /^Teach/}));
+    expect(await screen.findByRole('region', {name: 'Lessons to review'})).toHaveTextContent('Slow cuts');
+  });
+
   it('learns your habits from this edit, with a lesson corrected before it is kept', async () => {
-    const {page} = await open();
-    fireEvent.click(within(page).getByRole('button', {name: 'Teach Brain'}));
-    fireEvent.click(within(page).getByRole('button', {name: 'Learn from this edit'}));
+    const {page, form} = await teachPage();
+    fireEvent.click(within(form).getByRole('radio', {name: 'This edit'}));
+    fireEvent.click(within(form).getByRole('button', {name: 'Learn from this edit'}));
     const review = await within(page).findByRole('region', {name: 'Lessons to review'});
+    expect(ipc.teach.edit).toHaveBeenCalledWith(undefined);
     expect(within(review).getByText('Your habits in Summer vlog')).toBeInTheDocument();
     expect(within(review).getByText('Replaces “You cut about every 3.4 s”, learned before')).toBeInTheDocument();
-    expect(within(page).getByRole('button', {name: 'Learn from this edit'})).toBeDisabled(); // not while reviewing
+    expect(within(page).queryByRole('form', {name: 'Teach the brain'})).not.toBeInTheDocument(); // not while reviewing
     fireEvent.click(within(review).getByRole('button', {name: 'Change Your transition: dissolve'}));
-    const form = within(review).getByRole('form', {name: 'Change this lesson'});
+    const change = within(review).getByRole('form', {name: 'Change this lesson'});
     expect(within(review).getByRole('button', {name: 'Save 2 to the brain'})).toBeDisabled(); // finish the change first
-    fireEvent.change(within(form).getByRole('textbox', {name: 'What it should know'}), {target: {value: 'Dissolves only between scenes, never inside one.'}});
-    fireEvent.click(within(form).getByRole('button', {name: 'Save'}));
+    fireEvent.change(within(change).getByRole('textbox', {name: 'What it should know'}), {target: {value: 'Dissolves only between scenes, never inside one.'}});
+    fireEvent.click(within(change).getByRole('button', {name: 'Save'}));
     expect(within(review).getByText('Dissolves only between scenes, never inside one.')).toBeInTheDocument();
     await act(async () => fireEvent.click(within(review).getByRole('button', {name: 'Save 2 to the brain'})));
     expect(ipc.brain.learn).toHaveBeenCalledWith(
@@ -301,30 +360,49 @@ describe('Settings → Brain', () => {
     );
   });
 
+  it('signs in with the browser you choose only once you turn it on, and remembers it', async () => {
+    const {page, form} = await teachPage();
+    fireEvent.change(within(form).getByRole('textbox', {name: 'Video link'}), {target: {value: 'https://vimeo.com/1'}});
+    const signIn = within(form).getByRole('switch', {name: /Use my browser’s sign-in/});
+    expect(signIn).toHaveAttribute('aria-checked', 'false');
+    expect(within(form).queryByRole('radiogroup', {name: 'Sign in with'})).not.toBeInTheDocument();
+    fireEvent.click(signIn);
+    const browsers = within(form).getByRole('radiogroup', {name: 'Sign in with'});
+    expect(within(browsers).getByRole('radio', {name: 'Firefox'})).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(within(browsers).getByRole('radio', {name: 'Edge'}));
+    expect(within(form).getByText(/read from Edge on this computer only to fetch the video, and never kept/)).toBeInTheDocument();
+    fireEvent.click(within(form).getByRole('button', {name: 'Look up'}));
+    expect(ipc.teach.linkInfo).toHaveBeenCalledWith('https://vimeo.com/1', 'edge');
+    fireEvent.click(within(await within(page).findByRole('region', {name: 'Video found'})).getByRole('button', {name: 'Learn from it'}));
+    expect(ipc.teach.study).toHaveBeenCalledWith({kind: 'link', url: 'https://vimeo.com/1', browser: 'edge'}, undefined);
+    expect(localStorage.getItem('cc-teach-sign-in')).toBe('on');
+    expect(localStorage.getItem('cc-teach-browser')).toBe('edge');
+  });
+
   it('lets you stop looking a link up', async () => {
     let answer = (_: unknown) => {};
     vi.mocked(ipc.teach.linkInfo).mockImplementationOnce(() => new Promise(res => (answer = res as typeof answer)));
-    const {page} = await open();
-    fireEvent.click(within(page).getByRole('button', {name: 'Teach Brain'}));
-    const bar = within(page).getByRole('form', {name: 'Teach the brain'});
-    fireEvent.change(within(bar).getByRole('textbox', {name: 'Video link'}), {target: {value: 'https://youtu.be/slow'}});
-    fireEvent.click(within(bar).getByRole('button', {name: 'Look up'}));
-    fireEvent.click(await within(bar).findByRole('button', {name: 'Cancel'}));
+    const {page, form} = await teachPage();
+    fireEvent.change(within(form).getByRole('textbox', {name: 'Video link'}), {target: {value: 'https://youtu.be/slow'}});
+    fireEvent.click(within(form).getByRole('button', {name: 'Look up'}));
+    fireEvent.click(await within(form).findByRole('button', {name: 'Cancel'}));
     expect(ipc.teach.cancel).toHaveBeenCalled();
     await act(async () => answer({url: 'https://youtu.be/slow', title: 'Late'}));
     expect(within(page).queryByRole('region', {name: 'Video found'})).not.toBeInTheDocument(); // a late answer is ignored
-    expect(within(bar).getByRole('button', {name: 'Look up'})).toBeEnabled();
+    expect(within(form).getByRole('button', {name: 'Look up'})).toBeEnabled();
   });
 
-  it('cannot be taught while learning is paused', async () => {
+  it('cannot be taught while learning is paused, until you turn it on there', async () => {
     state.paused = true;
-    const {page} = await open();
-    fireEvent.click(within(page).getByRole('button', {name: 'Teach Brain'}));
-    const bar = within(page).getByRole('form', {name: 'Teach the brain'});
-    expect(within(bar).getByRole('textbox', {name: 'Video link'})).toBeDisabled();
-    expect(within(bar).getByRole('button', {name: 'Choose a video…'})).toBeDisabled();
-    expect(within(bar).getByRole('button', {name: 'Learn from this edit'})).toBeDisabled();
-    expect(within(bar).getByText('Turn learning on to teach it')).toBeInTheDocument();
+    const {form, page, notice} = await teachPage();
+    expect(await within(page).findByText('Learning is paused.')).toBeInTheDocument();
+    expect(within(form).getByRole('textbox', {name: 'Video link'})).toBeDisabled();
+    fireEvent.click(within(form).getByRole('radio', {name: 'Video file'}));
+    expect(within(form).getByRole('button', {name: 'Choose a video…'})).toBeDisabled();
+    await act(async () => fireEvent.click(within(page).getByRole('button', {name: 'Turn learning on'})));
+    expect(ipc.brain.pause).toHaveBeenCalledWith(false);
+    expect(notice).toHaveBeenCalledWith('Learning is on');
+    expect(within(form).getByRole('button', {name: 'Choose a video…'})).toBeEnabled();
   });
 
   it('shows the version on About', async () => {

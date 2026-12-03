@@ -90,7 +90,7 @@ export function MediaBrowser({media, clips, category, onAdd, onRemove, onTeach, 
 /** A file's right-click menu. Teaching the brain needs a video that is on this computer. */
 function tileMenu(m: Media, onAdd: (id: string) => void, onRemove: (id: string) => void, onTeach?: (path: string) => void): MenuEntry[] {
   const items: MenuEntry[] = [{label: 'Add to the timeline', icon: 'plus', run: () => onAdd(m.id)}];
-  if (onTeach && m.kind === 'video') items.push({label: 'Teach the brain…', icon: 'sparkles', disabled: !m.path, run: () => m.path && onTeach(m.path)});
+  if (onTeach && m.kind === 'video') items.push({label: 'Teach the brain…', icon: 'graduation-cap', disabled: !m.path, run: () => m.path && onTeach(m.path)});
   items.push('-', {label: 'Remove from project', icon: 'trash-2', danger: true, kbd: 'Del', run: () => onRemove(m.id)});
   return items;
 }

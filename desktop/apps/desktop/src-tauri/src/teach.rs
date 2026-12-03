@@ -1,13 +1,20 @@
-//! Teaching the brain from a video (Settings → Brain → Teach): a file on this computer, or a pasted link that
-//! the Python helper (`link.download`, yt-dlp) fetches as a small copy. The video is studied with FFmpeg (its
-//! cuts, colour and sound) and the study becomes lessons for the user to review; nothing is saved until they
-//! choose which to keep (`brain_learn`). A fetched copy is deleted once it is studied. The window hears how far
-//! it is (`teach-progress`: the stage, and the download's percent) and can stop it. Looking a link up can be
-//! stopped too, and gives up after [`LOOKUP_LIMIT`].
+//! Teaching the brain from a video (Settings → Teach): a file on this computer, or a pasted link that the
+//! Python helper (`link.download`, yt-dlp) fetches as a small copy, signed in with the user's browser when
+//! they turned that on (the helper reads the sign-in for that fetch only; the app never sees it). The video
+//! is studied with FFmpeg (its cuts, colour and sound) and the study becomes lessons for the user to review;
+//! nothing is saved until they choose which to keep (`brain_learn`). A fetched copy is deleted once it is
+//! studied. The window hears how far it is (`teach-progress`: the stage, and the download's percent) and can
+//! stop it. Looking a link up can be stopped too, and gives up after [`LOOKUP_LIMIT`].
 //!
-//! Teaching it from the user's own edit (`teach_edit`) reads the project as it is in the session and gives the
-//! habits it shows, reviewed the same way.
+//! Teaching it from the user's own edit (`teach_edit`) reads the project as it is in the session and gives
+//! the habits it shows, reviewed the same way.
+//!
+//! Either can come with a prompt, what the user wants to learn ("its transitions and colour"): the AI chosen
+//! in Settings → AI Models then reads the measured lessons with the prompt and writes a few more about it
+//! (`tl_brain::asked`, the `writing` stage). If the AI can't, the measured lessons still come back, with a
+//! note.
 
+use crate::ai::{self, Ai};
 use crate::brain;
 use crate::commands::Shared as Session;
 use crate::speech::{answer, send, start, stop};
@@ -54,16 +61,80 @@ impl Drop for Busy<'_> {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Material {
-    File { path: String },
-    Link { url: String },
+    File {
+        path: String,
+    },
+    /// `browser`: whose sign-in to use for a video that needs one (only when the user turned it on).
+    Link {
+        url: String,
+        #[serde(default)]
+        browser: Option<String>,
+    },
 }
 
-/// A studied video or edit: how it is called, where it came from, and the lessons to review.
+/// A studied video or edit: how it is called, where it came from, and the lessons to review (the AI's for the
+/// prompt first). `note` says why the AI wrote none when it was asked to.
 #[derive(Debug, Serialize)]
 pub struct Taught {
     pub name: String,
     pub source: Source,
     pub lessons: Vec<Lesson>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+/// The prompt, if there is one worth asking about.
+fn asked(prompt: Option<String>) -> Option<String> {
+    prompt
+        .map(|p| {
+            p.trim()
+                .chars()
+                .take(tl_brain::asked::PROMPT_MOST)
+                .collect::<String>()
+        })
+        .filter(|p| !p.is_empty())
+}
+
+/// The measured lessons with the AI's for the prompt in front of them, and a note when it wrote none. Stops
+/// early (as "cancelled") when the teaching is cancelled.
+async fn with_asked(
+    ai: &Ai,
+    prompt: &Option<String>,
+    name: &str,
+    measured: Vec<Lesson>,
+    cancel: &AtomicBool,
+) -> Answer<(Vec<Lesson>, Option<String>)> {
+    let Some(prompt) = prompt else {
+        return Ok((measured, None));
+    };
+    let (system, message) = tl_brain::asked::request(prompt, name, &measured);
+    let work = std::pin::pin!(ai::write(ai, &system, &message));
+    let watch = std::pin::pin!(async {
+        while !cancel.load(Ordering::SeqCst) {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    });
+    let got = match futures_util::future::select(work, watch).await {
+        futures_util::future::Either::Left((got, _)) => got,
+        futures_util::future::Either::Right(_) => return Err("cancelled".into()),
+    };
+    let (mut lessons, note) = match got {
+        Ok((answer, model)) => {
+            let lessons = tl_brain::asked::parse(&answer, prompt, &model);
+            let note = lessons
+                .is_empty()
+                .then(|| format!("{model} didn't write lessons for your prompt. Try asking in other words."));
+            (lessons, note)
+        }
+        Err(why) => (
+            vec![],
+            Some(format!("The AI couldn't write lessons for your prompt: {why}")),
+        ),
+    };
+    lessons.extend(measured);
+    Ok((lessons, note))
 }
 
 fn facts(s: Study) -> VideoFacts {
@@ -134,7 +205,7 @@ fn downloads(app: &tauri::AppHandle) -> Answer<PathBuf> {
 
 /// What a pasted link is (its title, creator, length, size, licence and picture), without fetching it.
 #[tauri::command]
-pub async fn teach_link_info(t: State<'_, Teaching>, url: String) -> Answer<Value> {
+pub async fn teach_link_info(t: State<'_, Teaching>, url: String, browser: Option<String>) -> Answer<Value> {
     let slot = t.looking.clone();
     tauri::async_runtime::spawn_blocking(move || {
         // a watchdog stops a lookup that takes too long (a hung site or network)
@@ -156,7 +227,12 @@ pub async fn teach_link_info(t: State<'_, Teaching>, url: String) -> Answer<Valu
                 }
             })
         };
-        let got = ask(&slot, "link.info", json!({ "url": url }), |_| {});
+        let got = ask(
+            &slot,
+            "link.info",
+            json!({ "url": url, "browser": browser }),
+            |_| {},
+        );
         done.store(true, Ordering::SeqCst);
         let _ = watch.join();
         if late.load(Ordering::SeqCst) {
@@ -170,7 +246,13 @@ pub async fn teach_link_info(t: State<'_, Teaching>, url: String) -> Answer<Valu
 
 /// The lessons the open project gives: the user's own habits, for them to review.
 #[tauri::command]
-pub fn teach_edit(b: State<'_, brain::Shared>, s: State<'_, Session>) -> Answer<Taught> {
+pub async fn teach_edit(
+    b: State<'_, brain::Shared>,
+    s: State<'_, Session>,
+    ai: State<'_, Ai>,
+    t: State<'_, Teaching>,
+    prompt: Option<String>,
+) -> Answer<Taught> {
     if b.paused()? {
         return Err("Learning is paused. Turn it on to teach the brain.".into());
     }
@@ -180,10 +262,20 @@ pub fn teach_edit(b: State<'_, brain::Shared>, s: State<'_, Session>) -> Answer<
     };
     let mut lessons = edit_lessons(&project);
     b.mark_known(&mut lessons, &source)?;
+    let prompt = asked(prompt);
+    t.cancel.store(false, Ordering::SeqCst);
+    // with nothing measured yet there is nothing for the AI to read
+    let (lessons, note) = if lessons.is_empty() {
+        (lessons, None)
+    } else {
+        with_asked(&ai, &prompt, &project.name, lessons, &t.cancel).await?
+    };
     Ok(Taught {
         name: project.name,
         source,
         lessons,
+        prompt,
+        note,
     })
 }
 
@@ -193,7 +285,9 @@ pub async fn teach_study(
     app: tauri::AppHandle,
     b: State<'_, brain::Shared>,
     t: State<'_, Teaching>,
+    ai: State<'_, Ai>,
     material: Material,
+    prompt: Option<String>,
 ) -> Answer<Taught> {
     if b.paused()? {
         return Err("Learning is paused. Turn it on to teach the brain.".into());
@@ -220,7 +314,7 @@ pub async fn teach_study(
                 .unwrap_or(path);
             (file, name.clone(), Source::Video { name }, false)
         }
-        Material::Link { url } => {
+        Material::Link { url, browser } => {
             emit("download", Some(0.0));
             let dir = downloads(&app)?;
             // what a cancelled or failed fetch left behind (only one teaching runs at a time)
@@ -231,9 +325,14 @@ pub async fn teach_study(
                 let dir = dir.to_string_lossy().to_string();
                 let url = url.clone();
                 move || {
-                    ask(&slot, "link.download", json!({ "url": url, "dir": dir }), |p| {
-                        let _ = progress.emit("teach-progress", p.clone());
-                    })
+                    ask(
+                        &slot,
+                        "link.download",
+                        json!({ "url": url, "dir": dir, "browser": browser }),
+                        |p| {
+                            let _ = progress.emit("teach-progress", p.clone());
+                        },
+                    )
                 }
             })
             .await
@@ -280,10 +379,21 @@ pub async fn teach_study(
     }
     let mut lessons = lessons(&facts(studied??), &name);
     b.mark_known(&mut lessons, &source)?;
+    let prompt = asked(prompt);
+    if prompt.is_some() && !lessons.is_empty() {
+        emit("writing", None);
+    }
+    let (lessons, note) = if lessons.is_empty() {
+        (lessons, None)
+    } else {
+        with_asked(&ai, &prompt, &name, lessons, &t.cancel).await?
+    };
     Ok(Taught {
         name,
         source,
         lessons,
+        prompt,
+        note,
     })
 }
 

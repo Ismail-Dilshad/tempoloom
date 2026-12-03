@@ -15,7 +15,7 @@ speech = [
     "sherpa-onnx>=2.0.3",
 ]
 # Videos from a pasted link, for the brain.
-link = ["yt-dlp>=2025.1.1"]
+link = ["yt-dlp[default,curl-cffi]>=2025.1.1"]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6"]

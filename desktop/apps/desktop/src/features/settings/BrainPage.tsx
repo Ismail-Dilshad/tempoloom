@@ -1,21 +1,22 @@
 // Settings → Brain: what the AI knows about editing and motion. It starts with curated starter knowledge and
-// learns only what you approve; here you search it, read where each thing came from, write your own notes,
-// change or delete anything, teach it from a video (Teach.tsx), pause learning, move it to another computer
-// (export and import), or reset it to the starter knowledge.
+// learns only what you approve; here you search it, filter it (each filter says how much it holds), read where
+// each thing came from, write your own notes, change or delete anything, pause learning, move it to another
+// computer (export and import), or reset it to the starter knowledge. Teaching it is on its own page (Teach).
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {SearchField} from '@/ui/SearchField';
-import {Icon} from '@/ui/Icon';
+import {Pills, Row, RowMore, Rows, RowSlot, SetPage, Switch} from './parts';
+import {Icon, type IconName} from '@/ui/Icon';
 import {KINDS, NoteForm} from './NoteForm';
-import {TeachBar, TeachStageView, useTeach} from './Teach';
 import {brain, pick, type BrainDraft, type BrainItem, type BrainKind, type BrainSource, type BrainStats} from '@/lib/ipc';
 
-type Scope = 'all' | 'editing' | 'motion' | 'mine';
-const SCOPES: [Scope, string][] = [
-  ['all', 'All'],
-  ['editing', 'Editing'],
-  ['motion', 'Motion'],
-  ['mine', 'Yours'],
+export type Scope = 'all' | 'editing' | 'motion' | 'mine';
+const SCOPES: [Scope, string, (s: BrainStats) => number][] = [
+  ['all', 'All', s => s.total],
+  ['editing', 'Editing', s => s.editing],
+  ['motion', 'Motion', s => s.motion],
+  ['mine', 'Yours', s => s.learned],
 ];
+const SOURCE_ICON: Record<BrainSource['kind'], IconName> = {starter: 'book-open', note: 'pencil', video: 'film', link: 'link-2', edit: 'layers'};
 const kindName = (k: BrainKind) => KINDS.find(x => x[0] === k)?.[1] ?? k;
 
 /** Where an item came from, in a few words. */
@@ -44,16 +45,15 @@ export function sourceName(s: BrainSource): string {
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** `teach`: a video file to learn from as the page opens (Teach the brain… on a library file). */
-export function BrainPage({onNotice, teach}: {onNotice: (message: string, bad?: boolean) => void; teach?: string}) {
-  const [scope, setScope] = useState<Scope>('all');
+/** `start`: what to show first (Yours, once lessons are saved). `onTeach`: opens Teach. */
+export function BrainPage({onNotice, start = 'all', onTeach}: {onNotice: (message: string, bad?: boolean) => void; start?: Scope; onTeach: () => void}) {
+  const [scope, setScope] = useState<Scope>(start);
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<BrainItem[] | null>(null);
   const [stats, setStats] = useState<BrainStats | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   /** The item being changed, or 'new' for a note being written. */
   const [editing, setEditing] = useState<string | null>(null);
-  const [showTeaching, setShowTeaching] = useState(false);
   const [resetting, setResetting] = useState(false);
   const asked = useRef(0);
 
@@ -72,21 +72,6 @@ export function BrainPage({onNotice, teach}: {onNotice: (message: string, bad?: 
       }
     }
   }, [query, scope, onNotice]);
-
-  const t = useTeach(onNotice, () => {
-    setScope('mine');
-    setQuery('');
-    void load();
-  });
-  const started = useRef(false);
-  useEffect(() => {
-    if (teach && stats && !started.current) {
-      started.current = true;
-      if (stats.paused) onNotice('Learning is paused. Turn it on to teach the brain.', true);
-      else t.learnFile(teach);
-    }
-  }, [teach, stats, t, onNotice]);
-  const teaching = t.state.phase !== 'idle' && t.state.phase !== 'looking';
 
   // searching waits for a short pause in typing
   useEffect(() => {
@@ -128,35 +113,76 @@ export function BrainPage({onNotice, teach}: {onNotice: (message: string, bad?: 
     }
   };
 
-  return (
-    <div className="cc-set-body cc-brain">
-      <header className="cc-set-heading">
-        <div>
-          <h3>Brain</h3>
-          <p className="cc-set-note">{stats ? `${stats.total} ${stats.total === 1 ? 'entry' : 'entries'} · ${stats.learned} from you` : 'Loading knowledge…'}</p>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          className="cc-switch cc-brain-learn"
-          aria-checked={stats ? !stats.paused : true}
-          disabled={!stats}
-          onClick={() => stats && void run(() => brain.pause(!stats.paused), stats.paused ? 'Learning is on' : 'Learning paused')}
-        >
-          <span className="cc-track" aria-hidden="true" />
-          <span>Learning</span>
-        </button>
-      </header>
+  const foot = resetting ? (
+    <div className="cc-brain-confirm" role="alertdialog" aria-label="Reset the brain">
+      <p>
+        <b>Reset the brain?</b> It forgets everything it learned from you and goes back to its starter knowledge. This can’t be undone, so export it first if you
+        might want it back.
+      </p>
+      <button type="button" className="cc-btn sm ghost" onClick={() => setResetting(false)}>
+        Cancel
+      </button>
+      <button
+        type="button"
+        className="cc-btn sm cc-danger-solid"
+        onClick={() =>
+          void run(() => brain.reset(), 'The brain is back to its starter knowledge').then(() => {
+            setResetting(false);
+            setScope('all');
+            setQuery('');
+            setOpen(null);
+            setEditing(null);
+          })
+        }
+      >
+        Reset brain
+      </button>
+    </div>
+  ) : (
+    <>
+      <button type="button" className="cc-btn sm ghost" onClick={onTeach}>
+        <Icon name="graduation-cap" />
+        <span>Teach it…</span>
+      </button>
+      <span className="cc-set-gap" />
+      <button type="button" className="cc-btn sm ghost" onClick={() => void exportBrain()}>
+        <Icon name="download" />
+        <span>Export…</span>
+      </button>
+      <button type="button" className="cc-btn sm ghost" onClick={() => void importBrain()}>
+        <Icon name="upload" />
+        <span>Import…</span>
+      </button>
+      <button type="button" className="cc-btn sm ghost cc-danger" onClick={() => setResetting(true)}>
+        <Icon name="rotate-ccw" />
+        <span>Reset brain…</span>
+      </button>
+    </>
+  );
 
-      <div className="cc-brain-tools" hidden={teaching}>
+  return (
+    <SetPage
+      title="Brain"
+      note="What Ask AI knows about editing and motion. It learns only what you approve."
+      className="cc-brain"
+      foot={foot}
+      aside={
+        <Switch
+          className="cc-set-aside-switch"
+          on={stats ? !stats.paused : true}
+          disabled={!stats}
+          onChange={() => stats && void run(() => brain.pause(!stats.paused), stats.paused ? 'Learning is on' : 'Learning paused')}
+        >
+          <span className="cc-set-switch-text">
+            <b>Learning</b>
+            <small>{!stats ? '' : stats.paused ? 'Paused' : 'On'}</small>
+          </span>
+        </Switch>
+      }
+    >
+      <div className="cc-set-tools">
         <SearchField className="cc-set-search" value={query} label="Search the brain" onChange={e => setQuery(e.target.value)} />
-        <div className="cc-brain-scopes" role="radiogroup" aria-label="Show">
-          {SCOPES.map(([id, label]) => (
-            <button key={id} type="button" role="radio" aria-checked={scope === id} onClick={() => setScope(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <Pills label="Show" value={scope} onChange={setScope} options={SCOPES.map(([id, label, count]) => ({id, label, count: stats ? count(stats) : undefined}))} />
         <button
           type="button"
           className="cc-btn sm primary"
@@ -167,113 +193,64 @@ export function BrainPage({onNotice, teach}: {onNotice: (message: string, bad?: 
           }}
         >
           <Icon name="plus" />
-          <span>Add a note</span>
+          <span>New note</span>
         </button>
       </div>
 
       <div className="cc-set-scroll">
-        {teaching && <TeachStageView t={t} />}
-        {!teaching && editing === 'new' && <NoteForm onSave={save} onCancel={() => setEditing(null)} />}
-        {teaching || items === null ? null : items.length === 0 ? (
-          <p className="cc-set-empty">{query ? `Nothing in the brain matches “${query.trim()}”.` : scope === 'mine' ? 'Nothing from you yet. Add a note to teach it how you like to work.' : 'Nothing here.'}</p>
-        ) : (
-          <ul className="cc-set-rows" aria-label="Knowledge">
-            {items.map(it =>
-              editing === it.id ? (
-                <li key={it.id}>
-                  <NoteForm draft={it} onSave={save} onCancel={() => setEditing(null)} />
-                </li>
-              ) : (
-                <li key={it.id} className="cc-set-entry" data-open={open === it.id ? '' : undefined}>
-                  <button type="button" className="cc-set-row" aria-expanded={open === it.id} onClick={() => setOpen(open === it.id ? null : it.id)}>
-                    <span className="cc-set-row-text">
-                      <b dir="auto">{it.title}</b>
-                      <span className="cc-set-row-caption" dir="auto">
-                        {it.body}
-                      </span>
-                    </span>
-                    <span className="cc-set-row-tag">{kindName(it.kind)}</span>
-                    <Icon name="chevron-down" />
-                  </button>
-                  {open === it.id && (
-                    <footer className="cc-brain-more">
-                      <span className="cc-brain-source">
-                        {sourceName(it.source)}
-                        {it.source.kind === 'link' && (
-                          <span className="cc-brain-url" dir="ltr">
-                            {it.source.url}
-                          </span>
-                        )}
-                      </span>
-                      <button type="button" className="cc-btn sm ghost" onClick={() => setEditing(it.id)}>
-                        <Icon name="pencil" />
-                        <span>Edit</span>
-                      </button>
-                      <button type="button" className="cc-btn sm ghost cc-danger" onClick={() => void run(() => brain.remove(it.id), 'Deleted from the brain')}>
-                        <Icon name="trash-2" />
-                        <span>Delete</span>
-                      </button>
-                    </footer>
-                  )}
-                </li>
-              ),
+        {editing === 'new' && <NoteForm onSave={save} onCancel={() => setEditing(null)} />}
+        {items === null ? null : items.length === 0 ? (
+          <div className="cc-set-empty">
+            <p>{query ? `Nothing in the brain matches “${query.trim()}”.` : scope === 'mine' ? 'Nothing from you yet. Write a note, or teach it from a video you like.' : 'Nothing here.'}</p>
+            {!query && scope === 'mine' && (
+              <button type="button" className="cc-btn sm" onClick={onTeach}>
+                <Icon name="graduation-cap" />
+                <span>Teach it</span>
+              </button>
             )}
-          </ul>
-        )}
-      </div>
-
-      <div id="brain-teaching-controls" hidden={!showTeaching}>
-        <TeachBar t={t} paused={stats?.paused ?? false} />
-      </div>
-
-      <footer className="cc-brain-foot">
-        {resetting ? (
-          <div className="cc-brain-confirm" role="alertdialog" aria-label="Reset the brain">
-            <p>
-              <b>Reset the brain?</b> It forgets everything it learned from you and goes back to its starter knowledge. This can’t be undone, so export it first if
-              you might want it back.
-            </p>
-            <button type="button" className="cc-btn sm ghost" onClick={() => setResetting(false)}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="cc-btn sm cc-danger-solid"
-              onClick={() =>
-                void run(() => brain.reset(), 'The brain is back to its starter knowledge').then(() => {
-                  setResetting(false);
-                  setScope('all');
-                  setQuery('');
-                  setOpen(null);
-                  setEditing(null);
-                })
-              }
-            >
-              Reset brain
-            </button>
           </div>
         ) : (
-          <>
-            <button type="button" className="cc-btn sm ghost" aria-expanded={showTeaching} aria-controls="brain-teaching-controls" onClick={() => setShowTeaching(!showTeaching)}>
-              <Icon name="sparkles" />
-              Teach Brain
-            </button>
-            <span className="cc-brain-gap" />
-            <button type="button" className="cc-btn sm ghost" onClick={() => void exportBrain()}>
-              <Icon name="download" />
-              <span>Export…</span>
-            </button>
-            <button type="button" className="cc-btn sm ghost" onClick={() => void importBrain()}>
-              <Icon name="upload" />
-              <span>Import…</span>
-            </button>
-            <button type="button" className="cc-btn sm ghost cc-danger" onClick={() => setResetting(true)}>
-              <Icon name="rotate-ccw" />
-              <span>Reset brain…</span>
-            </button>
-          </>
+          <Rows label="Knowledge">
+            {items.map(it =>
+              editing === it.id ? (
+                <RowSlot key={it.id}>
+                  <NoteForm draft={it} onSave={save} onCancel={() => setEditing(null)} />
+                </RowSlot>
+              ) : (
+                <Row
+                  key={it.id}
+                  open={open === it.id}
+                  onToggle={() => setOpen(open === it.id ? null : it.id)}
+                  mark={SOURCE_ICON[it.source.kind]}
+                  markOn={it.source.kind !== 'starter'}
+                  title={it.title}
+                  caption={it.body}
+                  tag={kindName(it.kind)}
+                >
+                  <RowMore className="cc-brain-more">
+                    <span className="cc-brain-source">
+                      {sourceName(it.source)}
+                      {it.source.kind === 'link' && (
+                        <span className="cc-brain-url" dir="ltr">
+                          {it.source.url}
+                        </span>
+                      )}
+                    </span>
+                    <button type="button" className="cc-btn sm ghost" onClick={() => setEditing(it.id)}>
+                      <Icon name="pencil" />
+                      <span>Edit</span>
+                    </button>
+                    <button type="button" className="cc-btn sm ghost cc-danger" onClick={() => void run(() => brain.remove(it.id), 'Deleted from the brain')}>
+                      <Icon name="trash-2" />
+                      <span>Delete</span>
+                    </button>
+                  </RowMore>
+                </Row>
+              ),
+            )}
+          </Rows>
         )}
-      </footer>
-    </div>
+      </div>
+    </SetPage>
   );
 }

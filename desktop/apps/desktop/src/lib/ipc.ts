@@ -274,10 +274,13 @@ export const brain = {
   learn: (lessons: BrainDraft[], source: BrainSource) => invoke<number>('brain_learn', {lessons, source}),
 };
 
-// Teaching the brain from a video (a file on this computer, or a pasted link fetched as a small copy by the
-// Python helper, studied with FFmpeg) or from your own edit, as lessons you review. Nothing is saved until you
-// choose.
-export type TeachMaterial = {kind: 'file'; path: string} | {kind: 'link'; url: string};
+// Teaching the brain from a video (a file on this computer, or a pasted link from almost any video site fetched
+// as a small copy by the Python helper, studied with FFmpeg) or from your own edit, as lessons you review; with
+// a prompt, the AI from Settings → AI Models adds lessons about it. Nothing is saved until you choose.
+/** `browser`: whose sign-in fetches a link that needs one (only when you turned that on). */
+export type TeachMaterial = {kind: 'file'; path: string} | {kind: 'link'; url: string; browser?: string | null};
+/** Browsers whose sign-in can fetch a video that needs one. */
+export type SignInBrowser = 'firefox' | 'chrome' | 'edge' | 'brave';
 /** What a pasted link is, before anything is fetched. */
 export interface LinkInfo {
   url: string;
@@ -297,18 +300,24 @@ export interface Lesson {
   why: string;
   replaces?: string;
 }
+/** A studied video or edit. With a prompt, the AI's lessons for it come first (tagged `asked`); `note` says
+ * why it wrote none. */
 export interface Taught {
   name: string;
   source: BrainSource;
   lessons: Lesson[];
+  prompt?: string;
+  note?: string;
 }
-export type TeachStage = 'download' | 'picture' | 'sound';
+/** Fetching a link, watching, listening, then (with a prompt) the AI writing lessons for it. */
+export type TeachStage = 'download' | 'picture' | 'sound' | 'writing';
 
 export const teach = {
-  linkInfo: (url: string) => invoke<LinkInfo>('teach_link_info', {url}),
-  study: (material: TeachMaterial) => invoke<Taught>('teach_study', {material}),
+  linkInfo: (url: string, browser?: SignInBrowser | null) => invoke<LinkInfo>('teach_link_info', {url, browser: browser ?? null}),
+  /** `prompt`: what you want to learn from it, for the AI to write lessons about. */
+  study: (material: TeachMaterial, prompt?: string) => invoke<Taught>('teach_study', {material, prompt: prompt || null}),
   /** The habits the open project shows (your own edit). */
-  edit: () => invoke<Taught>('teach_edit'),
+  edit: (prompt?: string) => invoke<Taught>('teach_edit', {prompt: prompt || null}),
   cancel: () => invoke<void>('teach_cancel'),
   /** Where the study is: its stage, and how much is downloaded (percent) while fetching a link. */
   onProgress(fn: (p: {stage: TeachStage; percent: number | null}) => void): () => void {

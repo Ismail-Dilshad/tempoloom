@@ -1,8 +1,8 @@
 import {useEffect, useState} from 'react';
 import {AI_CHANGED} from '@/features/assistant/Assistant';
 import {ai, type AiConnection, type AiProvider, type AiSetup, type AiStatus} from '@/lib/ipc';
-import {Icon} from '@/ui/Icon';
 import {SearchField} from '@/ui/SearchField';
+import {Row, Rows, SetPage} from './parts';
 
 interface ProviderRow {
   id: string;
@@ -74,52 +74,40 @@ export function AiPage({onNotice}: {onNotice: (message: string, bad?: boolean) =
   const current = providers.find(row => row.id === currentId);
   const currentModel = setup && current ? savedModel(setup, current) : '';
   return (
-    <div className="cc-set-body cc-connect">
-      <header className="cc-set-heading">
-        <div>
-          <h3>AI Models</h3>
-          <p className="cc-set-note">
-            {current ? <>Ask AI uses {current.name}{currentModel && <> · <bdi>{currentModel}</bdi></>}</> : 'Choose a provider and model for Ask AI.'}
-          </p>
-        </div>
-      </header>
-      <div className="cc-connect-search">
+    <SetPage
+      title="AI Models"
+      className="cc-connect"
+      note={current ? <>Ask AI uses {current.name}{currentModel && <> · <bdi>{currentModel}</bdi></>}</> : 'Choose a provider and model for Ask AI.'}
+    >
+      <div className="cc-set-tools">
         <SearchField className="cc-set-search" label="Search providers" value={query} onChange={e => setQuery(e.target.value)} disabled={busy} />
       </div>
       <div className="cc-set-scroll cc-connect-list">
         {!setup && <p className="cc-set-empty" role="status">{loadError || 'Loading connections…'}</p>}
         {setup && visible.every(group => !group.providers.length) && <p className="cc-set-empty" role="status">No providers match your search.</p>}
         {setup && visible.filter(group => group.providers.length > 0).map(group => (
-          <section key={group.name} aria-label={group.name}>
+          <section key={group.name} className="cc-set-section" aria-label={group.name}>
             <h4>{group.name}</h4>
-            <ul className="cc-set-rows">
+            <Rows>
               {group.providers.map(row => {
                 const expanded = open === row.id;
                 const active = currentId === row.id;
                 const connected = row.transport === 'ollama' ? active || !!setup.settings.ollamaModel : hasKey(setup, row);
                 return (
-                  <li key={row.id} className="cc-set-entry" data-open={expanded ? '' : undefined}>
-                    <button type="button" className="cc-set-row" aria-expanded={expanded}
-                      aria-label={(expanded ? 'Close' : connected ? 'Manage' : 'Connect') + ' ' + row.name}
-                      disabled={busy} onClick={() => setOpen(expanded ? undefined : row.id)}>
-                      <span className="cc-set-row-text">
-                        <b>{row.name}</b>
-                        <span className="cc-set-row-caption">{row.description}</span>
-                      </span>
-                      <span className="cc-set-row-tag" data-active={active ? '' : undefined}>
-                        {active ? 'In use' : connected ? 'Manage' : 'Connect'}
-                      </span>
-                      <Icon name="chevron-down" />
-                    </button>
-                    {expanded && <ProviderConnection row={row} setup={setup} setSetup={setSetup} busy={busy} setBusy={setBusy} onNotice={onNotice} />}
-                  </li>
+                  <Row key={row.id} open={expanded} onToggle={() => setOpen(expanded ? undefined : row.id)} disabled={busy}
+                    label={(expanded ? 'Close' : connected ? 'Manage' : 'Connect') + ' ' + row.name}
+                    mark={row.transport === 'ollama' ? 'monitor' : group.name === 'Model routers' ? 'cloud' : 'sparkles'} markOn={active}
+                    title={row.name} caption={row.description} active={active}
+                    tag={active ? 'In use' : connected ? 'Manage' : 'Connect'}>
+                    <ProviderConnection row={row} setup={setup} setSetup={setSetup} busy={busy} setBusy={setBusy} onNotice={onNotice} />
+                  </Row>
                 );
               })}
-            </ul>
+            </Rows>
           </section>
         ))}
       </div>
-    </div>
+    </SetPage>
   );
 }
 
@@ -213,7 +201,7 @@ function ProviderConnection({row, setup, setSetup, busy, setBusy, onNotice}: Con
     (model.name + ' ' + model.about).toLowerCase().includes(search.trim().toLowerCase())) ?? [];
   const model = manual.trim() || selected || (local ? status?.model : undefined);
   return (
-    <div className="cc-connect-detail" aria-label={row.name + ' connection'}>
+    <div className="cc-set-more cc-connect-detail" role="group" aria-label={row.name + ' connection'}>
       <form className="cc-connect-credentials" onSubmit={e => { e.preventDefault(); void update(discover); }}>
         {local ? (
           <label className="cc-set-field"><span>Local Ollama address</span>

@@ -428,31 +428,10 @@ struct Done {
     used: Vec<Used>,
 }
 
-/// Answers the conversation's last message (a stream of `ai-piece` events, then `ai-done`). `id` names the
-/// answer for its events and for Stop; `references` are what the user pointed at, in words.
-#[tauri::command]
-#[allow(clippy::too_many_arguments)]
-pub async fn ai_chat(
-    app: tauri::AppHandle,
-    ai: State<'_, Ai>,
-    b: State<'_, brain::Shared>,
-    session: State<'_, Session>,
-    id: String,
-    turns: Vec<Turn>,
-    references: Vec<String>,
-    selection: Vec<String>,
-    playhead: f64,
-) -> Answer<()> {
-    let turns = chat::history(&turns);
-    let question = turns
-        .iter()
-        .rev()
-        .find(|t| t.role == Role::User)
-        .map(|t| t.text.clone())
-        .ok_or("Write a message first.")?;
+/// Who answers now, with what (from Settings → AI Models).
+async fn target(ai: &Ai) -> Answer<Target> {
     let settings = ai.settings();
-    // who answers, with what
-    let target = match settings.provider {
+    Ok(match settings.provider {
         Provider::Compatible => {
             let selected = settings.active_api();
             let base = api_base(&selected.base)?;
@@ -482,7 +461,64 @@ pub async fn ai_chat(
                 model,
             }
         }
-    };
+    })
+}
+
+impl Target {
+    /// The model's name, for people.
+    fn model(&self) -> &str {
+        match self {
+            Target::Compatible { model, .. }
+            | Target::Ollama { model, .. }
+            | Target::Claude { model, .. } => model,
+        }
+    }
+}
+
+/// How long one whole answer for the brain may take.
+const WRITE_LIMIT: Duration = Duration::from_secs(120);
+
+/// One whole answer to one message, with the model that wrote it (for the brain's teaching, which reads the
+/// answer as a whole rather than showing it as it comes).
+pub(crate) async fn write(ai: &Ai, system: &str, message: &str) -> Answer<(String, String)> {
+    let target = target(ai).await?;
+    let turns = [Turn {
+        role: Role::User,
+        text: message.to_string(),
+    }];
+    let mut text = String::new();
+    tokio::time::timeout(
+        WRITE_LIMIT,
+        stream(&ai.http, &target, system, &turns, |piece| text.push_str(&piece)),
+    )
+    .await
+    .map_err(|_| "The AI took too long to answer.".to_string())??;
+    Ok((text, target.model().to_string()))
+}
+
+/// Answers the conversation's last message (a stream of `ai-piece` events, then `ai-done`). `id` names the
+/// answer for its events and for Stop; `references` are what the user pointed at, in words.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn ai_chat(
+    app: tauri::AppHandle,
+    ai: State<'_, Ai>,
+    b: State<'_, brain::Shared>,
+    session: State<'_, Session>,
+    id: String,
+    turns: Vec<Turn>,
+    references: Vec<String>,
+    selection: Vec<String>,
+    playhead: f64,
+) -> Answer<()> {
+    let turns = chat::history(&turns);
+    let question = turns
+        .iter()
+        .rev()
+        .find(|t| t.role == Role::User)
+        .map(|t| t.text.clone())
+        .ok_or("Write a message first.")?;
+    let target = target(&ai).await?;
     // what it is told
     let known = b.recall(&question, RECALL, RECALL_MINE)?;
     let used: Vec<Used> = known

@@ -41,7 +41,7 @@ interface Props {
   onImport: () => void;
   onAdd: (media: string) => void;
   onRemove: (media: string) => void;
-  /** Opens Settings → Brain to learn from a video file. */
+  /** Opens Settings → Teach with a video file chosen to learn from. */
   onTeach?: (path: string) => void;
   /** Adds a text clip with these fields at the playhead. */
   onAddText: (fields: TextFields) => void;

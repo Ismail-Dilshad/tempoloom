@@ -5,6 +5,7 @@
 //! write, and lessons from videos, links (`lessons`) and their own edits (`edit`). Every item keeps where it
 //! came from. Search is full text (FTS5). Reset empties it back to the starter knowledge.
 
+pub mod asked;
 pub mod edit;
 pub mod lessons;
 

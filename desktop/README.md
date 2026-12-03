@@ -116,20 +116,33 @@ Like CapCut, it has two sides: the **app** edits on your computer and works offl
 > web editor's stylesheets keep only the rules the app still uses.
 > Settings (the main menu, or Ctrl+,) has the AI's **brain**: what it knows about editing and motion, in a
 > SQLite database on this computer (brain.db in the app's data folder, shared by every project). It starts with
-> about 60 items of curated starter knowledge and learns only what you approve. Search it, filter it (Editing,
-> Motion, Yours), open an item to see where it came from, write your own notes, change or delete anything,
-> pause learning, export or import it as one file, and reset it to the starter knowledge (after you confirm).
-> **Teach it from a video**: paste a link (it is looked up first: title, creator, length, size and licence;
-> then yt-dlp in the Python helper fetches a small copy of at most 720p), choose a video file, or right-click a
-> video in the library and pick Teach the brain…. FFmpeg studies its first 15 minutes on this computer (its
-> cuts, colour and loudness, its pauses) and what it noticed comes back as lessons (its shape and length, how
-> often it cuts, a faster opening, its colour look, its mix, how tight its pauses are), each with the numbers
-> behind it. Tick the ones to keep and only those are saved; a fetched copy is deleted once studied. Looking
-> a link up can be cancelled and gives up after 45 seconds. **Learn from this edit** reads your open project for
-> your own habits (format, how often you cut and how you open, your transitions, how your titles and captions
-> look, your colour grade, how your music sits, your use of speed), each only when enough of the edit agrees.
-> Any lesson can be changed before it is kept (a correction). Learning from the same video or edit again
-> updates what it learned rather than repeating it. In Ask AI, **Remember this** beside a message of yours keeps
+> about 60 items of curated starter knowledge and learns only what you approve. Search it, filter it (All,
+> Editing, Motion, Yours, each with how much it holds), open an item to see where it came from, write your own
+> notes, change or delete anything, pause learning, export or import it as one file, and reset it to the
+> starter knowledge (after you confirm).
+> **Settings → Teach** teaches it: choose **Link**, **Video file** or **This edit**, and optionally say **what
+> it should learn** ("how the cuts land on the beat, and the warm colour look"). A link can come from YouTube,
+> TikTok, Instagram, Facebook, Dailymotion, Twitch and the many other sites yt-dlp knows, or point straight at
+> a video file. For private videos and sites that ask for a sign-in (Vimeo, Reddit), turn on **Use my
+> browser's sign-in** and pick Firefox, Chrome, Edge or Brave: the helper reads that browser's sign-in on this
+> computer for that fetch only and never keeps it (off by default; Chrome, Edge and Brave must be closed, and
+> Firefox works most reliably on Windows); paste it any way (share text around it, without https://). It is
+> looked up first (title, creator, length, size and licence), then the Python helper fetches a small copy near
+> 720p (yt-dlp with its extras, which TikTok needs). Protected (DRM) videos can't be fetched: download those
+> yourself and use Video file. Right-click a video in the library and pick Teach the brain… to open Teach with
+> it chosen. FFmpeg studies its first 15 minutes on this computer (its cuts, colour and loudness, its pauses)
+> and what it noticed comes back as lessons (its shape and length, how often it cuts, a faster opening, its
+> colour look, its mix, how tight its pauses are), each with the numbers behind it. With a prompt, the AI
+> chosen in Settings → AI Models then reads those measurements (not the video) and writes up to five lessons
+> about what you asked, marked AI; with Claude or another online model, only the measurements and your prompt
+> are sent. If it can't, the measured lessons still come, with a note saying why. Tick the ones to keep and
+> only those are saved; a fetched copy is deleted once studied. Looking a link up can be cancelled and gives
+> up after 45 seconds. **This edit** reads your open project for your own habits (format, how often you cut
+> and how you open, your transitions, how your titles and captions look, your colour grade, how your music
+> sits, your use of speed), each only when enough of the edit agrees. Any lesson can be changed before it is
+> kept (a correction). Learning from the same video or edit again updates what it learned rather than
+> repeating it. A teaching keeps going while you look at other pages (a dot on Teach), and once saved, Brain
+> opens on Yours. In Ask AI, **Remember this** beside a message of yours keeps
 > it in the brain as your note. While learning is paused, teaching is off (notes you write still save).
 > The timeline is in the same design: one quiet tool bar with undo and redo, Split, Delete left and right,
 > Delete, Duplicate, Freeze frame and Marker, then the magnet and snap, Find, More (zoom to the selection,
